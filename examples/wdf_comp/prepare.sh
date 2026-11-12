@@ -7,7 +7,7 @@ crm_dir="$script_dir/crm"
 binary_dir="$build_dir/bin"
 benchmark_dir="$script_dir/benchmark"
 reference_dir="$script_dir/reference"
-reference_commit=1311cb8710696ae5f2acc5c93e2ccba7aaae3688
+reference_commit=b358f22e27902840adc7f04783d3a21e8386ec66
 cxx=${CXX:-clang++}
 
 require() {
@@ -41,7 +41,7 @@ git -C "$reference_dir" sparse-checkout set \
 git -C "$reference_dir" checkout --quiet --detach "$reference_commit"
 
 required_reference_files=(
-	"tests/rc_lowpass/rc_lowpass_old.h"
+	"tests/rc_lowpass/rc_lowpass.h"
 	"tests/preamp_eq/preamp_eq.h"
 	"tests/diode_clipper/diode_clipper.h"
 	"tests/baxandall_eq/baxandall_eq.h"
@@ -55,7 +55,10 @@ for file in "${required_reference_files[@]}"; do
 	fi
 done
 
-flags=(-std=c++20 -O3 -march=native)
+flags=(-std=c++20 -O3)
+if [[ ${WDF_BENCH_NATIVE:-1} == 1 ]]; then
+	flags+=(-march=native)
+fi
 if [[ ${WDF_BENCH_LTO:-1} == 1 ]]; then
 	flags+=(-flto=thin -fuse-ld=lld)
 fi
@@ -63,6 +66,7 @@ if [[ -n ${CXXFLAGS:-} ]]; then
 	read -r -a extra_flags <<< "$CXXFLAGS"
 	flags+=("${extra_flags[@]}")
 fi
+printf 'flags: %s\n' "${flags[*]}"
 
 "$cxx" "${flags[@]}" \
 	-I "$benchmark_dir" \

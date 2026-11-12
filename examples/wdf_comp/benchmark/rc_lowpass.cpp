@@ -1,6 +1,6 @@
 #include "common.h"
 #include "paper_rc_lowpass.h"
-#include "rc_lowpass_old.h"
+#include "rc_lowpass.h"
 
 int main(int argc, char** argv)
 {

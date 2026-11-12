@@ -28,7 +28,7 @@ mkdir -p "$response_dir"
 "$script_dir/prepare.sh"
 
 echo "compiler: $($cxx --version | head -n 1)"
-echo "reference: wdf_compiler 1.1.0, snapshot 1311cb8"
+echo "reference: wdf_compiler 1.1.0, snapshot b358f22 (reduced RC)"
 echo "samples: $samples, runs: $runs"
 echo
 

@@ -21,22 +21,39 @@ From this directory:
 
 `benchmark.sh` also builds when needed. Before timing, each circuit checks 8192 deterministic samples and fails if the maximum error exceeds `1e-5`. The defaults are 10 million samples and 7 runs.
 
-The scripts default to Clang with ThinLTO. Set `CXX`, use `WDF_BENCH_LTO=0` when LLD is unavailable, or `WDF_BENCH_PLOTS=0` to skip plotting. The first build needs Git and network access; later builds use `reference/`. Frequency plots require Python 3 and gnuplot.
+The scripts default to Clang with `-O3 -march=native` and ThinLTO. Set `CXX` to choose another compiler, `WDF_BENCH_LTO=0` to disable LTO, or `WDF_BENCH_PLOTS=0` to skip plotting. To use only `-O3`:
+
+```sh
+WDF_BENCH_NATIVE=0 WDF_BENCH_LTO=0 ./benchmark.sh
+```
+
+The first build needs Git and network access; later builds use `reference/`. Frequency plots require Python 3 and gnuplot.
 
 The diode functions and Baxandall scattering coefficients are external symbols. Their C++ bindings live beside the corresponding `.crm`; target-specific implementations can replace them.
 
 ## Preliminary benchmark
 
-Local snapshot from 2026-10-09: Intel i9-14900KF, one pinned P-core, Clang 21.1.8, `-O3 -march=native` and ThinLTO. Each value is the median of three complete executions; each execution reports the best of seven runs over 10 million samples.
+Local snapshot from 2026-11-12: Intel i9-14900KF, Linux, P-core pinned with `taskset -c 8`, Clang 21.1.8. Reference: [`b358f22`](https://github.com/Chowdhury-DSP/wdf_compiler/tree/b358f22e27902840adc7f04783d3a21e8386ec66). Each timing is the median of three complete executions, each reporting the best of seven runs over 10 million samples. Individual measurements are in [`results.csv`](results.csv).
+
+Default build: `-O3 -march=native -flto=thin -fuse-ld=lld`.
 
 | Circuit | Ciaramella | wdf_compiler | Ratio Ciaramella / reference |
 |---|---:|---:|---:|
-| RC lowpass | 3.00 ns/sample | 2.61 ns/sample | 1.15 |
-| Pre-amp EQ | 10.50 ns/sample | 11.32 ns/sample | 0.93 |
-| Diode clipper | 22.42 ns/sample | 21.88 ns/sample | 1.03 |
-| Baxandall EQ | 10.76 ns/sample | 11.70 ns/sample | 0.92 |
+| RC lowpass | 2.992 ns/sample | 0.724 ns/sample | 4.13 |
+| Pre-amp EQ | 10.484 ns/sample | 11.306 ns/sample | 0.93 |
+| Diode clipper | 22.436 ns/sample | 21.885 ns/sample | 1.03 |
+| Baxandall EQ | 10.758 ns/sample | 11.685 ns/sample | 0.92 |
 
-A ratio below 1 favors Ciaramella. These are machine-specific preliminary numbers. All output checks passed; the largest sample error was `9.54e-7`.
+With `-O3` only, without native instructions or LTO:
+
+| Circuit | Ciaramella | wdf_compiler | Ratio Ciaramella / reference |
+|---|---:|---:|---:|
+| RC lowpass | 3.704 ns/sample | 1.238 ns/sample | 2.99 |
+| Pre-amp EQ | 12.727 ns/sample | 14.225 ns/sample | 0.89 |
+| Diode clipper | 24.706 ns/sample | 24.125 ns/sample | 1.02 |
+| Baxandall EQ | 11.200 ns/sample | 12.937 ns/sample | 0.87 |
+
+A ratio below 1 favors Ciaramella. These numbers measure this harness on this machine, not the paper's devices. All output checks passed; the largest sample error was `6.56e-7`.
 
 ## Frequency responses
 
