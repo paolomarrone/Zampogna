@@ -16,70 +16,43 @@
 (function() {
 	'use strict'
 
-	function schedule (graph) {
-		const scheduled_nodes = []
+	function order(graph, init) {
+		const roots = graph.output_ports.map(p => p.block)
+		// During processing a delay reads the old state. Schedule its update separately.
+		if (!init)
+			for (const block of graph.blocks)
+				if (block.operation === 'DELAY1_EXPR')
+					roots.push(block)
 
-		let roots = [].concat(graph.output_ports.map(p => p.block))
-		roots = roots.concat(graph.blocks.filter(b => b.operation === 'DELAY1_EXPR'))
-		const stack = []
-
-		roots.forEach(b => schedule_block(b))
-
-		graph.blocks.forEach(b => delete b.visited)
-
-		return scheduled_nodes
-
-		function schedule_block(block) {
-			if (stack.some(b => block === b))
-				throw new Error("Found loop in scheduling at block: " + block + ". Stack: \n" + stack.join('\n'))
-
-			if (block.visited)
-				return
-			block.visited = true
-
-			stack.push(block)
-
-			graph.getInputBlocks(block).forEach(function (b) {
-				if (b.operation !== 'DELAY1_EXPR')
-					schedule_block(b)
-			})
-			scheduled_nodes.push(block)
-			stack.pop()
+		const result = []
+		const done = new Set()
+		const active = new Set()
+		const stack = roots.reverse().map(block => ({ block }))
+		while (stack.length) {
+			const { block, exit } = stack.pop()
+			if (exit) {
+				active.delete(block)
+				done.add(block)
+				result.push(block)
+				continue
+			}
+			if (done.has(block))
+				continue
+			if (active.has(block)) {
+				const phase = init ? 'init scheduling' : 'scheduling'
+				throw new Error("Found loop in " + phase + " at block: " + block + ". Stack: \n" + [...active].join('\n'))
+			}
+			active.add(block)
+			stack.push({ block, exit: true })
+			const inputs = graph.getInputBlocks(block)
+			for (let i = inputs.length - 1; i >= 0; i--)
+				if (init || inputs[i].operation !== 'DELAY1_EXPR')
+					stack.push({ block: inputs[i] })
 		}
+		return result
 	}
 
-	function scheduleInit (graph) {
-		const scheduled_nodes = []
-
-		const roots = [].concat(graph.output_ports.map(p => p.block))
-		const stack = []
-
-		roots.forEach(b => schedule_block(b))
-
-		graph.blocks.forEach(b => delete b.visited)
-
-		return scheduled_nodes
-
-		function schedule_block(block) {
-			if (stack.some(b => block === b))
-				throw new Error("Found loop in init scheduling at block: " + block + ". Stack: \n" + stack.join('\n'))
-
-			if (block.visited)
-				return
-			block.visited = true
-
-			stack.push(block)
-
-			graph.getInputBlocks(block).forEach(function (b) {
-				schedule_block(b)
-			})
-			scheduled_nodes.push(block)
-			stack.pop()
-		}
-	}
-
-
-	exports["schedule"] = schedule
-	exports["scheduleInit"] = scheduleInit
+	exports.schedule = graph => order(graph, false)
+	exports.scheduleInit = graph => order(graph, true)
 
 }())

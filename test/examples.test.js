@@ -255,6 +255,12 @@ test('a block cannot redefine the built-in delay', () => {
 		y = main(x) { y = delay1(x); }`), /delay1 is a reserved keyword/)
 })
 
+test('cycles report which schedule failed', () => {
+	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = x + y; }'), /loop in scheduling/)
+	assert.throws(() => compileProcessor('loop', 'y = loop() { y = delay1(y); }'), /loop in init scheduling/)
+	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = loop(x); }'), /Recursive block/)
+})
+
 function referenceImpulse(length, sampleRate, cutoff) {
 	const capacitance = 1e-6
 	const frequency = (0.1 + 0.3 * cutoff) * sampleRate
