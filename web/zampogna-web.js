@@ -17,7 +17,7 @@ var zampogna = (() => {
         var o = function(k, v, o2, l) {
           for (o2 = o2 || {}, l = k.length; l--; o2[k[l]] = v) ;
           return o2;
-        }, $V0 = [2, 3], $V1 = [1, 6], $V2 = [1, 10], $V3 = [1, 11], $V4 = [1, 8, 25, 52], $V5 = [1, 31], $V6 = [1, 27], $V7 = [1, 26], $V8 = [1, 28], $V9 = [1, 30], $Va = [1, 33], $Vb = [1, 8, 25, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 45, 46, 52], $Vc = [2, 48], $Vd = [1, 8, 15, 25, 26, 30, 52], $Ve = [1, 37], $Vf = [1, 8, 15, 25, 26, 30, 32, 52], $Vg = [1, 38], $Vh = [1, 39], $Vi = [1, 8, 15, 25, 26, 30, 32, 34, 35, 52], $Vj = [1, 40], $Vk = [1, 41], $Vl = [1, 42], $Vm = [1, 43], $Vn = [1, 8, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 52], $Vo = [1, 44], $Vp = [1, 45], $Vq = [1, 8, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 52], $Vr = [1, 46], $Vs = [1, 47], $Vt = [1, 8, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 45, 46, 52], $Vu = [2, 55], $Vv = [2, 54], $Vw = [1, 82], $Vx = [8, 18, 25, 52], $Vy = [1, 99], $Vz = [2, 12], $VA = [16, 24];
+        }, $V0 = [1, 8, 25, 52], $V1 = [1, 10], $V2 = [1, 11], $V3 = [1, 30], $V4 = [1, 26], $V5 = [1, 25], $V6 = [1, 27], $V7 = [1, 29], $V8 = [1, 32], $V9 = [1, 8, 25, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 45, 46, 52], $Va = [2, 48], $Vb = [1, 8, 15, 25, 26, 30, 52], $Vc = [1, 36], $Vd = [1, 8, 15, 25, 26, 30, 32, 52], $Ve = [1, 37], $Vf = [1, 38], $Vg = [1, 8, 15, 25, 26, 30, 32, 34, 35, 52], $Vh = [1, 39], $Vi = [1, 40], $Vj = [1, 41], $Vk = [1, 42], $Vl = [1, 8, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 52], $Vm = [1, 43], $Vn = [1, 44], $Vo = [1, 8, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 52], $Vp = [1, 45], $Vq = [1, 46], $Vr = [1, 8, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 45, 46, 52], $Vs = [2, 55], $Vt = [2, 54], $Vu = [1, 81], $Vv = [8, 18, 25, 52], $Vw = [1, 98], $Vx = [2, 12], $Vy = [16, 24];
         var parser = {
           trace: function trace() {
           },
@@ -36,7 +36,8 @@ var zampogna = (() => {
                 return this.$;
                 break;
               case 2:
-                this.$ = $$[$0 - 1].concat($$[$0]);
+              case 16:
+                $$[$0 - 1].push(...$$[$0]);
                 break;
               case 3:
                 this.$ = [];
@@ -114,9 +115,6 @@ var zampogna = (() => {
                 break;
               case 15:
                 this.$ = [$$[$0 - 2]].concat($$[$0]);
-                break;
-              case 16:
-                this.$ = $$[$0 - 1].concat($$[$0]);
                 break;
               case 18:
               case 19:
@@ -242,8 +240,8 @@ var zampogna = (() => {
                 break;
             }
           },
-          table: [{ 1: $V0, 3: 1, 4: 2, 5: 3, 6: 4, 7: 5, 8: $V1, 9: 7, 10: 8, 12: 9, 25: $V2, 52: $V3 }, { 1: [3] }, { 1: [2, 1] }, { 1: $V0, 4: 12, 5: 3, 6: 4, 7: 5, 8: $V1, 9: 7, 10: 8, 12: 9, 25: $V2, 52: $V3 }, o($V4, [2, 4]), o($V4, [2, 5]), o($V4, [2, 6]), o($V4, [2, 7]), { 11: [1, 13] }, { 11: [2, 13], 26: [1, 14] }, { 12: 15, 52: $V3 }, o([1, 8, 11, 13, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 45, 46, 52], [2, 52]), { 1: [2, 2] }, { 12: 16, 13: $V5, 22: 17, 28: 18, 29: 19, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 10: 34, 12: 9, 25: $V2, 52: $V3 }, { 11: [2, 14] }, o($Vb, $Vc, { 13: [1, 35] }), o($V4, [2, 23]), o([1, 8, 15, 25, 26, 52], [2, 24], { 30: [1, 36] }), o($Vd, [2, 25], { 32: $Ve }), o($Vf, [2, 27], { 34: $Vg, 35: $Vh }), o($Vi, [2, 29], { 37: $Vj, 38: $Vk, 39: $Vl, 40: $Vm }), o($Vn, [2, 32], { 42: $Vo, 43: $Vp }), o($Vq, [2, 37], { 45: $Vr, 46: $Vs }), o($Vt, [2, 40]), o($Vt, [2, 43]), { 12: 49, 13: $V5, 47: 48, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 47: 50, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 47: 51, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, o($Vt, [2, 47]), o($Vt, [2, 49]), { 12: 49, 13: $V5, 22: 52, 28: 18, 29: 19, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, o($Vt, [2, 51]), o($Vt, [2, 53]), { 11: [2, 15] }, { 12: 49, 13: $V5, 14: 53, 15: $Vu, 22: 55, 28: 18, 29: 19, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va, 54: 54 }, { 12: 49, 13: $V5, 29: 56, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 31: 57, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 33: 58, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 33: 59, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 36: 60, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 36: 61, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 36: 62, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 36: 63, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 41: 64, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 41: 65, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 42: $V6, 43: $V7, 44: 66, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 12: 49, 13: $V5, 42: $V6, 43: $V7, 44: 67, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, o($Vt, [2, 44]), o($Vt, $Vc, { 13: [1, 68] }), o($Vt, [2, 45]), o($Vt, [2, 46]), { 15: [1, 69] }, { 15: [1, 70] }, { 15: [2, 56] }, { 15: [2, 57], 26: [1, 71] }, o($Vd, [2, 26], { 32: $Ve }), o($Vf, [2, 28], { 34: $Vg, 35: $Vh }), o($Vi, [2, 30], { 37: $Vj, 38: $Vk, 39: $Vl, 40: $Vm }), o($Vi, [2, 31], { 37: $Vj, 38: $Vk, 39: $Vl, 40: $Vm }), o($Vn, [2, 33], { 42: $Vo, 43: $Vp }), o($Vn, [2, 34], { 42: $Vo, 43: $Vp }), o($Vn, [2, 35], { 42: $Vo, 43: $Vp }), o($Vn, [2, 36], { 42: $Vo, 43: $Vp }), o($Vq, [2, 38], { 45: $Vr, 46: $Vs }), o($Vq, [2, 39], { 45: $Vr, 46: $Vs }), o($Vt, [2, 41]), o($Vt, [2, 42]), { 12: 49, 13: $V5, 14: 72, 15: $Vu, 22: 55, 28: 18, 29: 19, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va, 54: 54 }, o($Vt, [2, 50]), o($Vb, $Vv, { 16: [1, 73] }), { 12: 49, 13: $V5, 22: 55, 28: 18, 29: 19, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va, 54: 74 }, { 15: [1, 75] }, { 7: 79, 8: $Vw, 9: 78, 10: 83, 12: 9, 17: 76, 19: 80, 20: 81, 25: $V2, 27: 77, 52: $V3 }, { 15: [2, 58] }, o($Vt, $Vv), { 18: [1, 84] }, { 7: 79, 8: $Vw, 9: 78, 10: 83, 12: 9, 17: 85, 18: [2, 17], 19: 80, 20: 81, 25: $V2, 27: 77, 52: $V3 }, { 8: [1, 86] }, { 8: [1, 87] }, { 8: [1, 88] }, { 8: [1, 89] }, o($Vx, [2, 22]), { 11: [1, 90] }, o($V4, [2, 8]), { 18: [2, 16] }, o($Vx, [2, 18]), o($Vx, [2, 19]), o($Vx, [2, 20]), o($Vx, [2, 21]), { 12: 16, 13: $V5, 16: [1, 91], 21: [1, 92], 22: 17, 28: 18, 29: 19, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 7: 79, 8: $Vw, 9: 78, 10: 83, 12: 9, 17: 93, 19: 80, 20: 81, 25: $V2, 27: 77, 52: $V3 }, { 13: [1, 94] }, { 18: [1, 95] }, { 12: 49, 13: $V5, 22: 96, 28: 18, 29: 19, 31: 20, 33: 21, 36: 22, 41: 23, 42: $V6, 43: $V7, 44: 24, 47: 25, 48: $V8, 49: 29, 50: $V9, 51: 32, 52: $V3, 53: $Va }, { 8: [2, 9] }, { 15: [1, 97] }, { 8: $Vy, 16: $Vz, 23: 98 }, { 16: [1, 100] }, o($VA, $Vz, { 23: 101, 8: $Vy }), { 7: 79, 8: $Vw, 9: 78, 10: 83, 12: 9, 17: 102, 19: 80, 20: 81, 25: $V2, 27: 77, 52: $V3 }, o($VA, [2, 11]), { 18: [1, 103] }, { 8: $Vy, 23: 104, 24: $Vz }, { 24: [1, 105] }, { 8: $Vy, 16: $Vz, 23: 106 }, { 16: [1, 107] }, { 7: 79, 8: $Vw, 9: 78, 10: 83, 12: 9, 17: 108, 19: 80, 20: 81, 25: $V2, 27: 77, 52: $V3 }, { 18: [1, 109] }, { 8: [2, 10] }],
-          defaultActions: { 2: [2, 1], 12: [2, 2], 15: [2, 14], 34: [2, 15], 54: [2, 56], 74: [2, 58], 85: [2, 16], 95: [2, 9], 109: [2, 10] },
+          table: [o($V0, [2, 3], { 3: 1, 4: 2 }), { 1: [3] }, { 1: [2, 1], 5: 3, 6: 4, 7: 5, 8: [1, 6], 9: 7, 10: 8, 12: 9, 25: $V1, 52: $V2 }, o($V0, [2, 2]), o($V0, [2, 4]), o($V0, [2, 5]), o($V0, [2, 6]), o($V0, [2, 7]), { 11: [1, 12] }, { 11: [2, 13], 26: [1, 13] }, { 12: 14, 52: $V2 }, o([1, 8, 11, 13, 15, 25, 26, 30, 32, 34, 35, 37, 38, 39, 40, 42, 43, 45, 46, 52], [2, 52]), { 12: 15, 13: $V3, 22: 16, 28: 17, 29: 18, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 10: 33, 12: 9, 25: $V1, 52: $V2 }, { 11: [2, 14] }, o($V9, $Va, { 13: [1, 34] }), o($V0, [2, 23]), o([1, 8, 15, 25, 26, 52], [2, 24], { 30: [1, 35] }), o($Vb, [2, 25], { 32: $Vc }), o($Vd, [2, 27], { 34: $Ve, 35: $Vf }), o($Vg, [2, 29], { 37: $Vh, 38: $Vi, 39: $Vj, 40: $Vk }), o($Vl, [2, 32], { 42: $Vm, 43: $Vn }), o($Vo, [2, 37], { 45: $Vp, 46: $Vq }), o($Vr, [2, 40]), o($Vr, [2, 43]), { 12: 48, 13: $V3, 47: 47, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 47: 49, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 47: 50, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, o($Vr, [2, 47]), o($Vr, [2, 49]), { 12: 48, 13: $V3, 22: 51, 28: 17, 29: 18, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, o($Vr, [2, 51]), o($Vr, [2, 53]), { 11: [2, 15] }, { 12: 48, 13: $V3, 14: 52, 15: $Vs, 22: 54, 28: 17, 29: 18, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8, 54: 53 }, { 12: 48, 13: $V3, 29: 55, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 31: 56, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 33: 57, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 33: 58, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 36: 59, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 36: 60, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 36: 61, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 36: 62, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 41: 63, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 41: 64, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 42: $V4, 43: $V5, 44: 65, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 12: 48, 13: $V3, 42: $V4, 43: $V5, 44: 66, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, o($Vr, [2, 44]), o($Vr, $Va, { 13: [1, 67] }), o($Vr, [2, 45]), o($Vr, [2, 46]), { 15: [1, 68] }, { 15: [1, 69] }, { 15: [2, 56] }, { 15: [2, 57], 26: [1, 70] }, o($Vb, [2, 26], { 32: $Vc }), o($Vd, [2, 28], { 34: $Ve, 35: $Vf }), o($Vg, [2, 30], { 37: $Vh, 38: $Vi, 39: $Vj, 40: $Vk }), o($Vg, [2, 31], { 37: $Vh, 38: $Vi, 39: $Vj, 40: $Vk }), o($Vl, [2, 33], { 42: $Vm, 43: $Vn }), o($Vl, [2, 34], { 42: $Vm, 43: $Vn }), o($Vl, [2, 35], { 42: $Vm, 43: $Vn }), o($Vl, [2, 36], { 42: $Vm, 43: $Vn }), o($Vo, [2, 38], { 45: $Vp, 46: $Vq }), o($Vo, [2, 39], { 45: $Vp, 46: $Vq }), o($Vr, [2, 41]), o($Vr, [2, 42]), { 12: 48, 13: $V3, 14: 71, 15: $Vs, 22: 54, 28: 17, 29: 18, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8, 54: 53 }, o($Vr, [2, 50]), o($V9, $Vt, { 16: [1, 72] }), { 12: 48, 13: $V3, 22: 54, 28: 17, 29: 18, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8, 54: 73 }, { 15: [1, 74] }, { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 17: 75, 19: 79, 20: 80, 25: $V1, 27: 76, 52: $V2 }, { 15: [2, 58] }, o($Vr, $Vt), { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 18: [1, 83], 19: 79, 20: 80, 25: $V1, 27: 84, 52: $V2 }, o($Vv, [2, 17]), { 8: [1, 85] }, { 8: [1, 86] }, { 8: [1, 87] }, { 8: [1, 88] }, o($Vv, [2, 22]), { 11: [1, 89] }, o($V0, [2, 8]), o($Vv, [2, 16]), o($Vv, [2, 18]), o($Vv, [2, 19]), o($Vv, [2, 20]), o($Vv, [2, 21]), { 12: 15, 13: $V3, 16: [1, 90], 21: [1, 91], 22: 16, 28: 17, 29: 18, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 17: 92, 19: 79, 20: 80, 25: $V1, 27: 76, 52: $V2 }, { 13: [1, 93] }, { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 18: [1, 94], 19: 79, 20: 80, 25: $V1, 27: 84, 52: $V2 }, { 12: 48, 13: $V3, 22: 95, 28: 17, 29: 18, 31: 19, 33: 20, 36: 21, 41: 22, 42: $V4, 43: $V5, 44: 23, 47: 24, 48: $V6, 49: 28, 50: $V7, 51: 31, 52: $V2, 53: $V8 }, { 8: [2, 9] }, { 15: [1, 96] }, { 8: $Vw, 16: $Vx, 23: 97 }, { 16: [1, 99] }, o($Vy, $Vx, { 23: 100, 8: $Vw }), { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 17: 101, 19: 79, 20: 80, 25: $V1, 27: 76, 52: $V2 }, o($Vy, [2, 11]), { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 18: [1, 102], 19: 79, 20: 80, 25: $V1, 27: 84, 52: $V2 }, { 8: $Vw, 23: 103, 24: $Vx }, { 24: [1, 104] }, { 8: $Vw, 16: $Vx, 23: 105 }, { 16: [1, 106] }, { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 17: 107, 19: 79, 20: 80, 25: $V1, 27: 76, 52: $V2 }, { 7: 78, 8: $Vu, 9: 77, 10: 82, 12: 9, 18: [1, 108], 19: 79, 20: 80, 25: $V1, 27: 84, 52: $V2 }, { 8: [2, 10] }],
+          defaultActions: { 14: [2, 14], 33: [2, 15], 53: [2, 56], 73: [2, 58], 94: [2, 9], 108: [2, 10] },
           parseError: function parseError(str, hash) {
             if (hash.recoverable) {
               this.trace(str);
@@ -802,227 +800,176 @@ var zampogna = (() => {
     "src/extended_syntax.js"(exports) {
       (function() {
         "use strict";
-        const ScopeTable = {
-          elements: {},
-          father: null,
-          id: "",
-          init: function(id) {
+        class Scope {
+          constructor(id, parent) {
             this.id = id;
-            this.elements = {};
-          },
-          findLocal: function(id) {
-            return this.elements[id];
-          },
-          find: function(id) {
-            const found = this.findLocal(id);
-            if (found)
-              return found;
-            if (this.father)
-              return this.father.find(id);
-            return null;
-          },
-          add: function(id, item) {
+            this.elements = Object.create(parent?.elements || null);
+          }
+          local(id) {
+            if (Object.hasOwn(this.elements, id))
+              return this.elements[id];
+          }
+          add(id, item) {
             if (id === "_")
               return;
-            if (this.findLocal(id))
+            if (this.local(id))
               err("ID assigned twice: " + id);
             this.elements[id] = item;
-          },
-          toString: function() {
-            let s = this.id + ": [\n";
-            for (let p in this.elements) {
-              s += "	" + p + ": [\n";
-              for (let pp in this.elements[p])
-                s += "		" + pp + ":	" + this.elements[p][pp] + "\n";
-              s += "	]\n";
+          }
+          toString() {
+            let text = this.id + ": [\n";
+            for (const [id, item] of Object.entries(this.elements)) {
+              text += "	" + id + ": [\n";
+              for (const [key, value] of Object.entries(item))
+                text += "		" + key + ":	" + value + "\n";
+              text += "	]\n";
             }
-            s += "]\n";
-            return s;
+            return text + "]\n";
           }
-        };
-        let scopes = [];
-        const scope_reserved = Object.create(ScopeTable);
-        scope_reserved.init("_reserved_");
-        scope_reserved.add("delay1", {
-          type: "func",
-          inputsN: 1,
-          outputsN: 1
-        });
-        function validate(AST_root) {
-          scopes = [];
-          scopes.push(scope_reserved);
-          let scope_program = Object.create(ScopeTable);
-          scope_program.init("_program_");
-          scope_program.father = scope_reserved;
-          scopes.push(scope_program);
-          AST_root.stmts.filter((stmt) => stmt.name === "BLOCK_DEF").forEach(
-            (block) => analyze_block_signature(scope_program, block)
-          );
-          AST_root.stmts.filter((stmt) => stmt.name === "ASSIGNMENT").forEach((ass) => ass.outputs.forEach(function(output) {
-            if (output.init)
-              err("Cannot use '@' in consts definitions");
-            analyze_left_assignment(scope_program, output);
-            scope_program.elements[output.val].kind = "const";
-          }));
-          AST_root.stmts.filter((stmt) => stmt.name === "ASSIGNMENT").forEach(
-            (ass) => analyze_right_assignment(scope_program, ass.expr, ass.outputs.length)
-          );
-          AST_root.stmts.filter((stmt) => stmt.name === "BLOCK_DEF").forEach(
-            (block) => analyze_block_body(scope_program, block)
-          );
-          for (let i in scope_program.elements) {
-            const item = scope_program.elements[i];
-            if (item.kind === "const" && !item.used)
-              warn(item.kind + " " + i + " not used");
-          }
+        }
+        function validate(root) {
+          const reserved = new Scope("_reserved_");
+          reserved.add("delay1", { kind: "builtin", inputsN: 1, outputsN: 1 });
+          const program = new Scope("_program_", reserved);
+          const scopes = [reserved, program];
+          checkBody(program, root.stmts);
           return scopes;
-        }
-        function analyze_block_signature(parent_scope, block) {
-          if (block.inputs.some((o) => o.name !== "ID"))
-            err("Invalid arguments in block definition. Use only IDs");
-          if (block.outputs.some((o) => o.init))
-            err("Cannot use '@' in block definitions");
-          if (block.outputs.some((o) => o.val === "_"))
-            err("Cannot use '_' in block definitions");
-          parent_scope.add(block.id.val, {
-            kind: "block",
-            inputsN: block.inputs.length,
-            outputsN: block.outputs.length
-          });
-        }
-        function analyze_anonym_block_signature(block) {
-          if (block.outputs.some((o) => o.val === "_"))
-            err("Cannot use '_' in block definitions");
-          if (block.outputs.some((o) => o.init))
-            err("Cannot use '@' in block definitions");
-        }
-        function analyze_block_body(parent_scope, block) {
-          let scope_block = Object.create(ScopeTable);
-          scope_block.init(block.id.val);
-          scope_block.father = parent_scope;
-          scopes.push(scope_block);
-          block.inputs.forEach((i) => scope_block.add(i.val, {
-            kind: "port_in",
-            used: false
-          }));
-          block.outputs.forEach((o) => scope_block.add(o.val, {
-            kind: "port_out",
-            used: true
-          }));
-          block.body.filter((stmt) => stmt.name === "BLOCK_DEF").forEach(function(block2) {
-            analyze_block_signature(scope_block, block2);
-          });
-          block.body.filter((stmt) => stmt.name === "ASSIGNMENT").forEach(function(ass) {
-            ass.outputs.filter((o) => !o.init).forEach(function(o) {
-              analyze_left_assignment(scope_block, o);
-            });
-          });
-          block.body.filter((stmt) => stmt.name === "ANONYM_BLOCK_DEF").forEach(function(block2) {
-            block2.outputs.filter((o) => !o.init).forEach(function(o) {
-              analyze_left_assignment(scope_block, o);
-            });
-            analyze_anonym_block_signature(block2);
-          });
-          block.body.filter((stmt) => stmt.name === "IF_THEN_ELSE").forEach(function(ifthenelse) {
-            ifthenelse.outputs.filter((o) => !o.init).forEach(function(o) {
-              analyze_left_assignment(scope_block, o);
-            });
-            analyze_anonym_block_signature(ifthenelse.if);
-            analyze_anonym_block_signature(ifthenelse.else);
-          });
-          block.body.filter((stmt) => stmt.name === "BLOCK_DEF").forEach(function(block2) {
-            analyze_block_body(scope_block, block2);
-          });
-          block.body.filter((stmt) => stmt.name === "ANONYM_BLOCK_DEF").forEach(function(block2) {
-            analyze_block_body(scope_block, block2);
-          });
-          block.body.filter((stmt) => stmt.name === "ASSIGNMENT").forEach(function(ass) {
-            ass.outputs.filter((o) => o.init).forEach(function(o) {
-              analyze_left_assignment_init(scope_block, o);
-            });
-          });
-          block.body.filter((stmt) => stmt.name === "ASSIGNMENT").forEach(function(ass) {
-            analyze_right_assignment(scope_block, ass.expr, ass.outputs.length);
-          });
-          block.body.filter((stmt) => stmt.name === "IF_THEN_ELSE").forEach(function(ifthenelse) {
-            analyze_right_assignment(scope_block, ifthenelse.condition, 1);
-            analyze_block_body(scope_block, ifthenelse.if);
-            analyze_block_body(scope_block, ifthenelse.else);
-          });
-          for (let i in scope_block.elements) {
-            const item = scope_block.elements[i];
-            if (item.kind === "port_out" && !item.assigned)
-              err("Output port not assigned: " + i);
-            if (!item.used)
-              warn(item.kind + " " + i + " not used");
+          function checkBlock(parent, block) {
+            const scope = new Scope(block.id.val, parent);
+            scopes.push(scope);
+            for (const input of block.inputs)
+              scope.add(input.val, { kind: "port_in", used: false });
+            for (const output of block.outputs)
+              scope.add(output.val, { kind: "port_out", used: true });
+            checkBody(scope, block.body);
+          }
+          function checkBody(scope, body) {
+            for (const stmt of body)
+              declare(scope, stmt);
+            for (const stmt of body) {
+              switch (stmt.name) {
+                case "ASSIGNMENT":
+                  for (const output of stmt.outputs)
+                    if (output.init)
+                      checkInitializer(scope, output.val);
+                  checkExpression(scope, stmt.expr, stmt.outputs.length);
+                  break;
+                case "IF_THEN_ELSE":
+                  checkExpression(scope, stmt.condition);
+                  checkBlock(scope, stmt.if);
+                  checkBlock(scope, stmt.else);
+                  break;
+                case "BLOCK_DEF":
+                case "ANONYM_BLOCK_DEF":
+                  checkBlock(scope, stmt);
+                  break;
+              }
+            }
+            for (const [id, item] of Object.entries(scope.elements)) {
+              if (item.kind === "port_out" && !item.assigned)
+                err("Output port not assigned: " + id);
+              if (item.used === false)
+                warn(item.kind + " " + id + " not used");
+            }
+          }
+          function declare(scope, stmt) {
+            const topLevel = scope === program;
+            if (stmt.name !== "ASSIGNMENT") {
+              if (stmt.outputs.some((o) => o.init))
+                err("Cannot use '@' in block definitions");
+              if (stmt.outputs.some((o) => o.val === "_"))
+                err("Cannot use '_' in block definitions");
+            }
+            if (stmt.name === "BLOCK_DEF") {
+              const id = stmt.id.val;
+              if (reserved.local(id))
+                err(id + " is a reserved keyword");
+              if (stmt.inputs.some((o) => o.name !== "ID"))
+                err("Invalid arguments in block definition. Use only IDs");
+              scope.add(id, {
+                kind: "block",
+                inputsN: stmt.inputs.length,
+                outputsN: stmt.outputs.length,
+                used: topLevel
+                // Any top-level block can be the entry point.
+              });
+              return;
+            }
+            for (const output of stmt.outputs) {
+              if (output.init) {
+                if (topLevel)
+                  err("Cannot use '@' in constant definitions");
+                continue;
+              }
+              const id = output.val;
+              if (reserved.local(id))
+                err(id + " is a reserved keyword");
+              const item = scope.local(id);
+              if (item?.kind === "port_in")
+                err("Input ports cannot be assigned: " + id);
+              if (item?.kind === "port_out") {
+                if (item.assigned)
+                  err("Output ports can be assigned only once: " + id);
+                item.assigned = true;
+              } else
+                scope.add(id, { kind: topLevel ? "const" : "var", used: false });
+            }
           }
         }
-        function analyze_left_assignment(scope, id_node) {
-          if (scope_reserved.find(id_node.val))
-            err(id_node.val + " is a reserved keyword");
-          const item = scope.findLocal(id_node.val);
-          if (item) {
-            if (item.kind === "port_in")
-              err("Input ports cannot be assigned: " + id_node.val);
-            if (item.kind === "port_out") {
-              if (item.assigned)
-                err("Output ports can be assigned only once: " + id_node.val);
-              else
-                item.assigned = true;
-            }
-            if (item.kind === "var" || item.kind === "const")
-              err("Variables can be assigned only once: " + id_node.val);
-          } else
-            scope.add(id_node.val, {
-              kind: "var",
-              used: false
-            });
-        }
-        function analyze_left_assignment_init(scope, id_node) {
-          const item = scope.findLocal(id_node.val);
+        function checkInitializer(scope, id) {
+          const item = scope.local(id);
           if (!item)
-            err("Cannot set initial value of undefined: " + id_node.val);
-          if (item.hasInit)
-            err("Cannot set initial value of variables more than once: " + id_node.val);
+            err("Cannot set initial value of undefined: " + id);
+          if (item.kind === "block")
+            err("Cannot set initial value of a block: " + id);
           if (item.kind === "port_in")
-            err("Cannot set initial value of input ports: " + id_node.val);
+            err("Cannot set initial value of input ports: " + id);
+          if (item.hasInit)
+            err("Cannot set initial value of variables more than once: " + id);
           item.hasInit = true;
         }
-        function analyze_right_assignment(scope, expr_node, outputsN) {
-          if (expr_node.name === "ID") {
-            const item = scope.find(expr_node.val);
+        function checkExpression(scope, expr, outputs = 1) {
+          if (expr.name === "CALL_EXPR")
+            checkCall(scope, expr, outputs);
+          else if (outputs !== 1)
+            err("Expression has one output but assignment expects " + outputs);
+          else if (expr.name === "ID") {
+            const item = scope.elements[expr.val];
             if (!item)
-              err("ID not found: " + expr_node.val + ". Scope: \n" + scope);
-            if (item.kind === "var" || item.kind === "const" || item.kind === "port_in" || item.kind === "port_out")
-              item.used = true;
-            else
-              err("Unexpected identifier in expression: " + expr_node.val);
-          } else if (expr_node.name === "CALL_EXPR") {
-            const item = scope.find(expr_node.id.val);
-            if (!item) {
-              warn("Using unknown external function " + expr_node.id.val);
-              expr_node.kind = "FUNC_CALL";
-            } else {
-              if (item.outputsN !== outputsN)
-                err(expr_node.id.val + " requires " + item.outputsN + " outputs while " + outputsN + " were provided");
-              if (item.inputsN !== expr_node.args.length)
-                err(expr_node.id.val + " requires " + item.inputsN + " inputs while " + expr_node.args.length + " were provided");
-              if (expr_node.id.val === "delay1")
-                expr_node.kind = "DELAY1_EXPR";
-              else
-                expr_node.kind = "BLOCK_CALL";
-            }
+              err("ID not found: " + expr.val + ". Scope: \n" + scope);
+            if (item.kind === "block" || item.kind === "builtin")
+              err("Unexpected identifier in expression: " + expr.val);
+            item.used = true;
           }
-          if (expr_node.args)
-            expr_node.args.forEach((arg) => analyze_right_assignment(scope, arg, 1));
+          for (const arg of expr.args || [])
+            checkExpression(scope, arg);
         }
-        function warn(e) {
-          console.warn("***Warning*** ", e);
+        function checkCall(scope, expr, outputs) {
+          const id = expr.id.val;
+          const item = scope.elements[id];
+          if (!item) {
+            if (outputs !== 1)
+              err("External function " + id + " has one output but assignment expects " + outputs);
+            warn("Using unknown external function " + id);
+            expr.kind = "FUNC_CALL";
+            return;
+          }
+          if (item.kind !== "block" && item.kind !== "builtin")
+            err(id + " is not callable");
+          if (item.outputsN !== outputs)
+            err(id + " requires " + item.outputsN + " outputs while " + outputs + " were provided");
+          if (item.inputsN !== expr.args.length)
+            err(id + " requires " + item.inputsN + " inputs while " + expr.args.length + " were provided");
+          item.used = true;
+          expr.kind = item.kind === "builtin" ? "DELAY1_EXPR" : "BLOCK_CALL";
         }
-        function err(e) {
-          throw new Error("***Error*** " + e);
+        function warn(message) {
+          console.warn("***Warning*** ", message);
         }
-        exports["validate"] = validate;
+        function err(message) {
+          throw new Error("***Error*** " + message);
+        }
+        exports.validate = validate;
       })();
     }
   });
@@ -1032,700 +979,555 @@ var zampogna = (() => {
     "src/graph.js"(exports) {
       (function() {
         "use strict";
-        function Graph(id) {
-          let self = this;
-          this.id = id;
-          this.blocks = [];
-          this.connections = [];
-          this.input_ports = [];
-          this.output_ports = [];
-          this.getOutputBlocks = function(block) {
-            let cs = self.connections.filter((c) => c.in.block === block);
-            cs.sort((a, b) => block.output_ports.indexOf(a.in) < block.output_ports.indexOf(b.in) ? -1 : 1);
-            return cs.map((p) => p.out.block);
-          };
-          this.getInputBlocks = function(block) {
-            return block.input_ports.map((p) => self.connections.find((c) => c.out === p)).filter(
-              (c) => c !== void 0
-            ).map((c) => c.in.block);
-          };
-          this.clone = function() {
-            let c = new Graph(self.id);
-            self.blocks.forEach((b) => {
-              let bc = b.clone();
-              b.__son__ = bc;
-              c.blocks.push(bc);
-            });
-            self.connections.forEach((conn) => {
-              let i_in = conn.in.block.output_ports.indexOf(conn.in);
-              let i_out = conn.out.block.input_ports.indexOf(conn.out);
-              let new_conn = new Connection(conn.in.block.__son__.output_ports[i_in], conn.out.block.__son__.input_ports[i_out]);
-              c.connections.push(new_conn);
-            });
-            self.input_ports.forEach((in_p) => {
-              let i_in = in_p.block.input_ports.indexOf(in_p);
-              c.input_ports.push(in_p.block.__son__.input_ports[i_in]);
-            });
-            self.output_ports.forEach((out_p) => {
-              let i_out = out_p.block.output_ports.indexOf(out_p);
-              c.output_ports.push(out_p.block.__son__.output_ports[i_out]);
-            });
-            self.blocks.forEach((b) => delete b.__son__);
-            return c;
-          };
-          this.cloneSubGraph = function(blocks) {
-            let c = new Graph(self.id + "_sub");
-            blocks.forEach((b) => {
-              let bc = b.clone();
-              bc.postfix += "_c_";
-              b.__son__ = bc;
-              c.blocks.push(bc);
-            });
-            self.connections.filter((conn) => blocks.includes(conn.in.block) || blocks.includes(conn.out.block)).forEach((conn) => {
-              let i_in = conn.in.block.output_ports.indexOf(conn.in);
-              let i_out = conn.out.block.input_ports.indexOf(conn.out);
-              let new_p_in = conn.in.block.__son__ ? conn.in.block.__son__.output_ports[i_in] : conn.in;
-              let new_p_out = conn.out.block.__son__ ? conn.out.block.__son__.input_ports[i_out] : conn.out;
-              let new_conn = new Connection(new_p_in, new_p_out);
-              c.connections.push(new_conn);
-            });
-            blocks.filter((b) => b.operation === "IF_THEN_ELSE").forEach((b) => {
-              blocks.forEach((bb) => {
-                let io = bb.__son__.if_owners.find((io2) => io2.ifblock === b);
-                if (io !== void 0) {
-                  let ioi = bb.__son__.if_owners.indexOf(io);
-                  bb.__son__.if_owners.splice(ioi, 1, { ifblock: b.__son__, branch: io.branch });
-                }
-              });
-            });
-            return c;
-          };
-          this.merge = function(g) {
-            self.blocks = self.blocks.concat(g.blocks);
-            self.connections = self.connections.concat(g.connections);
-          };
-          this.crossDFS = function(callbackF) {
-            self.output_ports.forEach((p) => visitNode(p.block));
-            function visitNode(block) {
-              if (block.visited)
-                return;
-              block.visited = true;
-              self.getInputBlocks(block).forEach((b) => visitNode(b));
-              callbackF(block);
+        const Rate = Object.freeze({ constant: 0, sampleRate: 1, control: 2, audio: 3 });
+        class Graph {
+          constructor(id) {
+            this.id = id;
+            this.blocks = [];
+            this.input_ports = [];
+            this.output_ports = [];
+            this.sources = /* @__PURE__ */ new Map();
+          }
+          connect(source, dest) {
+            if (!source || !dest)
+              throw new Error("Missing port in connection: " + source + " -> " + dest);
+            this.sources.set(dest, source);
+          }
+          // Rebuild the reverse index after pruning or rewiring the graph.
+          indexTargets() {
+            this.targets = /* @__PURE__ */ new Map();
+            for (const [dest, source] of this.sources) {
+              if (!this.targets.has(source))
+                this.targets.set(source, []);
+              this.targets.get(source).push(dest);
             }
-            self.blocks.forEach((b) => delete b.visited);
-          };
-          this.toString = function() {
-            let s = "{\n	" + id + ", " + this.input_ports.length + ", " + this.output_ports.length + "\n	blocks: [\n";
-            s += this.blocks.map((b) => "		" + b.toString()).join("\n") + "\n	],";
-            s += " connections: [\n";
-            s += this.connections.map((c) => "		" + c.toString()).join("\n") + "\n	]\n}";
-            return s;
-          };
+          }
+          getInputSources(block) {
+            return block.input_ports.map((p) => this.sources.get(p)).filter(Boolean);
+          }
+          getInputBlocks(block) {
+            return this.getInputSources(block).map((p) => p.block);
+          }
+          getOutputBlocks(block) {
+            const result = [];
+            for (const port of block.output_ports)
+              for (const dest of this.targets.get(port) || [])
+                result.push(dest.block);
+            return result;
+          }
+          ifVariable(port) {
+            const targets = this.targets.get(port);
+            if (targets?.length !== 1 || targets[0].block.operation !== "VAR")
+              throw new Error("Expected one variable per if output");
+            return targets[0].block;
+          }
+          toString() {
+            const lines = [this.id, ...this.blocks];
+            for (const [dest, source] of this.sources)
+              lines.push(source + " -> " + dest);
+            return lines.join("\n");
+          }
         }
-        let blocksCounter = 0;
-        function Block(nInputs = 0, nOutputs = 0, operation = "", id = "", postfix = "", val = NaN, if_owners = []) {
-          let self = this;
-          this.uniqueId = blocksCounter++;
-          this.input_ports = new Array(nInputs).fill().map(() => new Port(self));
-          this.output_ports = new Array(nOutputs).fill().map(() => new Port(self));
-          this.operation = operation;
-          this.id = id;
-          this.postfix = postfix;
-          this.val = val;
-          this.control_dependencies = /* @__PURE__ */ new Set();
-          this.if_owners = [...if_owners];
-          this.label = function() {
-            return "" + self.id + self.postfix;
-          };
-          this.getUpdateRateMax = function() {
-            return self.input_ports.concat(self.output_ports).map((p) => p.update_rate).reduce(function(p1, p2) {
-              return max(p1, p2);
-            });
-          };
-          this.propagateUpdateRate = function() {
-            if (self.operation === "IF_THEN_ELSE") {
-              let cond_update_rate = self.input_ports[0].update_rate;
-              for (let i = 0; i < self.output_ports.length; i++) {
-                let m = max(
-                  self.input_ports[i + 1].update_rate,
-                  self.input_ports[i + 1 + self.output_ports.length].update_rate,
-                  cond_update_rate
-                );
-                self.output_ports[i].update_rate = m;
+        class Block {
+          constructor(nInputs, nOutputs, operation, id = "", postfix = "", val = NaN, if_owners = []) {
+            this.input_ports = Array.from({ length: nInputs }, () => new Port(this));
+            this.output_ports = Array.from({ length: nOutputs }, () => new Port(this));
+            if (operation === "IF_THEN_ELSE")
+              for (const [i, output] of this.output_ports.entries())
+                output.setArms(this.input_ports[1 + i], this.input_ports[1 + nOutputs + i]);
+            this.operation = operation;
+            this.id = id;
+            this.postfix = postfix;
+            this.val = val;
+            this.control_dependencies = /* @__PURE__ */ new Set();
+            this.if_owners = if_owners;
+          }
+          label() {
+            return this.id + this.postfix;
+          }
+          getUpdateRateMax() {
+            let rate = -1;
+            for (const input of this.input_ports)
+              rate = Math.max(rate, input.update_rate);
+            for (const output of this.output_ports)
+              rate = Math.max(rate, output.update_rate);
+            return rate;
+          }
+          toString() {
+            return this.operation + " " + (this.operation === "NUMBER" ? this.val : this.label());
+          }
+        }
+        class Port {
+          constructor(block) {
+            this.block = block;
+            this.update_rate = -1;
+          }
+          // Keep the pairing when other outputs are added or pruned.
+          setArms(left, right) {
+            this.arms = [left, right];
+            for (const [branch, input] of this.arms.entries()) {
+              input.branch = branch;
+              input.result = this;
+            }
+          }
+          toString() {
+            const { input_ports, output_ports } = this.block;
+            const index = Math.max(input_ports.indexOf(this), output_ports.indexOf(this));
+            return this.block + "[" + index + "]";
+          }
+        }
+        function cloneBlocks(originals) {
+          const blocks = /* @__PURE__ */ new Map();
+          const ports = /* @__PURE__ */ new Map();
+          for (const b of originals) {
+            const copy = new Block(
+              b.input_ports.length,
+              b.output_ports.length,
+              b.operation,
+              b.id,
+              b.postfix,
+              b.val,
+              b.if_owners
+            );
+            copy.resetCall = b.resetCall;
+            blocks.set(b, copy);
+            for (const [i, port] of b.input_ports.entries())
+              ports.set(port, copy.input_ports[i]);
+            for (const [i, port] of b.output_ports.entries()) {
+              ports.set(port, copy.output_ports[i]);
+              copy.output_ports[i].initial = port.initial;
+            }
+          }
+          return { blocks, ports };
+        }
+        function ASTToGraph(root, initial_block, control_inputs, initial_values) {
+          const graph = expand(root, initial_block);
+          const inputs = new Set(graph.input_ports.map((p) => p.block.id));
+          for (const name of control_inputs)
+            if (!inputs.has(name))
+              throw new Error("Unknown control input: " + name);
+          for (const name of Object.keys(initial_values))
+            if (!inputs.has(name))
+              throw new Error("Unknown input for initial value: " + name);
+          for (const port of graph.input_ports)
+            port.update_rate = control_inputs.includes(port.block.id) ? Rate.control : Rate.audio;
+          const init = initialGraph(graph, initial_values);
+          routeDelayUpdates(graph);
+          prepare(graph, false);
+          const state = graph.blocks.flatMap((b) => b.output_ports).filter((p) => p.initial);
+          init.output_ports = state.map((p) => p.initial);
+          prepare(init, true);
+          liftInitializers(init);
+          state.forEach((p, i) => p.initial = init.output_ports[i]);
+          return [graph, init];
+        }
+        function prepare(graph, init) {
+          removeUnreachableNodes(graph);
+          if (needsNormalization(graph)) {
+            normalizeIfGraphs(graph);
+            removeUnreachableNodes(graph);
+          }
+          propagateUpdateRates(graph, init);
+          markCachedOutputs(graph);
+          propagateControlDependencies(graph);
+        }
+        function expand(root, entry) {
+          const graph = new Graph(entry);
+          const stack = /* @__PURE__ */ new Set();
+          let expansions = 1;
+          function add(block) {
+            graph.blocks.push(block);
+            return block;
+          }
+          function scope(parent, body, args, suffix, owners) {
+            const vars = Object.create(parent?.vars || null);
+            const defs = Object.create(parent?.defs || null);
+            const env = { vars, defs };
+            if (!parent)
+              vars.fs = add(new Block(0, 1, "SAMPLERATE", "fs", suffix));
+            function variable(id) {
+              vars[id] = add(new Block(1, 1, "VAR", id, suffix, NaN, owners));
+            }
+            for (const arg of args)
+              variable(arg.val);
+            for (const stmt of body) {
+              if (stmt.name === "BLOCK_DEF")
+                defs[stmt.id.val] = { block: stmt, env };
+              else
+                for (const output of stmt.outputs)
+                  if (!output.init && output.val !== "_")
+                    variable(output.val);
+            }
+            for (const stmt of body) {
+              if (stmt.name === "BLOCK_DEF")
+                continue;
+              let outputs;
+              if (stmt.name === "ASSIGNMENT")
+                outputs = expression(stmt.expr, env, owners);
+              else if (stmt.name === "IF_THEN_ELSE")
+                outputs = conditional(stmt, env, owners);
+              else
+                outputs = instantiate(stmt, env, owners).outputs;
+              for (const [i, output] of stmt.outputs.entries()) {
+                if (output.val === "_")
+                  continue;
+                const v = vars[output.val];
+                if (output.init)
+                  v.initializer = outputs[i];
+                else
+                  graph.connect(outputs[i], v.input_ports[0]);
               }
+            }
+            return env;
+          }
+          function instantiate(block, parent, owners, suffix = "_" + ++expansions) {
+            if (stack.has(block))
+              throw new Error("Recursive block expansion: " + block.id.val);
+            stack.add(block);
+            const { vars } = scope(parent, block.body, block.inputs, suffix, owners);
+            stack.delete(block);
+            return {
+              inputs: block.inputs.map((arg) => vars[arg.val].input_ports[0]),
+              outputs: block.outputs.map((arg) => vars[arg.val].output_ports[0])
+            };
+          }
+          function expression(expr, env, owners) {
+            if (expr.name === "ID" || expr.name === "SAMPLERATE")
+              return env.vars[expr.val].output_ports;
+            if (expr.name === "NUMBER")
+              return add(new Block(0, 1, "NUMBER", "", "", expr.val, owners)).output_ports;
+            let inputs, outputs;
+            if (expr.kind === "BLOCK_CALL") {
+              const def2 = env.defs[expr.id.val];
+              const instance = instantiate(def2.block, def2.env, owners);
+              inputs = instance.inputs;
+              outputs = instance.outputs;
             } else {
-              let update_rate_max = self.getUpdateRateMax();
-              self.output_ports.forEach(((p) => p.update_rate = update_rate_max));
+              const op = expr.kind === "FUNC_CALL" ? "EXTERNAL_FUNC_CALL" : expr.kind || expr.name;
+              const id = op === "EXTERNAL_FUNC_CALL" ? expr.id.val : "";
+              const block = add(new Block(expr.args.length, 1, op, id, "", NaN, owners));
+              if (op === "EXTERNAL_FUNC_CALL" && !expr.args.length)
+                block.resetCall = /* @__PURE__ */ Symbol();
+              inputs = block.input_ports;
+              outputs = block.output_ports;
             }
-          };
-          this.clone = function() {
-            let c = new Block(self.input_ports.length, self.output_ports.length, self.operation, self.id, self.postfix, self.val, self.if_owners);
-            c.ifoutputindex = self.ifoutputindex;
-            c.block_init = self.block_init;
-            return c;
-          };
-          this.toString = function() {
-            return "{ " + [self.operation, self.id, self.postfix, self.val, self.input_ports.length, self.output_ports.length, self.control_dependencies.size].join(", ") + " }";
-          };
+            for (const [i, input] of inputs.entries())
+              graph.connect(expression(expr.args[i], env, owners)[0], input);
+            return outputs;
+          }
+          function conditional(stmt, env, owners) {
+            const n = stmt.outputs.length;
+            const node = new Block(1 + 2 * n, n, "IF_THEN_ELSE", "", "", NaN, owners);
+            const inputs = expression(stmt.condition, env, owners);
+            const left = instantiate(stmt.if, env, [...owners, { ifblock: node, branch: 0 }]);
+            const right = instantiate(stmt.else, env, [...owners, { ifblock: node, branch: 1 }]);
+            const sources = inputs.concat(left.outputs, right.outputs);
+            for (const [i, source] of sources.entries())
+              graph.connect(source, node.input_ports[i]);
+            return add(node).output_ports;
+          }
+          const globals = scope(null, root.stmts, [], "_0", []);
+          const def = globals.defs[entry];
+          if (!def)
+            throw new Error("Undefined initial block: " + entry + ". Available blocks: " + Object.keys(globals.defs));
+          const main = instantiate(def.block, def.env, [], "");
+          graph.input_ports = main.inputs;
+          graph.output_ports = main.outputs;
+          return graph;
         }
-        function Port(block) {
-          this.block = block;
-          this.update_rate = -1;
-          this.getIndex = function() {
-            if (this.block.input_ports.includes(this))
-              return this.block.input_ports.indexOf(this);
-            else if (this.block.output_ports.includes(this))
-              return this.block.output_ports.indexOf(this);
+        function initialGraph(graph, values) {
+          const init = new Graph(graph.id);
+          const { blocks, ports } = cloneBlocks(graph.blocks);
+          for (const [block, copy] of blocks) {
+            if (copy.operation === "VAR")
+              copy.postfix += "_I";
+            copy.if_owners = block.if_owners.map((o) => ({ ifblock: blocks.get(o.ifblock), branch: o.branch }));
+            init.blocks.push(copy);
+          }
+          for (const [dest, source] of graph.sources) {
+            const initial = ports.get(dest.block.initializer || source);
+            init.connect(initial, ports.get(dest));
+            if (dest.block.operation === "DELAY1_EXPR")
+              dest.block.output_ports[0].initial = initial;
+          }
+          for (const port of graph.input_ports) {
+            const input = blocks.get(port.block);
+            input.input_ports = [];
+            input.operation = "NUMBER";
+            const value = Object.hasOwn(values, input.id) ? values[input.id] : 0;
+            input.val = Number(value);
+            if (!Number.isFinite(input.val) || String(value).trim() === "")
+              throw new Error("Invalid initial value for " + input.id + ": " + value);
+            if (port.update_rate === Rate.control)
+              port.block.output_ports[0].initial = input.output_ports[0];
+          }
+          return init;
+        }
+        function liftInitializers(init) {
+          for (const { block } of init.output_ports) {
+            if (!block.if_owners.length)
+              continue;
+            const outer = new Set(block.if_owners.map((o) => o.ifblock));
+            const pending = /* @__PURE__ */ new Set([block]);
+            for (const b of pending) {
+              const owners = b.if_owners.filter((o) => !outer.has(o.ifblock));
+              if (owners.length === b.if_owners.length)
+                continue;
+              b.if_owners = owners;
+              for (const input of init.getInputBlocks(b))
+                pending.add(input);
+            }
+          }
+        }
+        function addIfOutput(graph, node, left, right, id = "", postfix = "") {
+          const variable = new Block(1, 1, "VAR", id, postfix, NaN, node.if_owners);
+          graph.blocks.push(variable);
+          const a = new Port(node);
+          const b = new Port(node);
+          const output = new Port(node);
+          output.setArms(a, b);
+          node.input_ports.splice(1 + node.output_ports.length, 0, a);
+          node.input_ports.push(b);
+          node.output_ports.push(output);
+          graph.connect(left, a);
+          graph.connect(right, b);
+          graph.connect(output, variable.input_ports[0]);
+          return variable.output_ports[0];
+        }
+        function routeDelayUpdates(graph) {
+          for (const [input, source] of graph.sources) {
+            const delay = input.block;
+            if (delay.operation !== "DELAY1_EXPR" || !delay.if_owners.length)
+              continue;
+            const state = delay.output_ports[0];
+            let next = source;
+            for (let i = delay.if_owners.length - 1; i >= 0; i--) {
+              const { ifblock, branch } = delay.if_owners[i];
+              next = addIfOutput(graph, ifblock, branch ? state : next, branch ? next : state);
+            }
+            delay.if_owners = [];
+            graph.connect(next, input);
+          }
+        }
+        function removeUnreachableNodes(graph) {
+          const live = /* @__PURE__ */ new Set();
+          const blocks = /* @__PURE__ */ new Set();
+          const ordered = [];
+          const pending = [...graph.output_ports].reverse();
+          function follow(input) {
+            live.add(input);
+            if (graph.sources.has(input))
+              pending.push(graph.sources.get(input));
+          }
+          while (pending.length) {
+            const port = pending.pop();
+            if (port instanceof Block) {
+              ordered.push(port);
+              continue;
+            }
+            if (live.has(port))
+              continue;
+            live.add(port);
+            const block = port.block;
+            const first = !blocks.has(block);
+            if (first) {
+              blocks.add(block);
+              pending.push(block);
+            }
+            if (port.arms) {
+              follow(port.arms[1]);
+              follow(port.arms[0]);
+              if (first)
+                follow(block.input_ports[0]);
+            } else if (first) {
+              for (let i = block.input_ports.length - 1; i >= 0; i--)
+                follow(block.input_ports[i]);
+            }
+          }
+          for (const block of blocks) {
+            if (block.operation === "IF_THEN_ELSE") {
+              block.input_ports = block.input_ports.filter((p) => live.has(p));
+              block.output_ports = block.output_ports.filter((p) => live.has(p));
+            }
+          }
+          graph.blocks = ordered;
+          graph.input_ports = graph.input_ports.filter((p) => blocks.has(p.block));
+          for (const input of graph.sources.keys())
+            if (!live.has(input))
+              graph.sources.delete(input);
+          graph.indexTargets();
+        }
+        function outputRate(output, init) {
+          const block = output.block;
+          switch (block.operation) {
+            case "NUMBER":
+              return Rate.constant;
+            case "SAMPLERATE":
+              return Rate.sampleRate;
+            case "EXTERNAL_FUNC_CALL":
+              return block.resetCall ? Rate.control : Math.max(Rate.sampleRate, block.getUpdateRateMax());
+            case "DELAY1_EXPR":
+              return init ? block.getUpdateRateMax() : Rate.audio;
+            case "IF_THEN_ELSE":
+              const [left, right] = output.arms;
+              return Math.max(Rate.sampleRate, block.input_ports[0].update_rate, left.update_rate, right.update_rate);
+            default:
+              return block.getUpdateRateMax();
+          }
+        }
+        function propagateUpdateRates(graph, init) {
+          const pending = new Set(graph.blocks);
+          for (const block of pending) {
+            pending.delete(block);
+            for (const output of block.output_ports) {
+              const rate = outputRate(output, init);
+              if (rate <= output.update_rate)
+                continue;
+              output.update_rate = rate;
+              for (const dest of graph.targets.get(output) || []) {
+                dest.update_rate = rate;
+                pending.add(dest.block);
+              }
+            }
+          }
+        }
+        function needsNormalization(graph) {
+          if (!graph.blocks.some((b) => b.operation === "IF_THEN_ELSE"))
+            return false;
+          const seen = /* @__PURE__ */ new Set();
+          for (const b of graph.blocks) {
+            if (b.operation !== "DELAY1_EXPR") {
+              for (const input of graph.getInputBlocks(b))
+                if (input.operation !== "DELAY1_EXPR" && !seen.has(input))
+                  return true;
+            }
+            seen.add(b);
+          }
+          return false;
+        }
+        function normalizeIfGraphs(graph) {
+          const seen = /* @__PURE__ */ new Set();
+          const pending = graph.output_ports.map((p) => p.block).reverse();
+          while (pending.length) {
+            const block = pending.pop();
+            if (seen.has(block))
+              continue;
+            seen.add(block);
+            if (block.operation === "IF_THEN_ELSE")
+              normalizeIf(graph, block);
+            const inputs = graph.getInputBlocks(block);
+            for (let i = inputs.length - 1; i >= 0; i--)
+              pending.push(inputs[i]);
+          }
+        }
+        function feedbackBlocks(graph, node, outputs) {
+          const inputs = graph.getInputBlocks(node);
+          const upstream = new Set(inputs.slice(1));
+          for (const b of upstream) {
+            if (b === node || b.operation === "DELAY1_EXPR")
+              continue;
+            for (const input of graph.getInputBlocks(b))
+              upstream.add(input);
+          }
+          const moved = /* @__PURE__ */ new Set();
+          if (!upstream.has(node))
+            return moved;
+          const paths = new Set(outputs.keys());
+          for (const b of paths) {
+            for (const dest of graph.getOutputBlocks(b))
+              if (dest !== node && dest.operation !== "DELAY1_EXPR" && upstream.has(dest))
+                paths.add(dest);
+            if (outputs.has(b) || b.if_owners.some((o) => o.ifblock === node))
+              continue;
+            moved.add(b);
+            if (b.operation === "IF_THEN_ELSE")
+              for (const dest of graph.getOutputBlocks(b))
+                moved.add(dest);
+          }
+          if (moved.size) {
+            for (const b of graph.blocks)
+              if (b.if_owners.some((o) => moved.has(o.ifblock)))
+                moved.add(b);
+          }
+          return moved;
+        }
+        function normalizeIf(graph, node) {
+          const outputs = new Map(node.output_ports.map((port) => [graph.ifVariable(port), port]));
+          const moved = feedbackBlocks(graph, node, outputs);
+          if (!moved.size)
+            return;
+          const { blocks, ports } = cloneBlocks(moved);
+          const merged = /* @__PURE__ */ new Map();
+          function merge(port) {
+            if (!merged.has(port)) {
+              const { id, postfix } = port.block;
+              merged.set(port, addIfOutput(graph, node, port, ports.get(port), id, postfix));
+            }
+            return merged.get(port);
+          }
+          const sources = graph.sources;
+          graph.sources = /* @__PURE__ */ new Map();
+          for (const [dest, source] of sources) {
+            if (ports.has(dest)) {
+              const output = outputs.get(source.block);
+              if (output) {
+                const [left, right] = output.arms;
+                graph.connect(sources.get(left), dest);
+                graph.connect(sources.get(right), ports.get(dest));
+              } else {
+                graph.connect(source, dest);
+                graph.connect(ports.get(source) || source, ports.get(dest));
+              }
+              continue;
+            }
+            if (!ports.has(source)) {
+              graph.connect(source, dest);
+              continue;
+            }
+            const to = dest.block;
+            const branch = to === node ? dest.branch : to.if_owners.find((o) => o.ifblock === node)?.branch;
+            if (branch === void 0)
+              graph.connect(merge(source), dest);
             else
-              throw new Error("Hanging port: " + this.block.toString());
-          };
-          this.toString = function() {
-            return "{ " + this.block.toString() + ", id: " + this.getIndex() + ", ur: " + this.update_rate + " }";
-          };
+              graph.connect(branch ? ports.get(source) : source, dest);
+          }
+          graph.output_ports = graph.output_ports.map((p) => ports.has(p) ? merge(p) : p);
+          graph.indexTargets();
+          for (const [b, copy] of blocks) {
+            const nested = b.if_owners.filter((o) => moved.has(o.ifblock));
+            b.if_owners = [...node.if_owners, { ifblock: node, branch: 0 }, ...nested];
+            copy.if_owners = [
+              ...node.if_owners,
+              { ifblock: node, branch: 1 },
+              ...nested.map((o) => ({ ifblock: blocks.get(o.ifblock), branch: o.branch }))
+            ];
+            b.postfix += "_b0";
+            copy.postfix += "_c__b1";
+            graph.blocks.push(copy);
+          }
         }
-        function Connection(in_port, out_port) {
-          if (!in_port || !out_port)
-            throw new Error("Undefined ports for the new Connection: " + in_port + ", " + out_port);
-          this.in = in_port;
-          this.out = out_port;
-          this.toString = function() {
-            return this.in.toString() + "	==>	" + this.out.toString();
-          };
+        function markCachedOutputs(graph) {
+          for (const [input, source] of graph.sources) {
+            const rate = input.result ? input.result.update_rate : input.block.getUpdateRateMax();
+            if (source.update_rate < rate)
+              source.toBeCached = true;
+          }
         }
-        function max(x1, ...xn) {
-          let M = x1;
-          for (let a of xn)
-            if (a > M)
-              M = a;
-          return M;
-        }
-        function ASTToGraph(AST_root, initial_block, control_inputs, initial_values) {
-          let graph = convertToGraph();
-          let graph_init = convertToGraph();
-          distinguishGraphs(graph, graph_init);
-          normalizeIfGraphs(graph);
-          normalizeIfGraphs(graph_init);
-          graph = removeUnreachableNodes(graph);
-          graph_init = removeUnreachableNodes(graph_init);
-          setStartingUpdateRates(graph);
-          setStartingUpdateRatesInit(graph_init);
-          propagateUpdateRate(graph);
-          propagateUpdateRateInit(graph_init);
-          optimize(graph);
-          optimize(graph_init);
-          return [graph, graph_init];
-          function convertToGraph() {
-            let graph2 = new Graph(initial_block);
-            let named_blocks = {};
-            let named_vars = {};
-            let expansions_count = 0;
-            AST_root.stmts.filter((stmt) => stmt.name === "BLOCK_DEF").forEach((block) => named_blocks[block.id.val] = block);
-            if (!named_blocks[initial_block])
-              throw new Error("Undefined initial block: " + initial_block + ". Available blocks: " + Object.keys(named_blocks));
-            let postfix = "_0";
-            let block_fs = new Block(0, 1, "SAMPLERATE", "fs", postfix, NaN, void 0);
-            named_vars[block_fs.id] = block_fs;
-            graph2.blocks.push(block_fs);
-            AST_root.stmts.filter((stmt) => stmt.name === "ASSIGNMENT").forEach((stmt) => stmt.outputs.forEach(function(output) {
-              let block_const = new Block(1, 1, "VAR", output.val, postfix, NaN, void 0);
-              named_vars[block_const.id] = block_const;
-              graph2.blocks.push(block_const);
-            }));
-            AST_root.stmts.filter((stmt) => stmt.name === "ASSIGNMENT").forEach((stmt) => {
-              let ports2 = convertExpr(stmt.expr, {}, named_blocks, named_vars, []);
-              stmt.outputs.forEach((output, index) => {
-                let block_const = named_vars[output.val];
-                let connection = new Connection(ports2[1][index], block_const.input_ports[0]);
-                graph2.connections.push(connection);
-              });
-            });
-            let ports = expandCompositeBlock(named_blocks[initial_block], {}, { ...named_blocks }, { ...named_vars }, []);
-            graph2.input_ports = ports[0];
-            graph2.output_ports = ports[1];
-            return graph2;
-            function expandCompositeBlock(block, expansion_stack, named_blocks2, named_vars2, if_owners) {
-              expansions_count++;
-              if (block.id.val !== "" && expansion_stack[block.id.val])
-                throw new Error("Recursive block expansion. Stack: " + Object.keys(expansion_stack) + "," + block.id.val);
-              expansion_stack[block.id.val] = true;
-              let prefix = "_" + block.id.val + "_";
-              let postfix2 = expansions_count === 1 ? "" : "_" + expansions_count;
-              let input_ports = [];
-              let output_ports = [];
-              block.inputs.forEach(function(input) {
-                let block_var = new Block(1, 1, "VAR", input.val, postfix2, NaN, if_owners);
-                named_vars2[block_var.id] = block_var;
-                graph2.blocks.push(block_var);
-                input_ports.push(block_var.input_ports[0]);
-              });
-              block.body.filter((stmt) => stmt.name === "BLOCK_DEF").forEach((block2) => named_blocks2[block2.id.val] = block2);
-              block.body.filter((stmt) => ["ASSIGNMENT", "ANONYM_BLOCK_DEF", "IF_THEN_ELSE"].includes(stmt.name)).forEach(
-                (stmt) => stmt.outputs.forEach((output, index) => {
-                  if (output.init)
-                    return;
-                  let block_var = new Block(1, 1, "VAR", output.val, postfix2, NaN, if_owners);
-                  if (stmt.name === "IF_THEN_ELSE")
-                    block_var.ifoutputindex = index;
-                  named_vars2[block_var.id] = block_var;
-                  graph2.blocks.push(block_var);
-                })
-              );
-              block.outputs.forEach((o) => {
-                output_ports.push(named_vars2[o.val].output_ports[0]);
-              });
-              block.body.filter((stmt) => ["ASSIGNMENT", "ANONYM_BLOCK_DEF", "IF_THEN_ELSE"].includes(stmt.name)).forEach(function(stmt) {
-                let ports2;
-                if (stmt.name === "ASSIGNMENT")
-                  ports2 = convertExpr(stmt.expr, { ...expansion_stack }, { ...named_blocks2 }, { ...named_vars2 }, if_owners);
-                else if (stmt.name === "ANONYM_BLOCK_DEF")
-                  ports2 = expandCompositeBlock(stmt, { ...expansion_stack }, { ...named_blocks2 }, { ...named_vars2 }, if_owners);
-                else if (stmt.name === "IF_THEN_ELSE")
-                  ports2 = convertIfthenelse(stmt, expansion_stack, named_blocks2, named_vars2, if_owners);
-                stmt.outputs.forEach(function(output, index) {
-                  if (!output.init) {
-                    let block_var = named_vars2[output.val];
-                    let connection = new Connection(ports2[1][index], block_var.input_ports[0]);
-                    graph2.connections.push(connection);
-                  }
-                });
-                stmt.outputs.forEach(function(output, index) {
-                  if (output.init) {
-                    named_vars2[output.val].block_init = ports2[1][index].block;
-                  }
-                });
-              });
-              return [input_ports, output_ports];
-            }
-            function convertExpr(expr_node, expansion_stack, named_blocks2, named_vars2, if_owners) {
-              let block_expr;
-              let input_ports = [];
-              let output_ports = [];
-              switch (expr_node.name) {
-                case "MINUS_EXPR":
-                case "PLUS_EXPR":
-                case "TIMES_EXPR":
-                case "DIV_EXPR":
-                case "UMINUS_EXPR":
-                case "EQUAL_EXPR":
-                case "NOTEQUAL_EXPR":
-                case "LESS_EXPR":
-                case "LESSEQUAL_EXPR":
-                case "GREATER_EXPR":
-                case "GREATEREQUAL_EXPR":
-                case "NOT_EXPR":
-                  block_expr = new Block(expr_node.args.length, 1, expr_node.name, void 0, void 0, void 0, if_owners);
-                  graph2.blocks.push(block_expr);
-                  input_ports = block_expr.input_ports;
-                  output_ports = block_expr.output_ports;
-                  break;
-                case "NUMBER":
-                  block_expr = new Block(0, 1, expr_node.name, void 0, void 0, expr_node.val, if_owners);
-                  graph2.blocks.push(block_expr);
-                  input_ports = block_expr.input_ports;
-                  output_ports = block_expr.output_ports;
-                  break;
-                case "SAMPLERATE":
-                case "ID":
-                  let block_var = named_vars2[expr_node.val];
-                  output_ports = block_var.output_ports;
-                  break;
-                case "CALL_EXPR":
-                  switch (expr_node.kind) {
-                    case "DELAY1_EXPR":
-                      block_expr = new Block(1, 1, "DELAY1_EXPR", void 0, void 0, NaN, if_owners);
-                      graph2.blocks.push(block_expr);
-                      input_ports = block_expr.input_ports;
-                      output_ports = block_expr.output_ports;
-                      break;
-                    case "FUNC_CALL":
-                      block_expr = new Block(expr_node.args.length, 1, "EXTERNAL_FUNC_CALL", expr_node.id.val, void 0, NaN, if_owners);
-                      graph2.blocks.push(block_expr);
-                      input_ports = block_expr.input_ports;
-                      output_ports = block_expr.output_ports;
-                      break;
-                    case "BLOCK_CALL":
-                      let ports2 = expandCompositeBlock(
-                        named_blocks2[expr_node.id.val],
-                        { ...expansion_stack },
-                        { ...named_blocks2 },
-                        { ...named_vars2 },
-                        if_owners
-                      );
-                      input_ports = ports2[0];
-                      output_ports = ports2[1];
-                      break;
-                    default:
-                      throw new Error("Unexpected BLOCK_CALL kind: " + expr_node.kind);
-                  }
-                  break;
-                default:
-                  throw new Error("Unexpected AST node: " + expr_node.name);
-              }
-              for (let argi = 0; argi < input_ports.length; argi++) {
-                let ports2 = convertExpr(expr_node.args[argi], expansion_stack, named_blocks2, named_vars2, if_owners);
-                let connection = new Connection(ports2[1][0], input_ports[argi]);
-                graph2.connections.push(connection);
-              }
-              return [input_ports, output_ports];
-            }
-            function convertIfthenelse(stmt, expansion_stack, named_blocks2, named_vars2, if_owners) {
-              let block_ifthenelse = new Block(stmt.outputs.length * 2 + 1, stmt.outputs.length, "IF_THEN_ELSE", void 0, void 0, NaN, if_owners);
-              let condition_ports = convertExpr(stmt.condition, expansion_stack, named_blocks2, named_vars2, if_owners);
-              let if_ports = expandCompositeBlock(
-                stmt.if,
-                { ...expansion_stack },
-                { ...named_blocks2 },
-                { ...named_vars2 },
-                if_owners.concat({ ifblock: block_ifthenelse, branch: 0 })
-              );
-              let else_ports = expandCompositeBlock(
-                stmt.else,
-                { ...expansion_stack },
-                { ...named_blocks2 },
-                { ...named_vars2 },
-                if_owners.concat({ ifblock: block_ifthenelse, branch: 1 })
-              );
-              let incoming_ports = condition_ports[1].concat(if_ports[1]).concat(else_ports[1]);
-              for (let p = 0; p < incoming_ports.length; p++) {
-                let connection = new Connection(incoming_ports[p], block_ifthenelse.input_ports[p]);
-                graph2.connections.push(connection);
-              }
-              graph2.blocks.push(block_ifthenelse);
-              return [[], block_ifthenelse.output_ports];
-            }
-          }
-          function distinguishGraphs(graph2, graph_init2) {
-            graph_init2.output_ports = [];
-            for (let bi = 0; bi < graph_init2.blocks.length; bi++) {
-              let block_init = graph_init2.blocks[bi].block_init;
-              if (block_init) {
-                block_init.output_ports = graph_init2.blocks[bi].output_ports;
-                block_init.output_ports.forEach((p) => p.block = block_init);
-                graph_init2.blocks[bi].output_ports = [];
-              }
-            }
-            graph_init2.blocks.forEach(function(block, blocki) {
-              if (block.operation === "DELAY1_EXPR") {
-                let input_block = graph_init2.getInputBlocks(block)[0];
-                graph_init2.output_ports = graph_init2.output_ports.concat(input_block.output_ports);
-                graph2.getInputBlocks(graph2.blocks[blocki])[0].block_init = input_block;
-              }
-            });
-            graph_init2.blocks.filter((b) => b.operation === "VAR").forEach((b) => b.postfix = b.postfix + "_I");
-            graph_init2.input_ports.map((p) => p.block).forEach(function(block, blocki) {
-              block.operation = "NUMBER";
-              block.input_ports = [];
-              if (initial_values[block.id] !== void 0)
-                block.val = initial_values[block.id];
-              else
-                block.val = 0;
-              graph2.input_ports[blocki].block.block_init = block;
-              graph_init2.output_ports.push(block.output_ports[0]);
-            });
-          }
-          function removeUnreachableNodes(graph2) {
-            let newGraph = new Graph(graph2.id);
-            graph2.output_ports.forEach((p) => visitNode(p.block));
-            function visitNode(block, i) {
-              if (block.operation === "IF_THEN_ELSE") {
-                if (!block.visited)
-                  block.visited = [];
-                if (block.visited.includes(i))
-                  return;
-                block.visited.push(i);
-                let inbs = graph2.getInputBlocks(block);
-                if (block.visited.length === 1) {
-                  visitNode(inbs[0], NaN);
-                  newGraph.blocks.push(block);
-                }
-                visitNode(inbs[i + 1], NaN);
-                visitNode(inbs[i + 1 + block.output_ports.length], NaN);
-              } else {
-                if (block.visited)
-                  return;
-                block.visited = true;
-                graph2.getInputBlocks(block).forEach((b) => visitNode(b, block.ifoutputindex));
-                newGraph.blocks.push(block);
-              }
-            }
-            graph2.blocks.filter((b) => b.visited && b.operation === "IF_THEN_ELSE").forEach((b) => {
-              for (let i = b.output_ports.length - 1; i >= 0; i--) {
-                if (!b.visited.includes(i)) {
-                  b.input_ports.splice(i + 1 + b.output_ports.length, 1);
-                  b.input_ports.splice(i + 1, 1);
-                  b.output_ports.splice(i, 1);
-                }
-              }
-            });
-            newGraph.connections = graph2.connections.filter(
-              (c) => newGraph.blocks.some((b) => b === c.out.block && b.input_ports.concat(b.output_ports).includes(c.out)) && newGraph.blocks.some((b) => b === c.in.block && b.input_ports.concat(b.output_ports).includes(c.in))
-            );
-            newGraph.connections = Array.from(new Set(newGraph.connections));
-            graph2.blocks.forEach((b) => delete b.visited);
-            newGraph.input_ports = graph2.input_ports.filter((p) => newGraph.blocks.includes(p.block));
-            newGraph.output_ports = graph2.output_ports;
-            return newGraph;
-          }
-          function setStartingUpdateRates(graph2) {
-            graph2.input_ports.map((p) => p.block).forEach(function(block) {
-              if (control_inputs.some((ctr) => ctr === block.id))
-                block.input_ports.forEach((p) => p.update_rate = 2);
-              else
-                block.input_ports.forEach((p) => p.update_rate = 3);
-            });
-            graph2.blocks.filter((block) => block.operation === "NUMBER").forEach(
-              (block) => block.output_ports[0].update_rate = 0
-            );
-            graph2.blocks.filter((block) => block.operation === "SAMPLERATE").forEach(
-              (block) => block.output_ports[0].update_rate = 1
-            );
-            graph2.blocks.filter((block) => block.operation === "DELAY1_EXPR").forEach(
-              (block) => block.output_ports[0].update_rate = 3
-            );
-          }
-          function setStartingUpdateRatesInit(graph_init2) {
-            graph_init2.blocks.filter((block) => block.operation === "NUMBER").forEach(
-              (block) => block.output_ports[0].update_rate = 0
-            );
-            graph_init2.blocks.filter((block) => block.operation === "SAMPLERATE").forEach(
-              (block) => block.output_ports[0].update_rate = 1
-            );
-          }
-          function propagateUpdateRate(graph2) {
-            let blocks_delay = [];
-            graph2.output_ports.forEach((p) => visitNode(p.block));
-            for (let b of blocks_delay)
-              visitNode(b);
-            function visitNode(block) {
-              if (block.visited)
-                return;
-              block.visited = true;
-              let input_blocks = graph2.getInputBlocks(block);
-              if (block.operation === "DELAY1_EXPR") {
-                blocks_delay.push(input_blocks[0]);
-              } else {
-                input_blocks.forEach((b) => visitNode(b));
-                block.propagateUpdateRate();
-              }
-              graph2.connections.filter((c) => c.in.block === block).forEach(
-                (c) => c.out.update_rate = c.in.update_rate
-              );
-            }
-            graph2.blocks.forEach((b) => delete b.visited);
-          }
-          function propagateUpdateRateInit(graph_init2) {
-            graph_init2.crossDFS(function(block) {
-              block.propagateUpdateRate();
-              graph_init2.connections.filter((c) => c.in.block === block).forEach(
-                (c) => c.out.update_rate = block.output_ports[0].update_rate
-              );
-            });
-          }
-          function normalizeIfGraphs(graph2) {
-            graph2.output_ports.forEach((p) => visitBlock1(p.block));
-            function visitBlock1(block) {
-              if (block.visited1)
-                return;
-              block.visited1 = true;
-              if (block.operation === "IF_THEN_ELSE" && !block.handled) {
-                visitIfThenElse(block);
-              }
-              graph2.getInputBlocks(block).forEach((b) => visitBlock1(b));
-            }
-            function visitIfThenElse(ifthenelse) {
-              let in_blocks = graph2.getInputBlocks(ifthenelse);
-              in_blocks.shift();
-              in_blocks.forEach((b) => {
-                visitBlock2(b);
-              });
-              in_blocks.forEach((b) => {
-                b.__tobecopied__.compute();
-              });
-              graph2.getOutputBlocks(ifthenelse).forEach((b) => b.__ifoutput__ = true);
-              graph2.blocks.filter((b) => b.__ifoutput__).forEach((b) => {
-                delete b.__tobecopied__;
-              });
-              graph2.blocks.filter((b) => b.if_owners.map((i) => i.ifblock).includes(ifthenelse)).forEach((b) => {
-                delete b.__tobecopied__;
-              });
-              graph2.blocks.filter((b) => b.__tobecopied__ !== void 0).forEach((b) => {
-                b.__tobecopied__ = b.__tobecopied__.res;
-              });
-              function visitBlock2(block) {
-                if (block === ifthenelse)
-                  return "found";
-                if (block.__tobecopied__ === void 0)
-                  block.__tobecopied__ = new MagicOR();
-                if (block.operation === "DELAY1_EXPR") {
-                  block.__tobecopied__.res = false;
-                  return;
-                }
-                if (block.visited2)
-                  return;
-                block.visited2 = true;
-                graph2.getInputBlocks(block).forEach((b) => {
-                  let ret = visitBlock2(b);
-                  if (ret === "found") {
-                    block.__tobecopied__.res = true;
-                    return;
-                  }
-                  block.__tobecopied__.add(b.__tobecopied__);
-                });
-              }
-              graph2.blocks.filter((b) => b.__tobecopied__ && b.operation === "IF_THEN_ELSE").forEach((b) => {
-                graph2.blocks.filter((bb) => bb.if_owners.map((i) => i.ifblock).includes(b)).forEach((bb) => {
-                  bb.__tobecopied__ = true;
-                });
-              });
-              let tobecopied_blocks = graph2.blocks.filter((b) => b.__tobecopied__);
-              let copied_subgraph = graph2.cloneSubGraph(tobecopied_blocks);
-              let ifinputblocks = graph2.getInputBlocks(ifthenelse);
-              {
-                let tobedeleted_connections = graph2.connections.filter((c) => c.in.block.__tobecopied__ && c.out.block.if_owners.some((i) => i.ifblock === ifthenelse && i.branch !== 0));
-                tobedeleted_connections.forEach((dc) => graph2.connections.splice(graph2.connections.indexOf(dc), 1));
-                let tobeedited_connections = graph2.connections.filter((c) => c.out.block.__tobecopied__ && c.in.block.__ifoutput__);
-                tobeedited_connections.forEach((c) => {
-                  let index = c.in.block.ifoutputindex;
-                  c.in = ifinputblocks[1 + index].output_ports[0];
-                });
-              }
-              {
-                let tobedeleted_connections = copied_subgraph.connections.filter((c) => copied_subgraph.blocks.includes(c.in.block) && c.out.block.if_owners.some((i) => i.ifblock === ifthenelse && i.branch !== 1));
-                tobedeleted_connections.forEach((dc) => copied_subgraph.connections.splice(copied_subgraph.connections.indexOf(dc), 1));
-                let tobeedited_connections = copied_subgraph.connections.filter(
-                  (c) => copied_subgraph.blocks.includes(c.out.block) && c.in.block.__ifoutput__
-                );
-                tobeedited_connections.forEach((c) => {
-                  let index = c.in.block.ifoutputindex;
-                  c.in = ifinputblocks[1 + index + (ifthenelse.input_ports.length - 1) / 2].output_ports[0];
-                });
-              }
-              let copiedifs = graph2.blocks.filter((b) => b.operation === "IF_THEN_ELSE" && b.__tobecopied__);
-              let copiedifinnervariables = graph2.blocks.filter((b) => b.operation === "VAR" && b.if_owners.map((i) => i.ifblock).some((ib) => copiedifs.includes(ib)));
-              let variables = graph2.blocks.filter((b) => b.__tobecopied__ && !copiedifinnervariables.includes(b)).filter((b) => b.operation === "VAR");
-              variables.forEach((v) => {
-                ifthenelse.output_ports.push(new Port(ifthenelse));
-                let newoutport = ifthenelse.output_ports[ifthenelse.output_ports.length - 1];
-                let i = ifthenelse.output_ports.length;
-                ifthenelse.input_ports.splice(i, 0, new Port(ifthenelse));
-                ifthenelse.input_ports.push(new Port(ifthenelse));
-                let newinport1 = ifthenelse.input_ports[i];
-                let newinport2 = ifthenelse.input_ports[ifthenelse.input_ports.length - 1];
-                let newblockvar = new Block(1, 1, "VAR", v.id, v.postfix, NaN, v.if_owners);
-                newblockvar.ifoutputindex = ifthenelse.output_ports.length - 1;
-                newblockvar.block_init = v.block_init;
-                graph2.connections.filter((c) => c.in.block === v && !c.out.block.if_owners.some((i2) => i2.ifblock === ifthenelse)).forEach((c) => {
-                  let c2 = copied_subgraph.connections.find((cc) => cc.in.block === c.in.block.__son__ && cc.out === c.out);
-                  c.in = newblockvar.output_ports[0];
-                  copied_subgraph.connections.splice(copied_subgraph.connections.indexOf(c2), 1);
-                });
-                graph2.connections.filter((c) => c.in.block === v && c.out.block.operation === "DELAY1_EXPR").forEach((c) => {
-                  c.in = newblockvar.output_ports[0];
-                });
-                copied_subgraph.connections.filter((c) => c.in.block === v.__son__ && c.out.block.operation === "DELAY1_EXPR").forEach((c) => {
-                  c.in = newblockvar.output_ports[0];
-                });
-                graph2.connections.push(new Connection(newoutport, newblockvar.input_ports[0]));
-                graph2.connections.push(new Connection(v.output_ports[0], newinport1));
-                graph2.connections.push(new Connection(v.__son__.output_ports[0], newinport2));
-                let oid = graph2.output_ports.indexOf(v.output_ports[0]);
-                if (oid !== -1) {
-                  graph2.output_ports[oid] = newblockvar.output_ports[0];
-                }
-                graph2.blocks.push(newblockvar);
-              });
-              tobecopied_blocks.forEach((b) => {
-                b.if_owners.push({ ifblock: ifthenelse, branch: 0 });
-                b.postfix = b.postfix + "_b0";
-              });
-              copied_subgraph.blocks.forEach((b) => {
-                b.if_owners.push({ ifblock: ifthenelse, branch: 1 });
-                b.postfix = b.postfix + "_b1";
-              });
-              graph2.merge(copied_subgraph);
-              graph2.blocks.forEach((b) => {
-                delete b.__tobecopied__;
-                delete b.visited2;
-                delete b.__ifoutput__;
-              });
-              ifthenelse.handled = true;
-            }
-            graph2.blocks.forEach((b) => {
-              delete b.visited1;
-              delete b.handled;
-            });
-            function MagicOR(...init) {
-              let self = this;
-              this.ops = [];
-              this.add = function(...x) {
-                for (let k of x)
-                  this.ops.push(k);
-                return this;
-              };
-              this.res = void 0;
-              this.compute = function(stack = []) {
-                if (self.res !== void 0)
-                  return self.res;
-                if (stack.includes(self))
-                  return void 0;
-                stack.push(self);
-                let left = false;
-                for (let o of self.ops) {
-                  let r = o.compute([...stack]);
-                  if (r !== void 0) {
-                    if (r) {
-                      self.res = true;
-                      break;
-                    }
-                  } else
-                    left = true;
-                }
-                if (self.res === void 0) {
-                  if (left)
-                    return void 0;
-                  else
-                    self.res = false;
-                }
-                for (let o of self.ops)
-                  o.compute([...stack]);
-                return self.res;
-              };
-              for (let i of init)
-                self.add(i);
-            }
-          }
-          function optimize(graph2) {
-            removeUselessVariables();
-            labelToBeCachedBlocks();
-            propagateControlDependencies();
-            function removeUselessVariables() {
-            }
-            function labelToBeCachedBlocks() {
-              graph2.blocks.forEach(function(block) {
-                let input_blocks = graph2.getInputBlocks(block);
-                input_blocks.forEach(function(iblock) {
-                  if (iblock.output_ports[0].update_rate < block.output_ports[0].update_rate)
-                    iblock.output_ports[0].toBeCached = true;
-                });
-              });
-            }
-            function propagateControlDependencies() {
-              graph2.input_ports.filter((p) => p.update_rate === 2).forEach(function(p) {
-                visitBlock(p.block, p.block.label());
-                graph2.blocks.forEach((b) => delete b.visited);
-              });
-              function visitBlock(block, control_dep) {
-                if (block.visited)
-                  return;
-                block.visited = true;
-                block.control_dependencies.add(control_dep);
-                graph2.getOutputBlocks(block).forEach((b) => visitBlock(b, control_dep));
-              }
+        function propagateControlDependencies(graph) {
+          for (const port of graph.input_ports) {
+            if (port.update_rate !== Rate.control)
+              continue;
+            const name = port.block.label();
+            const reachable = /* @__PURE__ */ new Set([port.block]);
+            for (const block of reachable) {
+              block.control_dependencies.add(name);
+              for (const dest of graph.getOutputBlocks(block))
+                reachable.add(dest);
             }
           }
         }
-        exports["ASTToGraph"] = ASTToGraph;
+        exports.Rate = Rate;
+        exports.ASTToGraph = ASTToGraph;
       })();
     }
   });
@@ -1735,52 +1537,42 @@ var zampogna = (() => {
     "src/scheduler.js"(exports) {
       (function() {
         "use strict";
-        function schedule(graph) {
-          const scheduled_nodes = [];
-          let roots = [].concat(graph.output_ports.map((p) => p.block));
-          roots = roots.concat(graph.blocks.filter((b) => b.operation === "DELAY1_EXPR"));
-          const stack = [];
-          roots.forEach((b) => schedule_block(b));
-          graph.blocks.forEach((b) => delete b.visited);
-          return scheduled_nodes;
-          function schedule_block(block) {
-            if (stack.some((b) => block === b))
-              throw new Error("Found loop in scheduling at block: " + block + ". Stack: \n" + stack.join("\n"));
-            if (block.visited)
-              return;
-            block.visited = true;
-            stack.push(block);
-            graph.getInputBlocks(block).forEach(function(b) {
-              if (b.operation !== "DELAY1_EXPR")
-                schedule_block(b);
-            });
-            scheduled_nodes.push(block);
-            stack.pop();
+        function order(graph, init) {
+          const roots = graph.output_ports.map((p) => p.block);
+          if (!init) {
+            for (const block of graph.blocks)
+              if (block.operation === "DELAY1_EXPR")
+                roots.push(block);
           }
-        }
-        function scheduleInit(graph) {
-          const scheduled_nodes = [];
-          const roots = [].concat(graph.output_ports.map((p) => p.block));
-          const stack = [];
-          roots.forEach((b) => schedule_block(b));
-          graph.blocks.forEach((b) => delete b.visited);
-          return scheduled_nodes;
-          function schedule_block(block) {
-            if (stack.some((b) => block === b))
-              throw new Error("Found loop in init scheduling at block: " + block + ". Stack: \n" + stack.join("\n"));
-            if (block.visited)
-              return;
-            block.visited = true;
-            stack.push(block);
-            graph.getInputBlocks(block).forEach(function(b) {
-              schedule_block(b);
-            });
-            scheduled_nodes.push(block);
-            stack.pop();
+          const result = [];
+          const done = /* @__PURE__ */ new Set();
+          const active = /* @__PURE__ */ new Set();
+          const stack = roots.reverse().map((block) => ({ block }));
+          while (stack.length) {
+            const { block, exit } = stack.pop();
+            if (exit) {
+              active.delete(block);
+              done.add(block);
+              result.push(block);
+              continue;
+            }
+            if (done.has(block))
+              continue;
+            if (active.has(block)) {
+              const phase = init ? "init scheduling" : "scheduling";
+              throw new Error("Found loop in " + phase + " at block: " + block + ". Stack: \n" + [...active].join("\n"));
+            }
+            active.add(block);
+            stack.push({ block, exit: true });
+            const inputs = graph.getInputBlocks(block);
+            for (let i = inputs.length - 1; i >= 0; i--)
+              if (init || inputs[i].operation !== "DELAY1_EXPR")
+                stack.push({ block: inputs[i] });
           }
+          return result;
         }
-        exports["schedule"] = schedule;
-        exports["scheduleInit"] = scheduleInit;
+        exports.schedule = (graph) => order(graph, false);
+        exports.scheduleInit = (graph) => order(graph, true);
       })();
     }
   });
@@ -1790,73 +1582,69 @@ var zampogna = (() => {
     "src/output_generation.js"(exports) {
       (function() {
         "use strict";
-        function getIndexer(target_lang, index) {
-          if (["C", "cpp", "VST2", "yaaaeapa", "d", "js"].includes(target_lang))
-            return "[" + index + "]";
-          else if (target_lang === "MATLAB")
-            return "(" + index + ")";
-        }
-        function getNumber(target_lang, n) {
-          const value = n.toString();
-          if (["C", "cpp", "VST2", "yaaaeapa", "d"].includes(target_lang))
-            return value + (value.includes(".") || value.toLowerCase().includes("e") ? "f" : ".0f");
-          else if (["MATLAB", "js"].includes(target_lang))
+        const { Rate } = require_graph();
+        function getNumber(target, n) {
+          if (!Number.isFinite(n))
+            throw new Error("Invalid number: " + n);
+          const value = String(n);
+          if (target === "MATLAB" || target === "js")
             return value;
-          return value;
+          return value + (/[.e]/.test(value) ? "f" : ".0f");
         }
-        function getIdPrefix(target_lang) {
-          if (["C", "yaaaeapa"].includes(target_lang))
-            return "instance->";
-          else if (["js"].includes(target_lang))
-            return "this.";
-          else
-            return "";
-        }
-        function getConstType(target_lang) {
-          if (["C", "cpp", "VST2", "yaaaeapa", "d"].includes(target_lang))
-            return "const float ";
-          else if (["js"].includes(target_lang))
-            return "const ";
-          else
-            return "";
-        }
-        function convert(doT, templates, target_lang, graph, graph_init, schedule, schedule_init) {
-          const ct = getConstType(target_lang);
-          const MagicStringProto = {
-            s: null,
-            add: function(...x) {
-              for (let k of x) {
-                if (k === void 0) {
-                  throw new Error(k);
-                }
-                this.s.push(k);
-              }
-              return this;
-            },
-            toString: function() {
-              let str = this.is_used_locally ? ct : "";
-              for (let p of this.s)
-                str += p.toString();
-              return str;
-            }
-          };
-          function MagicString(...init) {
-            const m = Object.create(MagicStringProto);
-            m.s = [];
-            for (let i of init)
-              m.add(i);
-            return m;
+        const binaryOperators = {
+          PLUS_EXPR: "+",
+          MINUS_EXPR: "-",
+          TIMES_EXPR: "*",
+          DIV_EXPR: "/",
+          OR_EXPR: "||",
+          AND_EXPR: "&&",
+          EQUAL_EXPR: "==",
+          NOTEQUAL_EXPR: "!=",
+          LESS_EXPR: "<",
+          LESSEQUAL_EXPR: "<=",
+          GREATER_EXPR: ">",
+          GREATEREQUAL_EXPR: ">="
+        };
+        const maxInlineDepth = 64;
+        function convert(doT, templates, target, graph, initGraph, schedule, initSchedule) {
+          const matlab = target === "MATLAB";
+          const js = target === "js";
+          const constType = matlab ? "" : js ? "const " : "const float ";
+          const mutable = matlab ? "" : js ? "let " : "float ";
+          const indent = matlab ? "  " : target === "d" ? "    " : "	";
+          const prefix = js ? "this." : ["C", "yaaaeapa"].includes(target) ? "instance->" : "";
+          const code = /* @__PURE__ */ new Map();
+          const inlineDepth = /* @__PURE__ */ new Map();
+          const readsDelay = /* @__PURE__ */ new Set();
+          const branches = /* @__PURE__ */ new Map();
+          const outputs = new Set(graph.output_ports);
+          const controls = graph.input_ports.filter((p) => p.update_rate === Rate.control).map((p) => p.block.label());
+          const names = /* @__PURE__ */ new Set([graph.id, "fs", "instance", "sample_rate", "sampleRate", ...controls]);
+          function unique(name) {
+            while (names.has(name))
+              name += "_";
+            names.add(name);
+            return name;
           }
+          const audio = /* @__PURE__ */ new Map();
+          for (const port of graph.input_ports)
+            if (port.update_rate === Rate.audio)
+              audio.set(port.block, unique(port.block.label()));
           const program = {
+            statement,
+            index: unique("i"),
+            nSamples: unique("nSamples"),
+            firstRun: unique("firstRun"),
+            params: unique("params"),
+            previous: Object.fromEntries(controls.map((c) => [c, unique(c + "_z1")])),
+            changed: Object.fromEntries(controls.map((c) => [c, unique(c + "_CHANGED")])),
             class_name: graph.id,
-            control_inputs: graph.input_ports.filter((p) => p.update_rate === 2).map((p) => p.block.label()),
-            audio_inputs: graph.input_ports.filter((p) => p.update_rate === 3).map((p) => p.block.label()),
-            outputs: [],
-            declarations1: [],
-            declarations2: [],
+            control_inputs: controls,
+            audio_inputs: [...audio.values()],
+            outputs: graph.output_ports.map((p) => unique(p.block.label() + "_out_")),
+            state: [],
             init: [],
-            reset1: [],
-            reset2: [],
+            reset: [],
             constant_rate: [],
             sampling_rate: [],
             controls_rate: [],
@@ -1864,402 +1652,298 @@ var zampogna = (() => {
             delay_updates: [],
             output_updates: []
           };
-          let extra_vars_n = 0;
-          graph.blocks.forEach((block) => block.output_ports.forEach((oport) => oport.code = MagicString()));
-          graph_init.blocks.forEach((block) => block.output_ports.forEach((oport) => oport.code = MagicString()));
-          graph.input_ports.forEach((ip) => ip.block.operation = "VAR_IN");
-          graph.output_ports.forEach((op) => op.block.operation = "VAR_OUT");
-          graph_init.input_ports.forEach((ip) => ip.block.operation = "VAR_IN");
-          const id_prefix_ = getIdPrefix(target_lang);
-          schedule.forEach((block) => convertBlock(block));
-          schedule_init.forEach((block) => convertBlockInit(block));
-          for (let outi = 0; outi < graph.output_ports.length; outi++) {
-            program.outputs[outi] = graph.output_ports[outi].block.label() + "_out_";
-            appendAssignment(program.outputs[outi] + getIndexer(target_lang, "i"), graph.output_ports[outi].code, 5, null);
-          }
-          groupControls();
-          graph.input_ports.filter((p) => p.update_rate === 2).map((p) => p.block).forEach(function(block) {
-            program.declarations2.push(MagicString(block.output_ports[0].code));
-            program.init.push(MagicString(block.output_ports[0].code, " = ", getNumber(target_lang, block.block_init.output_ports[0].code.toString())));
-          });
-          doT.templateSettings.strip = false;
-          if (target_lang === "C") {
-            return [
-              { name: graph.id + ".h", str: doT.template(templates["C_h"])(program) },
-              { name: graph.id + ".c", str: doT.template(templates["C_c"])(program) }
-            ];
-          } else if (target_lang === "cpp") {
-            return [
-              { name: graph.id + ".h", str: doT.template(templates["cpp_h"])(program) },
-              { name: graph.id + ".cpp", str: doT.template(templates["cpp_cpp"])(program) }
-            ];
-          } else if (target_lang === "VST2") {
-            return [
-              { name: graph.id + ".h", str: doT.template(templates["cpp_h"])(program) },
-              { name: graph.id + ".cpp", str: doT.template(templates["cpp_cpp"])(program) },
-              { name: graph.id + "_vst2_wrapper.h", str: doT.template(templates["vst2_wrapper_h"])(program) },
-              { name: graph.id + "_vst2_wrapper.cpp", str: doT.template(templates["vst2_wrapper_cpp"])(program) }
-            ];
-          } else if (target_lang === "yaaaeapa") {
-            return [
-              { name: graph.id + ".h", str: doT.template(templates["C_h"])(program) },
-              { name: graph.id + ".c", str: doT.template(templates["C_c"])(program) },
-              { name: graph.id + "_yaaaeapa_wrapper.c", str: doT.template(templates["yaaaeapa_wrapper_c"])(program) }
-            ];
-          } else if (target_lang === "MATLAB") {
-            return [
-              { name: graph.id + ".m", str: doT.template(templates["matlab"])(program) }
-            ];
-          } else if (target_lang === "js") {
-            return [
-              { name: "main.html", str: doT.template(templates["js_html"])(program) },
-              { name: "processor.js", str: doT.template(templates["js_processor"])(program) }
-            ];
-          } else if (target_lang === "d") {
-            return [
-              { name: "d_processor.d", str: doT.template(templates["d_processor"])(program) }
-            ];
-          }
-          function convertBlock(block) {
-            const input_blocks = graph.getInputBlocks(block);
-            const output_blocks = graph.getOutputBlocks(block);
-            const input_blocks_code = input_blocks.map((b) => b.output_ports[0].code);
-            const update_rate = block.output_ports[0].update_rate;
-            const code = block.output_ports[0].code;
-            const auxcode = MagicString();
-            let is_used_locally = true;
-            is_used_locally = output_blocks.every((b) => b.output_ports[0].update_rate === update_rate);
-            if (update_rate === 2 && is_used_locally)
-              is_used_locally = output_blocks.every((b) => checkSetEquality(b.control_dependencies, block.control_dependencies));
-            if (is_used_locally && block.if_owners.length > 0) {
-              let bb = block.if_owners[block.if_owners.length - 1];
-              is_used_locally = output_blocks.every((b) => b.if_owners.some((i) => i.ifblock === bb.ifblock && i.branch === bb.branch));
-              if (output_blocks.some((b) => b.operation === "DELAY1_EXPR"))
-                is_used_locally = false;
+          const index = matlab ? "(" + program.index + ")" : "[" + program.index + "]";
+          let serial = 0;
+          const resetCalls = /* @__PURE__ */ new Map();
+          for (const block of graph.blocks.concat(initGraph.blocks)) {
+            if (block.operation === "DELAY1_EXPR")
+              readsDelay.add(block.output_ports[0]);
+            if (block.resetCall) {
+              if (!resetCalls.has(block.resetCall))
+                resetCalls.set(block.resetCall, []);
+              resetCalls.get(block.resetCall).push(block);
             }
-            const id_prefix = is_used_locally || update_rate === 0 ? "" : id_prefix_;
-            if (!block.output_ports[0].toBeCached) {
-              if (update_rate === 2 && output_blocks.length > 0 && !checkSetEquality(output_blocks[0].control_dependencies, block.control_dependencies))
-                block.output_ports[0].toBeCached = true;
+            if (block.operation === "IF_THEN_ELSE") {
+              const levels = /* @__PURE__ */ new Map();
+              for (const port of block.output_ports) {
+                const rate = port.update_rate;
+                if (!levels.has(rate))
+                  levels.set(rate, { arms: [[], []], outputs: [] });
+                levels.get(rate).outputs.push(port);
+              }
+              branches.set(block, levels);
             }
-            if (block.ifoutputindex !== void 0 && !isNaN(block.ifoutputindex)) {
-              code.add(id_prefix_, block.label());
-              appendAssignment(code, "", 666, null, true, false, null);
+          }
+          for (const port of graph.input_ports) {
+            const block = port.block;
+            const input = port.update_rate === Rate.audio ? audio.get(block) + index : prefix + block.label();
+            code.set(block.output_ports[0], input);
+          }
+          for (const calls of resetCalls.values())
+            if (calls.length > 1 || controlDependencies(calls[0]).size)
+              emitResetCall(calls);
+          const writers = [];
+          const delays = [];
+          for (const block of schedule)
+            planBlock(graph, block);
+          for (const block of initSchedule)
+            planBlock(initGraph, block);
+          for (const write of writers)
+            write();
+          for (const output of delays)
+            program.reset.push(expressionFor(output) + " = " + expressionFor(output.initial));
+          for (const [i, port] of graph.output_ports.entries())
+            program.output_updates.push(program.outputs[i] + index + " = " + expressionFor(port));
+          for (const input of graph.input_ports) {
+            if (input.update_rate !== Rate.control)
+              continue;
+            const output = input.block.output_ports[0];
+            program.init.push(expressionFor(output) + " = " + expressionFor(output.initial));
+          }
+          program.controls_rate.sort((a, b) => a.set.size - b.set.size);
+          return render(doT, templates, target, program);
+          function expressionFor(port) {
+            if (!code.has(port))
+              throw new Error("Missing expression for " + port);
+            return code.get(port);
+          }
+          function declare(name) {
+            program.state.push(name);
+            program.init.push(prefix + name + " = " + getNumber(target, 0));
+            return prefix + name;
+          }
+          function branchBody(block, level) {
+            for (let i = block.if_owners.length - 1; i >= 0; i--) {
+              const { ifblock, branch } = block.if_owners[i];
+              const group = branches.get(ifblock)?.get(level);
+              if (group)
+                return group.arms[branch];
+            }
+          }
+          function emit(block, level, stmt) {
+            const body = branchBody(block, level);
+            if (body)
+              body.push(stmt);
+            else if (level === Rate.constant)
+              program.constant_rate.push(stmt);
+            else if (level === Rate.sampleRate)
+              program.sampling_rate.push(stmt);
+            else if (level === Rate.control)
+              emitControl(block.control_dependencies, stmt);
+            else
+              program.audio_rate.push(stmt);
+          }
+          function emitControl(set, stmt) {
+            let group = program.controls_rate.find((g) => sameSet(g.set, set));
+            if (!group) {
+              const flags = Array.from(set, (name) => prefix + program.changed[name]);
+              const condition = flags.join(" || ") || prefix + program.firstRun;
+              group = { set, condition, label: Array.from(set).join("_"), stmts: [] };
+              program.controls_rate.push(group);
+            }
+            group.stmts.push(stmt);
+          }
+          function emitResetCall(calls) {
+            const id = unique(graph.id + "_extra_" + serial++);
+            const value = declare(id);
+            const sites = /* @__PURE__ */ new Set();
+            for (const block of calls) {
+              code.set(block.output_ports[0], value);
+              sites.add(branchBody(block, Rate.control));
+            }
+            const assign = value + " = " + calls[0].id + "()";
+            if (sites.has(void 0)) {
+              emitControl(/* @__PURE__ */ new Set(), assign);
               return;
             }
-            switch (block.operation) {
-              case "VAR":
-                if (input_blocks[0].operation === "NUMBER")
-                  code.add(input_blocks_code[0]);
-                else if (block.output_ports[0].toBeCached || output_blocks.length > 1) {
-                  code.add(id_prefix, block.label());
-                  appendAssignment(code, input_blocks_code[0], update_rate, block.control_dependencies, true, is_used_locally, block.if_owners);
-                } else
-                  code.add(input_blocks_code[0]);
-                return;
-              case "VAR_IN":
-                if (update_rate === 3) {
-                  code.add(block.label(), getIndexer(target_lang, "i"));
-                } else if (update_rate === 2)
-                  code.add(id_prefix_, block.label());
-                return;
-              case "VAR_OUT":
-                code.add(id_prefix, block.label());
-                appendAssignment(code, input_blocks_code[0], update_rate, block.control_dependencies, true, is_used_locally, block.if_owners);
-                return;
-              case "DELAY1_EXPR":
-                const id = "_delayed_" + extra_vars_n++;
-                code.add(id_prefix_, id);
-                appendAssignment(code, input_blocks_code[0], 4, block.control_dependencies, false, false, block.if_owners);
-                appendAssignment(code, input_blocks[0].block_init.output_ports[0].code, -1, null, true, false, block.if_owners);
-                return;
-              case "NUMBER":
-                code.add(getNumber(target_lang, block.val.toString()));
-                return;
-              case "SAMPLERATE":
-                code.add(id_prefix_, "fs");
-                return;
-              case "IF_THEN_ELSE":
-                if (["C", "cpp", "VST2", "yaaaeapa", "d", "js"].includes(target_lang)) {
-                  code.add("if (", input_blocks_code[0], ") {\n");
-                  code.add("_branch0_");
-                  code.add("\n} else {\n");
-                  code.add("_branch1_");
-                  code.add("\n}\n");
-                } else if (target_lang === "MATLAB") {
-                  code.add("if (", input_blocks_code[0], ")\n");
-                  code.add("_branch0_");
-                  code.add("\nelse\n");
-                  code.add("_branch1_");
-                  code.add("\nendif\n");
-                }
-                appendIfStatement(block, code, input_blocks[0].output_ports[0].update_rate, block.if_owners, output_blocks, input_blocks, block.control_dependencies);
-                return;
-              case "UMINUS_EXPR":
-                auxcode.add("-(", input_blocks_code[0], ")");
-                break;
-              case "PLUS_EXPR":
-                auxcode.add("(", input_blocks_code[0], " + ", input_blocks_code[1], ")");
-                break;
-              case "MINUS_EXPR":
-                auxcode.add("(", input_blocks_code[0], " - ", input_blocks_code[1], ")");
-                break;
-              case "TIMES_EXPR":
-                auxcode.add("(", input_blocks_code[0], " * ", input_blocks_code[1], ")");
-                break;
-              case "DIV_EXPR":
-                auxcode.add("(", input_blocks_code[0], " / ", input_blocks_code[1], ")");
-                break;
-              case "EXTERNAL_FUNC_CALL":
-                auxcode.add(block.id, "(");
-                for (let ii = 0; ii < input_blocks_code.length; ii++) {
-                  auxcode.add(input_blocks_code[ii]);
-                  if (ii !== input_blocks_code.length - 1)
-                    auxcode.add(", ");
-                }
-                auxcode.add(")");
-                break;
-              case "OR_EXPR":
-                auxcode.add("(", input_blocks_code[0], " || ", input_blocks_code[1], ")");
-                break;
-              case "AND_EXPR":
-                auxcode.add("(", input_blocks_code[0], " && ", input_blocks_code[1], ")");
-                break;
-              case "EQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " == ", input_blocks_code[1], ")");
-                break;
-              case "NOTEQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " != ", input_blocks_code[1], ")");
-                break;
-              case "LESS_EXPR":
-                auxcode.add("(", input_blocks_code[0], " < ", input_blocks_code[1], ")");
-                break;
-              case "LESSEQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " <= ", input_blocks_code[1], ")");
-                break;
-              case "GREATER_EXPR":
-                auxcode.add("(", input_blocks_code[0], " > ", input_blocks_code[1], ")");
-                break;
-              case "GREATEREQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " >= ", input_blocks_code[1], ")");
-                break;
-              case "NOT_EXPR":
-                auxcode.add("!(", input_blocks_code[0], ")");
-                break;
-              default:
-                throw new Error("Unexpected block operation: " + block.operation);
-            }
-            if (block.output_ports[0].toBeCached || output_blocks.length > 1) {
-              code.add(id_prefix, program.class_name + "_extra_" + extra_vars_n++);
-              appendAssignment(code, auxcode, update_rate, block.control_dependencies, true, is_used_locally, block.if_owners);
-            } else
-              code.add(auxcode);
+            const flag = declare(unique(id + "_ready"));
+            emitControl(/* @__PURE__ */ new Set(), flag + " = 0");
+            for (const body of sites)
+              body.push({ condition: flag + " == 0", arms: [[assign, flag + " = 1"]] });
           }
-          function convertBlockInit(block) {
-            const input_blocks = graph_init.getInputBlocks(block);
-            const output_blocks = graph_init.getOutputBlocks(block);
-            const input_blocks_code = input_blocks.map((b) => b.output_ports[0].code);
-            const update_rate = block.output_ports[0].update_rate;
-            const level = update_rate === 2 ? -2 : update_rate;
-            const code = block.output_ports[0].code;
-            const auxcode = MagicString();
-            let is_used_locally = true;
-            is_used_locally = false;
-            const id_prefix = is_used_locally || update_rate === 0 ? "" : id_prefix_;
-            switch (block.operation) {
-              case "VAR":
-                if (input_blocks[0].operation === "NUMBER")
-                  code.add(input_blocks_code[0]);
-                else if (block.output_ports[0].toBeCached || output_blocks.length > 1) {
-                  code.add(id_prefix, block.label());
-                  appendAssignment(code, input_blocks_code[0], level, block.control_dependencies, true, is_used_locally);
-                } else
-                  code.add(input_blocks_code[0]);
-                return;
-              case "VAR_IN":
-                if (update_rate === 0)
-                  code.add(block.val);
-                else
-                  throw new Error("Unexpected update_rate in init graph " + block + ": " + update_rate);
-                return;
-              case "DELAY1_EXPR":
-                code.add(input_blocks_code[0]);
-                return;
-              case "NUMBER":
-                code.add(getNumber(target_lang, block.val.toString()));
-                return;
-              case "SAMPLERATE":
-                code.add(id_prefix, "fs");
-                return;
-              case "UMINUS_EXPR":
-                auxcode.add("-(", input_blocks_code[0], ")");
-                break;
-              case "PLUS_EXPR":
-                auxcode.add("(", input_blocks_code[0], " + ", input_blocks_code[1], ")");
-                break;
-              case "MINUS_EXPR":
-                auxcode.add("(", input_blocks_code[0], " - ", input_blocks_code[1], ")");
-                break;
-              case "TIMES_EXPR":
-                auxcode.add("(", input_blocks_code[0], " * ", input_blocks_code[1], ")");
-                break;
-              case "DIV_EXPR":
-                auxcode.add("(", input_blocks_code[0], " / ", input_blocks_code[1], ")");
-                break;
-              case "EXTERNAL_FUNC_CALL":
-                auxcode.add(block.id, "(");
-                for (let ii = 0; ii < input_blocks_code.length; ii++) {
-                  auxcode.add(input_blocks_code[ii]);
-                  if (ii !== input_blocks_code.length - 1)
-                    auxcode.add(", ");
-                }
-                auxcode.add(")");
-                break;
-              case "OR_EXPR":
-                auxcode.add("(", input_blocks_code[0], " || ", input_blocks_code[1], ")");
-                break;
-              case "AND_EXPR":
-                auxcode.add("(", input_blocks_code[0], " && ", input_blocks_code[1], ")");
-                break;
-              case "EQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " == ", input_blocks_code[1], ")");
-                break;
-              case "NOTEQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " != ", input_blocks_code[1], ")");
-                break;
-              case "LESS_EXPR":
-                auxcode.add("(", input_blocks_code[0], " < ", input_blocks_code[1], ")");
-                break;
-              case "LESSEQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " <= ", input_blocks_code[1], ")");
-                break;
-              case "GREATER_EXPR":
-                auxcode.add("(", input_blocks_code[0], " > ", input_blocks_code[1], ")");
-                break;
-              case "GREATEREQUAL_EXPR":
-                auxcode.add("(", input_blocks_code[0], " >= ", input_blocks_code[1], ")");
-                break;
-              case "NOT_EXPR":
-                auxcode.add("!(", input_blocks_code[0], ")");
-                break;
-              default:
-                throw new Error("Unexpected block operation: " + block.operation);
-            }
-            if (block.output_ports[0].toBeCached) {
-              code.add(id_prefix, program.class_name + "_extraI_" + extra_vars_n++);
-              appendAssignment(code, auxcode, level, block.control_dependencies, true, is_used_locally);
-            } else
-              code.add(auxcode);
-          }
-          function appendAssignment(left, right, level, control_dependencies, to_be_declared, is_used_locally, if_owners) {
-            let stmt = MagicString(left, " = ", right);
-            stmt.if_owners = if_owners;
-            if (is_used_locally) {
-              if (level !== 0)
-                stmt.is_used_locally = true;
-            } else {
-              if (to_be_declared && level !== 0) {
-                program.declarations1.push(left);
-                program.init.push(MagicString(left, " = ", getNumber(target_lang, "0")));
-              }
-            }
-            switch (level) {
-              case -2:
-                program.reset1.push(stmt);
-                break;
-              case -1:
-                program.reset2.push(stmt);
-                break;
-              case 0:
-                program.constant_rate.push(stmt);
-                break;
-              case 1:
-                program.sampling_rate.push(stmt);
-                break;
-              case 2:
-                stmt.control_dependencies = control_dependencies;
-                program.controls_rate.push(stmt);
-                break;
-              case 3:
-                program.audio_rate.push(stmt);
-                break;
-              case 4:
-                program.delay_updates.push(stmt);
-                break;
-              case 5:
-                program.output_updates.push(stmt);
-                break;
-            }
-          }
-          function appendIfStatement(block, code, cond_level, if_owners, output_blocks, input_blocks, control_dependencies) {
-            if (block.output_ports.length !== output_blocks.length)
-              throw new Error("Something is wrong");
-            const levels = ["constant_rate", "sampling_rate", "controls_rate", "audio_rate"];
-            for (let lvl = cond_level; lvl < levels.length; lvl++) {
-              let out_i = [];
-              for (let i = 0; i < block.output_ports.length; i++) {
-                let ur = block.output_ports[i].update_rate;
-                if (ur === lvl || lvl === cond_level && ur <= lvl) {
-                  out_i.push(i);
-                }
-              }
-              if (out_i.length === 0)
-                continue;
-              let stmts = program[levels[lvl]].filter((s) => s.if_owners[s.if_owners.length - 1] && s.if_owners[s.if_owners.length - 1].ifblock === block);
-              let b0 = stmts.filter((s) => s.if_owners[s.if_owners.length - 1].branch === 0);
-              let b1 = stmts.filter((s) => s.if_owners[s.if_owners.length - 1].branch === 1);
-              for (let i of out_i) {
-                b0.push(MagicString(
-                  output_blocks[i].output_ports[0].code,
-                  " = ",
-                  input_blocks[i + 1].output_ports[0].code
-                ));
-                b1.push(MagicString(
-                  output_blocks[i].output_ports[0].code,
-                  " = ",
-                  input_blocks[i + 1 + block.output_ports.length].output_ports[0].code
-                ));
-              }
-              b0.forEach((s) => s.add(";\n"));
-              b1.forEach((s) => s.add(";\n"));
-              let newcode = MagicString(...code.s);
-              newcode.s.splice(newcode.s.indexOf("_branch0_"), 1, ...b0);
-              newcode.s.splice(newcode.s.indexOf("_branch1_"), 1, ...b1);
-              newcode.control_dependencies = control_dependencies;
-              newcode.if_owners = if_owners;
-              program[levels[lvl]] = program[levels[lvl]].filter((s) => !stmts.includes(s));
-              program[levels[lvl]].push(newcode);
-            }
-          }
-          function groupControls() {
-            const Group = function(set) {
-              let self = this;
-              this.label = Array.from(set).join("_");
-              this.set = set;
-              this.cardinality = set.size;
-              this.equals = (s) => checkSetEquality(self.set, s);
-              this.stmts = [];
-            };
-            let groups = [];
-            program.controls_rate.forEach(function(stmt) {
-              let group = groups.find((g) => g.equals(stmt.control_dependencies));
-              if (group === void 0) {
-                group = new Group(stmt.control_dependencies);
-                groups.push(group);
-              }
-              group.stmts.push(stmt);
+          function planDelay(output, input) {
+            const id = unique("_delayed_" + serial++);
+            const state = declare(id);
+            code.set(output, state);
+            delays.push(output);
+            const next = readsDelay.has(input) ? unique(id + "_next") : null;
+            writers.push(() => {
+              const value = expressionFor(input);
+              if (next)
+                program.audio_rate.push(constType + next + " = " + value);
+              program.delay_updates.push(state + " = " + (next || value));
             });
-            groups.sort((a, b) => a.cardinality - b.cardinality);
-            program.controls_rate = groups;
+          }
+          function controlDependencies(block) {
+            for (const { ifblock } of block.if_owners)
+              if (branches.get(ifblock)?.has(Rate.control))
+                return ifblock.control_dependencies;
+            return block.control_dependencies;
+          }
+          function isLocal(g, output, consumers) {
+            const { block, update_rate } = output;
+            if (g === initGraph || update_rate < Rate.sampleRate || output.toBeCached)
+              return false;
+            if (outputs.has(output) && update_rate !== Rate.audio)
+              return false;
+            if (update_rate === Rate.control) {
+              const deps = controlDependencies(block);
+              return consumers.every((b) => sameSet(controlDependencies(b), deps));
+            }
+            return true;
+          }
+          function planIf(g, block) {
+            const condition = g.sources.get(block.input_ports[0]);
+            for (const [level, group] of branches.get(block)) {
+              const { arms } = group;
+              for (const port of group.outputs) {
+                const variable = g.ifVariable(port);
+                const output = variable.output_ports[0];
+                const local = isLocal(g, output, g.getOutputBlocks(variable));
+                const name = unique(variable.id ? variable.label() : "_next_" + serial++);
+                const dest = local ? name : declare(name);
+                code.set(output, dest);
+                writers.push(() => {
+                  if (local && mutable)
+                    emit(block, level, mutable + name);
+                  for (const input of port.arms)
+                    arms[input.branch].push(dest + " = " + expressionFor(g.sources.get(input)));
+                });
+              }
+              writers.push(() => emit(block, level, { condition: expressionFor(condition), arms }));
+            }
+          }
+          function statement(stmt, depth) {
+            if (!stmt.arms)
+              return stmt + ";";
+            const pad = indent.repeat(depth);
+            let text = "if (" + stmt.condition + (matlab ? ")" : ") {");
+            for (const [i, arm] of stmt.arms.entries()) {
+              if (i === 1)
+                text += "\n" + pad + (matlab ? "else" : "} else {");
+              for (const child of arm)
+                text += "\n" + pad + indent + statement(child, depth + 1);
+            }
+            return text + "\n" + pad + (matlab ? "endif" : "}");
+          }
+          function planBlock(g, block) {
+            if (block.operation === "IF_THEN_ELSE")
+              return planIf(g, block);
+            const output = block.output_ports[0];
+            if (code.has(output))
+              return;
+            const inputs = g.getInputSources(block);
+            const init = g === initGraph;
+            switch (block.operation) {
+              case "NUMBER":
+                code.set(output, getNumber(target, block.val));
+                return;
+              case "SAMPLERATE":
+                code.set(output, prefix + "fs");
+                return;
+              case "DELAY1_EXPR":
+                if (init)
+                  writers.push(() => code.set(output, expressionFor(inputs[0])));
+                else
+                  planDelay(output, inputs[0]);
+                return;
+              case "VAR":
+                if (!outputs.has(output) && inputs[0].block.operation === "NUMBER") {
+                  code.set(output, expressionFor(inputs[0]));
+                  return;
+                }
+                break;
+            }
+            const level = output.update_rate;
+            const named = block.operation === "VAR";
+            const consumers = g.getOutputBlocks(block);
+            const local = isLocal(g, output, consumers);
+            const cache = output.toBeCached || level === Rate.control && !local;
+            const shared = consumers.length > 1 && (!init || named);
+            const depth = 1 + inputs.reduce((n, p) => Math.max(n, inlineDepth.get(p) || 0), 0);
+            if (!outputs.has(output) && !cache && !shared && depth < maxInlineDepth) {
+              inlineDepth.set(output, depth);
+              if (inputs.some((p) => readsDelay.has(p)))
+                readsDelay.add(output);
+              writers.push(() => code.set(output, formatExpression(block, inputs)));
+              return;
+            }
+            const id = unique(named ? block.label() : graph.id + (init ? "_extraI_" : "_extra_") + serial++);
+            const dest = local || level === Rate.constant ? id : declare(id);
+            code.set(output, dest);
+            const left = (local ? constType : "") + dest;
+            writers.push(() => emit(block, level, left + " = " + formatExpression(block, inputs)));
+          }
+          function formatExpression(block, inputs) {
+            const args = inputs.map(expressionFor);
+            switch (block.operation) {
+              case "VAR":
+                return args[0];
+              case "UMINUS_EXPR":
+                return "-(" + args[0] + ")";
+              case "NOT_EXPR":
+                return "!(" + args[0] + ")";
+              case "EXTERNAL_FUNC_CALL":
+                return block.id + "(" + args.join(", ") + ")";
+            }
+            const op = binaryOperators[block.operation];
+            if (!op)
+              throw new Error("Unexpected block operation: " + block.operation);
+            const expr = "(" + args[0] + " " + op + " " + args[1] + ")";
+            if (js && (op === "&&" || op === "||"))
+              return "(" + expr + " ? 1 : 0)";
+            return expr;
           }
         }
-        function checkSetsInclusion(A, B) {
-          return Array.from(A).every((Av) => Array.from(B).some((Bv) => Av === Bv));
+        function render(doT, templates, target, program) {
+          const settings = { ...doT.templateSettings, strip: false };
+          const files = [];
+          function file(name2, template) {
+            const text = doT.template(templates[template], settings)(program);
+            files.push({ name: name2, str: text.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim() + "\n" });
+          }
+          const name = program.class_name;
+          switch (target) {
+            case "C":
+            case "yaaaeapa":
+              file(name + ".h", "C_h");
+              file(name + ".c", "C_c");
+              if (target === "yaaaeapa")
+                file(name + "_yaaaeapa_wrapper.c", "yaaaeapa_wrapper_c");
+              break;
+            case "cpp":
+            case "VST2":
+              file(name + ".h", "cpp_h");
+              file(name + ".cpp", "cpp_cpp");
+              if (target === "VST2") {
+                file(name + "_vst2_wrapper.h", "vst2_wrapper_h");
+                file(name + "_vst2_wrapper.cpp", "vst2_wrapper_cpp");
+              }
+              break;
+            case "MATLAB":
+              file(name + ".m", "matlab");
+              break;
+            case "js":
+              file("main.html", "js_html");
+              file("processor.js", "js_processor");
+              break;
+            case "d":
+              file("d_processor.d", "d_processor");
+              break;
+            default:
+              throw new Error("Unsupported target: " + target);
+          }
+          return files;
         }
-        function checkSetEquality(A, B) {
-          return checkSetsInclusion(A, B) && checkSetsInclusion(B, A);
+        function sameSet(a, b) {
+          if (a.size !== b.size)
+            return false;
+          for (const value of a)
+            if (!b.has(value))
+              return false;
+          return true;
         }
-        exports["convert"] = convert;
+        exports.convert = convert;
       })();
     }
   });
@@ -2390,7 +2074,7 @@ var zampogna = (() => {
   // src/templates/matlab_template.js
   var require_matlab_template = __commonJS({
     "src/templates/matlab_template.js"(exports, module) {
-      module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}nSamples,{{?}} fs{{?it.control_inputs.length > 0}},{{?}} {{=it.control_inputs.join(', ')}})
+      module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}{{=it.nSamples}},{{?}} fs{{?it.control_inputs.length > 0}},{{?}} {{=it.control_inputs.join(', ')}})
 
   % constants
 
@@ -2398,39 +2082,37 @@ var zampogna = (() => {
   {{~}}
 
   % declarations
-  {{~it.declarations1:d}}
+  {{~it.state:d}}
   {{=d}} = 0;{{~}}
 
   % fs
 
-  {{~it.sampling_rate:s}}{{=s}};
+  {{~it.sampling_rate:s}}{{=it.statement(s, 1)}}
   {{~}}
 
 
-  % controlli/coefficienti
+  % control coefficients
 
   {{~it.controls_rate:c}} 
   % {{=c.label}}
   {{~c.stmts: s}}
-  {{=s}};{{~}}
+  {{=it.statement(s, 1)}}{{~}}
   {{~}}
   
 
   
   % init delay
 
-  {{~it.reset1:r}}{{=r}};
-  {{~}}
-  {{~it.reset2:r}}{{=r}};
+  {{~it.reset:r}}{{=r}};
   {{~}}
   
   
-  for i = 1:{{?it.audio_inputs.length > 0}}length({{=it.audio_inputs[0]}}){{??}}nSamples{{?}}
+  for {{=it.index}} = 1:{{?it.audio_inputs.length > 0}}length({{=it.audio_inputs[0]}}){{??}}{{=it.nSamples}}{{?}}
 
     % audio rate
 
     {{~it.audio_rate: a}}
-    {{=a}};{{~}}
+    {{=it.statement(a, 2)}}{{~}}
 
     % delay updates
     
@@ -2462,30 +2144,33 @@ enum {
 };
 {{?}}
 
-struct _{{=it.class_name}} {
-	{{~it.declarations1:d}}
-	float {{=d.toString().replace("instance->", "")}};{{~}}
-	
-	{{~it.declarations2:d}}
-	float {{=d.toString().replace("instance->", "")}};{{~}}
-
+struct _{{=it.class_name}} {{{~it.state.concat(it.control_inputs):name}}
+	float {{=name}};{{~}}
 	{{~it.control_inputs:c}}
-	float {{=c}}_z1;
-	char {{=c}}_CHANGED;
+	float {{=it.previous[c]}};
+	char {{=it.changed[c]}};
 	{{~}}
 
 	float fs;
-	char firstRun;
+	char {{=it.firstRun}};
 };
 typedef struct _{{=it.class_name}} {{=it.class_name}};
 
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void {{=it.class_name}}_init({{=it.class_name}} *instance);
 void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float sample_rate);
 void {{=it.class_name}}_reset({{=it.class_name}} *instance);
-void {{=it.class_name}}_process({{=it.class_name}} *instance, {{?it.audio_inputs.length > 0}} {{=it.audio_inputs.map(x => 'const float *' + x).join(', ')}}, {{?}}{{?it.outputs.length > 0}}{{=it.outputs.map(x => 'float *' + x).join(', ')}}, {{?}}int nSamples);
+void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs:x}}const float *{{=x}}, {{~}}{{~it.outputs:y}}float *{{=y}}, {{~}}int {{=it.nSamples}});
 float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index);
 void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, float value);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
 `;
@@ -2501,53 +2186,41 @@ void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, f
 {{~}}
 
 void {{=it.class_name}}_init({{=it.class_name}} *instance) {
-	{{~it.init:d}}
+	instance->fs = 0.0f;
+	instance->{{=it.firstRun}} = 1;{{~it.init:d}}
 	{{=d}};{{~}}
 }
 
 void {{=it.class_name}}_reset({{=it.class_name}} *instance) {
-	instance->firstRun = 1;
+	instance->{{=it.firstRun}} = 1;
 }
 
 void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float sample_rate) {
-	instance->fs = sample_rate;
-	{{~it.sampling_rate:s}}{{=s}};
-	{{~}}
+	{{?it.control_inputs.length}}if (instance->fs != sample_rate) {{{~it.control_inputs:c}}
+		instance->{{=it.changed[c]}} = 1;{{~}}
+	}
+	{{?}}instance->fs = sample_rate;{{~it.sampling_rate:s}}
+	{{=it.statement(s, 1)}}{{~}}
 }
 
-void {{=it.class_name}}_process({{=it.class_name}} *instance, {{?it.audio_inputs.length > 0}} {{=it.audio_inputs.map(x => 'const float *' + x).join(', ')}}, {{?}}{{?it.outputs.length > 0}}{{=it.outputs.map(x => 'float *' + x).join(', ')}}, {{?}}int nSamples) {
-	if (instance->firstRun) {{{~it.control_inputs:c}}
-		instance->{{=c}}_CHANGED = 1;{{~}}
-	}
-	else {{{~it.control_inputs:c}}
-		instance->{{=c}}_CHANGED = instance->{{=c}} != instance->{{=c}}_z1;{{~}}
-	}
-	{{~it.controls_rate:c}}
-	if ({{=Array.from(c.set).map(e => "instance->" + e + "_CHANGED").join(' | ')}}) {{{~c.stmts: s}}
-		{{=s}};{{~}}
-	}{{~}}
-	{{~it.control_inputs:c}}
-	instance->{{=c}}_CHANGED = 0;{{~}}
-
-	if (instance->firstRun) {{{~it.reset1:r}}
+void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs:x}}const float *{{=x}}, {{~}}{{~it.outputs:y}}float *{{=y}}, {{~}}int {{=it.nSamples}}) {{{~it.control_inputs:c}}
+	if (instance->{{=it.firstRun}} || instance->{{=c}} != instance->{{=it.previous[c]}})
+		instance->{{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
+	if ({{=c.condition}}) {{{~c.stmts: s}}
+		{{=it.statement(s, 2)}}{{~}}
+	}{{~}}{{~it.control_inputs:c}}
+	instance->{{=it.changed[c]}} = 0;{{~}}{{?it.reset.length}}
+	if (instance->{{=it.firstRun}}) {{{~it.reset:r}}
 		{{=r}};{{~}}
-		{{~it.reset2:r}}
-		{{=r}};{{~}}
-	}
-
-	for (int i = 0; i < nSamples; i++) {
-		{{~it.audio_rate: a}}
-		{{=a}};{{~}}
-		
-		{{~it.delay_updates:u}}{{=u}};
-		{{~}}
-		{{~it.output_updates:u}}
+	}{{?}}
+	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
+		{{=it.statement(a, 2)}}{{~}}
+		{{~it.delay_updates:u}}
+		{{=u}};{{~}}{{~it.output_updates:u}}
 		{{=u}};{{~}}
-	}
-
-	{{~it.control_inputs:c}}
-	instance->{{=c}}_z1 = instance->{{=c}};{{~}}
-	instance->firstRun = 0;
+	}{{~it.control_inputs:c}}
+	instance->{{=it.previous[c]}} = instance->{{=c}};{{~}}
+	instance->{{=it.firstRun}} = 0;
 }
 
 float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) {
@@ -2580,29 +2253,27 @@ void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, f
   // src/templates/cpp_h_template.js
   var require_cpp_h_template = __commonJS({
     "src/templates/cpp_h_template.js"(exports, module) {
-      module.exports = `class {{=it.class_name}}
+      module.exports = `#pragma once
+
+class {{=it.class_name}}
 {
 public:
 	void setSampleRate(float sampleRate);
 	void reset();
-	void process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int nSamples);
+	void process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}});
 {{~it.control_inputs:c}}
 	float get{{=c}}();
 	void set{{=c}}(float value);{{~}}
 
-private:
-
-	{{~it.init:d}}
+private:{{~it.init:d}}
 	float {{=d}};{{~}}
 
 	{{~it.control_inputs:c}}
-	float {{=c}}_z1;
-	char {{=c}}_CHANGED;
-	{{~}}
+	float {{=it.previous[c]}} = 0.0f;
+	char {{=it.changed[c]}} = 0;{{~}}
 
-	float fs;
-	char firstRun;
-
+	float fs = 0.0f;
+	char {{=it.firstRun}} = 1;
 };
 `;
     }
@@ -2619,50 +2290,37 @@ private:
 
 void {{=it.class_name}}::reset()
 {
-	firstRun = 1;
+	{{=it.firstRun}} = 1;
 }
 
 void {{=it.class_name}}::setSampleRate(float sampleRate)
 {
-	fs = sampleRate;
-	{{~it.sampling_rate:s}}{{=s}};
-	{{~}}
+	{{?it.control_inputs.length}}if (fs != sampleRate) {{{~it.control_inputs:c}}
+		{{=it.changed[c]}} = 1;{{~}}
+	}
+	{{?}}fs = sampleRate;{{~it.sampling_rate:s}}
+	{{=it.statement(s, 1)}}{{~}}
 }
 
-void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int nSamples)
-{
-	if (firstRun) {{{~it.control_inputs:c}}
-		{{=c}}_CHANGED = 1;{{~}}
-	}
-	else {{{~it.control_inputs:c}}
-		{{=c}}_CHANGED = {{=c}} != {{=c}}_z1;{{~}}
-	}
-	{{~it.controls_rate:c}}
-	if ({{=Array.from(c.set).map(e => e + "_CHANGED").join(' | ')}}) {{{~c.stmts: s}}
-		{{=s}};{{~}}
-	}{{~}}
-	{{~it.control_inputs:c}}
-	{{=c}}_CHANGED = 0;{{~}}
-
-	if (firstRun) {{{~it.reset1:r}}
+void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}})
+{{{~it.control_inputs:c}}
+	if ({{=it.firstRun}} || {{=c}} != {{=it.previous[c]}})
+		{{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
+	if ({{=c.condition}}) {{{~c.stmts: s}}
+		{{=it.statement(s, 2)}}{{~}}
+	}{{~}}{{~it.control_inputs:c}}
+	{{=it.changed[c]}} = 0;{{~}}{{?it.reset.length}}
+	if ({{=it.firstRun}}) {{{~it.reset:r}}
 		{{=r}};{{~}}
-		{{~it.reset2:r}}
-		{{=r}};{{~}}
-	}
-
-	for (int i = 0; i < nSamples; i++) {
-		{{~it.audio_rate: a}}
-		{{=a}};{{~}}
-		
-		{{~it.delay_updates:u}}{{=u}};
-		{{~}}
-		{{~it.output_updates:u}}
+	}{{?}}
+	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
+		{{=it.statement(a, 2)}}{{~}}
+		{{~it.delay_updates:u}}
+		{{=u}};{{~}}{{~it.output_updates:u}}
 		{{=u}};{{~}}
-	}
-
-	{{~it.control_inputs:c}}
-	{{=c}}_z1 = {{=c}};{{~}}
-	firstRun = 0;
+	}{{~it.control_inputs:c}}
+	{{=it.previous[c]}} = {{=c}};{{~}}
+	{{=it.firstRun}} = 0;
 }
 
 {{~it.control_inputs: c}}
@@ -2781,8 +2439,8 @@ float Effect::getParameter(VstInt32 index) {
 }
 
 void Effect::getParameterName(VstInt32 index, char *text) {
-	const char *names[] = { {{=it.control_inputs.map(c => '\\"' +c+'\\"')}}};
-	strcpy(text, names[index]);
+	{{?it.control_inputs.length}}static const char *names[] = { {{=it.control_inputs.map(c => '"' + c + '"').join(', ')}} };
+	strcpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "");{{??}}text[0] = '\\0';{{?}}
 }
 
 void Effect::getParameterDisplay(VstInt32 index, char *text) {
@@ -2799,11 +2457,11 @@ void Effect::setSampleRate(float sampleRate) {
 }
 
 void Effect::process(float **inputs, float **outputs, VstInt32 sampleFrames) {
-	instance.process({{=it.audio_inputs.map(i => 'inputs['+it.audio_inputs.indexOf(i)+']')}}, {{=it.outputs.map(i => 'outputs['+it.outputs.indexOf(i)+']')}}, sampleFrames);
+	instance.process({{~it.audio_inputs:a:i}}inputs[{{=i}}], {{~}}{{~it.outputs:o:i}}outputs[{{=i}}], {{~}}sampleFrames);
 }
 
 void Effect::processReplacing(float **inputs, float **outputs, VstInt32 sampleFrames) {
-	instance.process({{=it.audio_inputs.map(i => 'inputs['+it.audio_inputs.indexOf(i)+']')}}, {{=it.outputs.map(i => 'outputs['+it.outputs.indexOf(i)+']')}}, sampleFrames);
+	process(inputs, outputs, sampleFrames);
 }
 `;
     }
@@ -2890,21 +2548,20 @@ void yaaaeapa_get_parameter_info (int index, char** name, char** shortName, char
 
 let node;
 let ctx;
-let inputNode;
 
 const begin = async function () {
 	ctx = new AudioContext();
 
 	await ctx.audioWorklet.addModule("processor.js");
 
-	node = new AudioWorkletNode(ctx, "PluginProcessor", { numberOfInputs:1,  numberOfOutputs:1, outputChannelCount: [{{=it.outputs.length}}] });
+	node = new AudioWorkletNode(ctx, "PluginProcessor", { numberOfInputs: {{=it.audio_inputs.length ? 1 : 0}}, numberOfOutputs: 1, outputChannelCount: [{{=it.outputs.length}}] });
 
-	node.connect(ctx.destination);
+	node.connect(ctx.destination);{{?it.audio_inputs.length}}
 
 	const stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false, latency: 0.005 } });
-	inputNode = ctx.createMediaStreamSource(stream);
+	const inputNode = ctx.createMediaStreamSource(stream);
 
-	inputNode.connect(node);
+	inputNode.connect(node);{{?}}
 
   {{~it.control_inputs:c}}
   document.getElementById("{{=c}}").oninput = handleInput; {{~}}
@@ -2912,7 +2569,7 @@ const begin = async function () {
 }
 
 function handleInput(e) {
-	node.port.postMessage({type: "paramChange", id: e.target.id, value: e.target.value})
+	node.port.postMessage({type: "paramChange", id: e.target.id, value: e.target.valueAsNumber});
 }
 <\/script>
 </head>
@@ -2939,63 +2596,47 @@ function handleInput(e) {
 const Plugin = {
 	init: function () {
 		this.fs = 0;
-		this.firstRun = 1;
+		this.{{=it.firstRun}} = 1;
 
-		this.params = [{{=it.control_inputs.map(c => '"' + c + '"').join(", ")}}];
+		this.{{=it.params}} = [{{=it.control_inputs.map(c => '"' + c + '"').join(", ")}}];
 
 		{{~it.init:d}}
-		{{=d}};{{~}}
-
-		{{~it.control_inputs:c}}
-		this.{{=c}}_z1 = 0;
-		this.{{=c}}_CHANGED = true;
+		{{=d}};{{~}}{{~it.control_inputs:c}}
+		this.{{=it.previous[c]}} = 0;
+		this.{{=it.changed[c]}} = true;
 		{{~}}
 	},
 
 	reset: function () {
-		this.firstRun = 1
+		this.{{=it.firstRun}} = 1;
 	},
 
 	setSampleRate: function (sampleRate) {
-		this.fs = sampleRate;
-		{{~it.sampling_rate:s}}{{=s}};
-		{{~}}
+		{{?it.control_inputs.length}}if (this.fs !== sampleRate) {{{~it.control_inputs:c}}
+			this.{{=it.changed[c]}} = true;{{~}}
+		}
+		{{?}}this.fs = sampleRate;{{~it.sampling_rate:s}}
+		{{=it.statement(s, 2)}}{{~}}
 	},
 
-	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, nSamples) {
-		if (this.firstRun) {{{~it.control_inputs:c}}
-			this.{{=c}}_CHANGED = true;{{~}}
-		}
-		else {{{~it.control_inputs:c}}
-			this.{{=c}}_CHANGED = this.{{=c}} !== this.{{=c}}_z1;{{~}}
-		}
-
-		{{~it.controls_rate:c}}
-		if ({{=Array.from(c.set).map(e => "this." + e + "_CHANGED").join(' | ')}}) {{{~c.stmts: s}}
-			{{=s}};{{~}}
-		}{{~}}
-		{{~it.control_inputs:c}}
-		this.{{=c}}_CHANGED = false;{{~}}
-
-		if (this.firstRun) { {{~it.reset1:r}}
+	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {{{~it.control_inputs:c}}
+		if (this.{{=it.firstRun}} || this.{{=c}} !== this.{{=it.previous[c]}})
+			this.{{=it.changed[c]}} = true;{{~}}{{~it.controls_rate:c}}
+		if ({{=c.condition}}) {{{~c.stmts: s}}
+			{{=it.statement(s, 3)}}{{~}}
+		}{{~}}{{~it.control_inputs:c}}
+		this.{{=it.changed[c]}} = false;{{~}}{{?it.reset.length}}
+		if (this.{{=it.firstRun}}) {{{~it.reset:r}}
 			{{=r}};{{~}}
-			{{~it.reset2:r}}
-			{{=r}};{{~}}
-		}
-
-		for (let i = 0; i < nSamples; i++) {
-			{{~it.audio_rate: a}}
-			{{=a}};{{~}}
-			
-			{{~it.delay_updates:u}}{{=u}};
-			{{~}}
-			{{~it.output_updates:u}}
+		}{{?}}
+		for (let {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
+			{{=it.statement(a, 3)}}{{~}}
+			{{~it.delay_updates:u}}
+			{{=u}};{{~}}{{~it.output_updates:u}}
 			{{=u}};{{~}}
-		}
-
-		{{~it.control_inputs:c}}
-		this.{{=c}}_z1 = this.{{=c}};{{~}}
-		this.firstRun = 0;
+		}{{~it.control_inputs:c}}
+		this.{{=it.previous[c]}} = this.{{=c}};{{~}}
+		this.{{=it.firstRun}} = 0;
 	}
 }
 
@@ -3018,20 +2659,18 @@ class PluginProcessor extends AudioWorkletProcessor {
 				this.instance.reset();
 			}
 			else if (e.data.type === "paramChange") {
-				this.instance[e.data.id] = e.data.value
+				const value = Number(e.data.value);
+				if (this.instance.{{=it.params}}.includes(e.data.id) && Number.isFinite(value))
+					this.instance[e.data.id] = value;
 			}
 		}
 	}
-	process (inputs, outputs, parameters) {
-
+	process (inputs, outputs) {
+		const output = outputs[0];{{?it.audio_inputs.length}}
 		const input = inputs[0];
-		const output = outputs[0];
-		let nSamples = Math.min(input.length >= 1 ? input[0].length : 0, output[0].length)
-		
-
-
-		this.instance.process({{=it.audio_inputs.map((ii, i) => "input[" + i + "]")}}{{?it.audio_inputs.length > 0}}, {{?}} {{=it.outputs.map((ii, i) => "output[" + i + "]")}}, nSamples);
-
+		if (!input || input.length < {{=it.audio_inputs.length}})
+			return true;{{?}}
+		this.instance.process({{~it.audio_inputs:a:i}}input[{{=i}}], {{~}}{{~it.outputs:o:i}}output[{{=i}}], {{~}}output[0].length);
 		return true;
 	}
 
@@ -3059,52 +2698,37 @@ public:
 
     void setSampleRate(float sampleRate)
     {
-        fs = sampleRate;
-        {{~it.sampling_rate:s}}{{=s}};
-        {{~}}
+        {{?it.control_inputs.length}}if (fs != sampleRate) {{{~it.control_inputs:c}}
+            {{=it.changed[c]}} = 1;{{~}}
+        }
+        {{?}}fs = sampleRate;{{~it.sampling_rate:s}}
+        {{=it.statement(s, 2)}}{{~}}
     }
 
     void reset()
     {
-        firstRun = 1;
+        {{=it.firstRun}} = 1;
     }
 
-    void process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int nSamples)
-    {
-        if (firstRun) 
-        {
-            {{~it.control_inputs:c}}{{=c}}_CHANGED = 1;
-            {{~}}
-        }
-        else {{{~it.control_inputs:c}}
-            {{=c}}_CHANGED = {{=c}} != {{=c}}_z1;{{~}}
-        }
-        {{~it.controls_rate:c}}
-        if ({{=Array.from(c.set).map(e => e + "_CHANGED").join(' | ')}}) {{{~c.stmts: s}}
-            {{=s}};{{~}}
-        }{{~}}
-        {{~it.control_inputs:c}}
-        {{=c}}_CHANGED = 0;{{~}}
-
-        if (firstRun) {{{~it.reset1:r}}
+    void process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}})
+    {{{~it.control_inputs:c}}
+        if ({{=it.firstRun}} || {{=c}} != {{=it.previous[c]}})
+            {{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
+        if ({{=c.condition}}) {{{~c.stmts: s}}
+            {{=it.statement(s, 3)}}{{~}}
+        }{{~}}{{~it.control_inputs:c}}
+        {{=it.changed[c]}} = 0;{{~}}{{?it.reset.length}}
+        if ({{=it.firstRun}}) {{{~it.reset:r}}
             {{=r}};{{~}}
-            {{~it.reset2:r}}
-            {{=r}};{{~}}
-        }
-
-        for (int i = 0; i < nSamples; i++) {
-            {{~it.audio_rate: a}}
-            {{=a}};{{~}}
-
-            {{~it.delay_updates:u}}{{=u}};
-            {{~}}
-            {{~it.output_updates:u}}
+        }{{?}}
+        for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
+            {{=it.statement(a, 3)}}{{~}}
+{{~it.delay_updates:u}}
+            {{=u}};{{~}}{{~it.output_updates:u}}
             {{=u}};{{~}}
-        }
-
-        {{~it.control_inputs:c}}
-        {{=c}}_z1 = {{=c}};{{~}}
-        firstRun = 0;
+        }{{~it.control_inputs:c}}
+        {{=it.previous[c]}} = {{=c}};{{~}}
+        {{=it.firstRun}} = 0;
     }
 
     {{~it.control_inputs:c}}
@@ -3124,12 +2748,12 @@ private:
     float {{=d}};{{~}}
 
     {{~it.control_inputs:c}}
-    float {{=c}}_z1;
-    char {{=c}}_CHANGED;
+    float {{=it.previous[c]}} = 0.0f;
+    char {{=it.changed[c]}} = 0;
     {{~}}
 
-    float fs;
-    int firstRun;
+    float fs = 0.0f;
+    int {{=it.firstRun}} = 1;
 
 };
 `;
@@ -3164,24 +2788,25 @@ private:
             }
           };
         }
-        function compile(env, debug, code, initial_block, control_inputs, initial_values, target_lang) {
+        function compile(env, debug, code, initial_block, control_inputs = [], initial_values = {}, target_lang) {
           if (!env)
             env = createDefaultEnv();
-          const tree = env["parser"].parse(code);
-          if (debug) console.log(tree);
-          const scopes = env["extended_syntax"].validate(tree);
-          if (debug) console.log(scopes.join("").toString());
-          const graphes = env["graph"].ASTToGraph(tree, initial_block, control_inputs, initial_values);
-          if (debug) console.log("G1__: ", graphes[0]);
-          if (debug) console.log("G2__: ", graphes[1]);
-          const scheduled_blocks = env["scheduler"].schedule(graphes[0]);
-          const scheduled_blocks_init = env["scheduler"].scheduleInit(graphes[1]);
-          if (debug) console.log(scheduled_blocks.map((b) => b.operation + "   " + b.label() + " " + (b.val ? b.val : "")));
-          if (debug) console.log(scheduled_blocks_init.map((b) => b.operation + "   " + b.label() + " " + (b.val ? b.val : "")));
-          const files = env["output_generation"].convert(env["doT"], env["templates"], target_lang, graphes[0], graphes[1], scheduled_blocks, scheduled_blocks_init);
-          return files;
+          const tree = env.parser.parse(code);
+          const scopes = env.extended_syntax.validate(tree);
+          if (debug) {
+            console.log(tree);
+            console.log(scopes.join(""));
+          }
+          const [graph, init] = env.graph.ASTToGraph(tree, initial_block, control_inputs, initial_values);
+          const schedule = env.scheduler.schedule(graph);
+          const scheduleInit = env.scheduler.scheduleInit(init);
+          if (debug) {
+            console.log(String(graph), String(init));
+            console.log(schedule.map(String), scheduleInit.map(String));
+          }
+          return env.output_generation.convert(env.doT, env.templates, target_lang, graph, init, schedule, scheduleInit);
         }
-        exports["compile"] = compile;
+        exports.compile = compile;
       })();
     }
   });
