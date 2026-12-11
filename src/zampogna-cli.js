@@ -101,12 +101,14 @@
 
 	const debug = options["-d"].toLowerCase() === "true"
 	const control_inputs = options['-c'] ? options['-c'].split(',') : []
-	const initial_values = {}
+	const initial_values = Object.create(null)
 	if (options['-V']) {
 		options['-V'].split(',').forEach(entry => {
 			const pair = entry.split('=')
 			if (pair.length !== 2 || pair[0] === '' || pair[1] === '')
 				throw new Error("Bad syntax in initial values. Use key=value pairs. " + usage)
+			if (Object.hasOwn(initial_values, pair[0]))
+				throw new Error("Duplicate initial value: " + pair[0])
 			initial_values[pair[0]] = pair[1]
 		})
 	}

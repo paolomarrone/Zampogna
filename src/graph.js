@@ -152,6 +152,14 @@
 
 	function ASTToGraph(root, initial_block, control_inputs, initial_values) {
 		const graph = expand(root, initial_block)
+		const inputs = new Set(graph.input_ports.map(p => p.block.id))
+		for (const name of control_inputs)
+			if (!inputs.has(name))
+				throw new Error("Unknown control input: " + name)
+		for (const name of Object.keys(initial_values))
+			if (!inputs.has(name))
+				throw new Error("Unknown input for initial value: " + name)
+
 		for (const port of graph.input_ports)
 			port.update_rate = control_inputs.includes(port.block.id) ? Rate.control : Rate.audio
 
@@ -324,6 +332,8 @@
 			input.operation = 'NUMBER'
 			const value = Object.hasOwn(values, input.id) ? values[input.id] : 0
 			input.val = Number(value)
+			if (!Number.isFinite(input.val) || String(value).trim() === '')
+				throw new Error("Invalid initial value for " + input.id + ": " + value)
 			if (port.update_rate === Rate.control)
 				port.block.output_ports[0].initial = input.output_ports[0]
 		}

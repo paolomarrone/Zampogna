@@ -329,6 +329,13 @@ test('initial values can reference the same variable in multiple delays', () => 
 	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(6, 3))
 })
 
+test('invalid input names and non-finite initial values fail before generation', () => {
+	const example = { entry: 'amp', source: 'y = amp(x, g) { y = x * g; }', controls: ['g'] }
+	assert.throws(() => compile({ ...example, controls: ['gain'] }, 'cpp'), /Unknown control.*gain/)
+	assert.throws(() => compile({ ...example, initial: { gain: 1 } }, 'cpp'), /Unknown input.*gain/)
+	assert.throws(() => compile({ ...example, initial: { g: 'NaN' } }, 'cpp'), /Invalid initial value.*g/)
+})
+
 test('logical operators return numeric zero or one', () => {
 	const processor = compileProcessor('logic', `a, b, c = logic(x) {
 		a = x && 2
