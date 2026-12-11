@@ -742,11 +742,74 @@ test('a control condition runs once per change in either output order', () => {
 	}
 })
 
+test('a zero-argument external runs once per reset', () => {
+	let calls = 0
+	const processor = compileProcessor('bias', 'y = bias(x) { y = x + offset(); }', {
+		offset: () => ++calls
+	})
+	const input = Float32Array.of(1, 2, 3)
+
+	assert.deepEqual(render(processor, input, [1, 2]), Float32Array.of(2, 3, 4))
+	processor.instance.reset()
+	assert.deepEqual(render(processor, input, [3]), Float32Array.of(3, 4, 5))
+})
+
+test('a delay and its input share the same call on reset', () => {
+	let calls = 0
+	const processor = compileProcessor('bias', `y = bias(x) {
+		s = offset()
+		y = x + s + delay1(s)
+	}`, { offset: () => ++calls })
+	const input = Float32Array.of(1, 2, 3)
+	assert.deepEqual(render(processor, input, [1, 2]), Float32Array.of(3, 4, 5))
+	processor.instance.reset()
+	assert.deepEqual(render(processor, input, [3]), Float32Array.of(5, 6, 7))
+	assert.equal(calls, 2)
+})
+
+test('reset and processing may select different calls in the same if', () => {
+	const files = compile({
+		entry: 'select', controls: ['g'], source: `y = select(x, g) {
+			s = if (g > 0) { s = offset(); } else { s = offset(); }
+			y = x + s + delay1(s)
+		}`
+	}, 'js')
+	let calls = 0
+	const processor = loadProcessor(files, 48000, { offset: () => ++calls })
+	function run(g) {
+		processor.instance.g = g
+		return render(processor, Float32Array.of(0), [1])[0]
+	}
+	assert.equal(run(0), 2)
+	assert.equal(calls, 1)
+	assert.equal(run(1), 3)
+	assert.equal(run(0), 3)
+	assert.equal(calls, 2)
+	processor.instance.reset()
+	assert.equal(run(1), 7)
+	assert.equal(calls, 4)
+})
+
 test('external calls with constant arguments stay out of C static initializers', () => {
 	const source = 'y = amp(x) { y = x * factor(2); }'
 	const [, code] = compile({ source, entry: 'amp', controls: [] }, 'C')
 	assert.doesNotMatch(code.str, /static const .*factor\(/)
 	assert.match(code.str, /amp_set_sample_rate\([^}]*factor\(2\.0f\)/)
+})
+
+test('an external without arguments is ready before control expressions use it', () => {
+	const files = compile({
+		entry: 'bias', source: 'y = bias(g) { y = g + 2 * offset(); }', controls: ['g']
+	}, 'js')
+	let calls = 0
+	const processor = loadProcessor(files, 48000, { offset: () => ++calls })
+	const output = new Float32Array(1)
+	for (const g of [1, 2, 4]) {
+		processor.instance.g = g
+		processor.process([], [[output]], {})
+		assert.equal(output[0], g + 2)
+	}
+	assert.equal(calls, 1)
 })
 
 test('examples generate every target', () => {

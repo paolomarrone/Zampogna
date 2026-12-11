@@ -88,9 +88,15 @@
 		const index = matlab ? '(' + program.index + ')' : '[' + program.index + ']'
 		let serial = 0
 
+		const resetCalls = new Map()
 		for (const block of graph.blocks.concat(initGraph.blocks)) {
 			if (block.operation === 'DELAY1_EXPR')
 				readsDelay.add(block.output_ports[0])
+			if (block.resetCall) {
+				if (!resetCalls.has(block.resetCall))
+					resetCalls.set(block.resetCall, [])
+				resetCalls.get(block.resetCall).push(block)
+			}
 			if (block.operation === 'IF_THEN_ELSE') {
 				const levels = new Map()
 				for (const port of block.output_ports) {
@@ -108,6 +114,10 @@
 			const input = port.update_rate === Rate.audio ? audio.get(block) + index : prefix + block.label()
 			code.set(block.output_ports[0], input)
 		}
+		for (const calls of resetCalls.values())
+			if (calls.length > 1 || controlDependencies(calls[0]).size)
+				emitResetCall(calls)
+
 		// In a feedback loop a delay can be read before its update is scheduled.
 		// Bind all state and variable names before rendering expressions.
 		const writers = []
@@ -178,6 +188,28 @@
 				program.controls_rate.push(group)
 			}
 			group.stmts.push(stmt)
+		}
+
+		// Initialization and processing can select different arms. If all
+		// uses are guarded, evaluate the call on the first arm that needs it.
+		function emitResetCall(calls) {
+			const id = unique(graph.id + '_extra_' + serial++)
+			const value = declare(id)
+			const sites = new Set()
+			for (const block of calls) {
+				code.set(block.output_ports[0], value)
+				sites.add(branchBody(block, Rate.control))
+			}
+			const assign = value + ' = ' + calls[0].id + '()'
+			if (sites.has(undefined)) {
+				emitControl(new Set(), assign)
+				return
+			}
+
+			const flag = declare(unique(id + '_ready'))
+			emitControl(new Set(), flag + ' = 0')
+			for (const body of sites)
+				body.push({ condition: flag + ' == 0', arms: [[assign, flag + ' = 1']] })
 		}
 
 		function planDelay(output, input) {
