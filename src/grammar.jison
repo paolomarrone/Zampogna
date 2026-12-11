@@ -25,9 +25,9 @@ program             : program_stmts0
                         }}
                     ;
 
-program_stmts0      : program_stmt program_stmts0
+program_stmts0      : program_stmts0 program_stmt
                         {{
-                            $$ = $1.concat($2); 
+                            $1.push(...$2)
                         }}
                     |
                         {{
@@ -122,9 +122,9 @@ ids_list1           : id
                         }}
                     ;
 
-block_stmts1        : block_stmt block_stmts1
+block_stmts1        : block_stmts1 block_stmt
                         {{
-                            $$ = $1.concat($2)
+                            $1.push(...$2)
                         }}
                     | block_stmt
                         {{
