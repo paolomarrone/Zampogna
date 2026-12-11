@@ -1,3 +1,5 @@
+#pragma once
+
 class paper_baxandall_eq
 {
 public:
@@ -11,8 +13,6 @@ public:
 	void settreble(float value);
 
 private:
-
-	
 	float paper_baxandall_eq_extra_0 = 0.0f;
 	float R0p_13 = 0.0f;
 	float paper_baxandall_eq_extra_2 = 0.0f;
@@ -77,15 +77,11 @@ private:
 	float bass = 0.0f;
 	float treble = 0.0f;
 
-	
-	float bass_z1;
-	char bass_CHANGED;
-	
-	float treble_z1;
-	char treble_CHANGED;
-	
+	float bass_z1 = 0.0f;
+	char bass_CHANGED = 0;
+	float treble_z1 = 0.0f;
+	char treble_CHANGED = 0;
 
-	float fs;
-	char firstRun;
-
+	float fs = 0.0f;
+	char firstRun = 1;
 };

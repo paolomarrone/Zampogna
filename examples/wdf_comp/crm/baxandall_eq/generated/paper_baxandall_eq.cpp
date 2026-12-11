@@ -1,6 +1,5 @@
 #include "paper_baxandall_eq.h"
 
-
 static const float Rl_5 = 1000000.0f;
 static const float paper_baxandall_eq_extra_1 = (1.0f / Rl_5);
 static const float R2p_13 = 10000.0f;
@@ -20,7 +19,6 @@ static const float paper_baxandall_eq_extra_21 = (2.0f * 6.4e-8f);
 static const float paper_baxandall_eq_extra_33 = (2.0f * 6.4e-9f);
 static const float paper_baxandall_eq_extra_34 = (2.0f * 6.4e-9f);
 
-
 void paper_baxandall_eq::reset()
 {
 	firstRun = 1;
@@ -28,6 +26,10 @@ void paper_baxandall_eq::reset()
 
 void paper_baxandall_eq::setSampleRate(float sampleRate)
 {
+	if (fs != sampleRate) {
+		bass_CHANGED = 1;
+		treble_CHANGED = 1;
+	}
 	fs = sampleRate;
 	paper_baxandall_eq_extra_0 = (0.5f / (6.4e-9f * fs));
 	paper_baxandall_eq_extra_2 = (0.5f / (6.4e-8f * fs));
@@ -36,20 +38,14 @@ void paper_baxandall_eq::setSampleRate(float sampleRate)
 	Rl_16 = (0.5f / (0.000001f * fs));
 	paper_baxandall_eq_extra_22 = (1.0f / fs);
 	paper_baxandall_eq_extra_35 = (1.0f / fs);
-	
 }
 
 void paper_baxandall_eq::process(float *x, float *y_out_, int nSamples)
 {
-	if (firstRun) {
+	if (firstRun || bass != bass_z1)
 		bass_CHANGED = 1;
+	if (firstRun || treble != treble_z1)
 		treble_CHANGED = 1;
-	}
-	else {
-		bass_CHANGED = bass != bass_z1;
-		treble_CHANGED = treble != treble_z1;
-	}
-	
 	if (treble_CHANGED) {
 		const float trebleA = (100000.0f * treble);
 		const float R_2 = ((trebleA * 10000.0f) / (trebleA + 10000.0f));
@@ -86,7 +82,7 @@ void paper_baxandall_eq::process(float *x, float *y_out_, int nSamples)
 		paper_baxandall_eq_extra_26 = (Rr_12 / R0_12);
 		paper_baxandall_eq_extra_29 = (Rr_9 / R0_9);
 	}
-	if (bass_CHANGED | treble_CHANGED) {
+	if (bass_CHANGED || treble_CHANGED) {
 		s01_13 = baxandall_scattering(1.0f, R0p_13, R1p_13, R2p_13, R3p_13, R4p_13);
 		s11_13 = baxandall_scattering(7.0f, R0p_13, R1p_13, R2p_13, R3p_13, R4p_13);
 		paper_baxandall_eq_extra_7 = (baxandall_scattering(13.0f, R0p_13, R1p_13, R2p_13, R3p_13, R4p_13) * a2_13);
@@ -121,21 +117,16 @@ void paper_baxandall_eq::process(float *x, float *y_out_, int nSamples)
 		s40_13 = baxandall_scattering(24.0f, R0p_13, R1p_13, R2p_13, R3p_13, R4p_13);
 		s50_13 = baxandall_scattering(30.0f, R0p_13, R1p_13, R2p_13, R3p_13, R4p_13);
 	}
-	
 	bass_CHANGED = 0;
 	treble_CHANGED = 0;
-
 	if (firstRun) {
-		
 		_delayed_23 = 0.0f;
 		_delayed_25 = 0.0f;
 		_delayed_28 = 0.0f;
 		_delayed_31 = 0.0f;
 		_delayed_36 = 0.0f;
 	}
-
 	for (int i = 0; i < nSamples; i++) {
-		
 		const float old_2 = _delayed_36;
 		const float a0_13 = -(old_2);
 		const float old_3 = _delayed_23;
@@ -158,23 +149,18 @@ void paper_baxandall_eq::process(float *x, float *y_out_, int nSamples)
 		const float y = (0.5f * ((junction_5 - al_5) + bRl));
 		const float a_3 = (junction_5 - ar_5);
 		const float a_2 = ((((((s00_13 * a0_13) + (s10_13 * a1_13)) + paper_baxandall_eq_extra_32) + (s30_13 * a3_13)) + (s40_13 * a4_13)) + (s50_13 * au_13));
-		
+
 		_delayed_23 = (-(a_3) + (k_3 * (a_3 + old_3)));
 		_delayed_25 = (al_16 - (paper_baxandall_eq_extra_24 * sum_16));
 		_delayed_28 = ((b_10 + (ar_12 - (paper_baxandall_eq_extra_26 * ((((((((s04_13 * a0_13) + (s14_13 * a1_13)) + paper_baxandall_eq_extra_27) + (s34_13 * a3_13)) + (s44_13 * a4_13)) + (s54_13 * au_13)) + al_12) + ar_12)))) - old_10);
 		_delayed_31 = ((b_7 + (ar_9 - (paper_baxandall_eq_extra_29 * ((((((((s03_13 * a0_13) + (s13_13 * a1_13)) + paper_baxandall_eq_extra_30) + (s33_13 * a3_13)) + (s43_13 * a4_13)) + (s53_13 * au_13)) + al_9) + ar_9)))) - old_7);
 		_delayed_36 = (-(a_2) + (k_2 * (a_2 + old_2)));
-		
-		
 		y_out_[i] = y;
 	}
-
-	
 	bass_z1 = bass;
 	treble_z1 = treble;
 	firstRun = 0;
 }
-
 
 float paper_baxandall_eq::getbass() {
 	return bass;
@@ -189,4 +175,3 @@ float paper_baxandall_eq::gettreble() {
 void paper_baxandall_eq::settreble(float value) {
 	treble = value;
 }
-

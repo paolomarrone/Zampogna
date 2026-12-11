@@ -1,6 +1,5 @@
 #include "paper_preamp_eq.h"
 
-
 static const float Rl_6 = 4674.0f;
 static const float Rl_4 = 15000.0f;
 static const float paper_preamp_eq_extra_0 = (1.0f / Rl_4);
@@ -11,7 +10,6 @@ static const float paper_preamp_eq_extra_5 = (1.0f / Rl_13);
 static const float Rl_11 = 80000.0f;
 static const float al_13 = 0.0f;
 static const float al_11 = 0.0f;
-
 
 void paper_preamp_eq::reset()
 {
@@ -50,28 +48,17 @@ void paper_preamp_eq::setSampleRate(float sampleRate)
 	paper_preamp_eq_extra_13 = (Rr_11 / R0_11);
 	paper_preamp_eq_extra_14 = (Rl_14 / R0_14);
 	paper_preamp_eq_extra_16 = (Rl_17 / R0_17);
-	
 }
 
 void paper_preamp_eq::process(float *x, float *y_out_, int nSamples)
 {
 	if (firstRun) {
-	}
-	else {
-	}
-	
-	
-
-	if (firstRun) {
-		
 		_delayed_11 = 0.0f;
 		_delayed_12 = 0.0f;
 		_delayed_15 = 0.0f;
 		_delayed_17 = 0.0f;
 	}
-
 	for (int i = 0; i < nSamples; i++) {
-		
 		const float ar_4 = _delayed_11;
 		const float bu_4 = (paper_preamp_eq_extra_2 + (paper_preamp_eq_extra_3 * ar_4));
 		const float ar_6 = bu_4;
@@ -91,18 +78,12 @@ void paper_preamp_eq::process(float *x, float *y_out_, int nSamples)
 		const float junction_8 = ((ar_14 - (paper_preamp_eq_extra_6 * sum_14)) + bu_8);
 		const float aHfc = (junction_8 - ar_8);
 		const float y = (0.5f * (aHfc + bHfc));
-		
+
 		_delayed_11 = (((ar_6 - (paper_preamp_eq_extra_10 * (((junction_8 - al_8) + al_6) + ar_6))) + bu_4) - ar_4);
 		_delayed_12 = aHfc;
 		_delayed_15 = (ar_11 - (paper_preamp_eq_extra_13 * (((((al_14 - (paper_preamp_eq_extra_14 * sum_14)) + bu_13) - ar_13) + al_11) + ar_11)));
 		_delayed_17 = (al_17 - (paper_preamp_eq_extra_16 * sum_17));
-		
-		
 		y_out_[i] = y;
 	}
-
-	
 	firstRun = 0;
 }
-
-

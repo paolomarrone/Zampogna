@@ -1,3 +1,5 @@
+#pragma once
+
 class paper_preamp_eq
 {
 public:
@@ -5,10 +7,7 @@ public:
 	void reset();
 	void process(float *x, float *y_out_, int nSamples);
 
-
 private:
-
-	
 	float paper_preamp_eq_extra_1 = 0.0f;
 	float paper_preamp_eq_extra_2 = 0.0f;
 	float paper_preamp_eq_extra_3 = 0.0f;
@@ -26,9 +25,6 @@ private:
 	float paper_preamp_eq_extra_16 = 0.0f;
 	float _delayed_17 = 0.0f;
 
-	
-
-	float fs;
-	char firstRun;
-
+	float fs = 0.0f;
+	char firstRun = 1;
 };
