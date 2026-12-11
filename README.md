@@ -70,6 +70,26 @@ In C, call `<block>_init` once per instance. C++ initializes the instance on con
 Set the sample rate before processing the first buffer. Changing it refreshes the coefficients
 and preserves delay state. Call `reset` to restore the initial state on the next buffer.
 
+## Delays inside branches
+
+Reset initializes every live `delay1`, including those in inactive branches.
+Each delay has its own memory. Inside an `if`, it advances only when its branch runs,
+even if its input is defined outside. In nested conditionals, every enclosing branch must be active.
+
+```text
+y = gatedDelay(x, enabled) {
+    previous = delay1(x)
+    y = if (enabled) {
+        y = delay1(x)
+    } else {
+        y = previous
+    }
+}
+```
+
+With zero initialization, `x = [10, 20, 30, 40]` and `enabled = [1, 0, 1, 1]` give
+`y = [0, 10, 10, 30]`. The inner delay skips the second sample.
+
 ## Browser Usage
 
 The web IDE is available at:

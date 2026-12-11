@@ -1,10 +1,12 @@
 y1 = test(x) {
+	previous1 = delay1(t1)
+	previous2 = delay1(t2)
 	y1, y2 = if (x > 0.5) {
-		y1 = delay1(t1)
+		y1 = previous1
 		y2 = t2
 	} else {
 		y1 = t1
-		y2 = delay1(t2)
+		y2 = previous2
 	}
 	t1 = y2 + x
 	t2 = y1

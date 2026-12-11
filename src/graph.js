@@ -156,6 +156,7 @@
 			port.update_rate = control_inputs.includes(port.block.id) ? Rate.control : Rate.audio
 
 		const init = initialGraph(graph, initial_values)
+		routeDelayUpdates(graph)
 		prepare(graph, false)
 
 		// Only live states need an initializer. Normalizing an if can replace
@@ -163,6 +164,7 @@
 		const state = graph.blocks.flatMap(b => b.output_ports).filter(p => p.initial)
 		init.output_ports = state.map(p => p.initial)
 		prepare(init, true)
+		liftInitializers(init)
 		state.forEach((p, i) => p.initial = init.output_ports[i])
 		return [graph, init]
 	}
@@ -328,6 +330,25 @@
 		return init
 	}
 
+	// Reset runs even for inactive branches. Keep conditionals inside the
+	// initializer, but remove the guards surrounding its declaration.
+	function liftInitializers(init) {
+		for (const { block } of init.output_ports) {
+			if (!block.if_owners.length)
+				continue
+			const outer = new Set(block.if_owners.map(o => o.ifblock))
+			const pending = new Set([block])
+			for (const b of pending) {
+				const owners = b.if_owners.filter(o => !outer.has(o.ifblock))
+				if (owners.length === b.if_owners.length)
+					continue
+				b.if_owners = owners
+				for (const input of init.getInputBlocks(b))
+					pending.add(input)
+			}
+		}
+	}
+
 	function addIfOutput(graph, node, left, right, id = '', postfix = '') {
 		const variable = new Block(1, 1, 'VAR', id, postfix, NaN, node.if_owners)
 		graph.blocks.push(variable)
@@ -342,6 +363,24 @@
 		graph.connect(right, b)
 		graph.connect(output, variable.input_ports[0])
 		return variable.output_ports[0]
+	}
+
+	// Each enclosing if selects the next state or keeps the old one.
+	// Normalization can then copy expressions without copying memory.
+	function routeDelayUpdates(graph) {
+		for (const [input, source] of graph.sources) {
+			const delay = input.block
+			if (delay.operation !== 'DELAY1_EXPR' || !delay.if_owners.length)
+				continue
+			const state = delay.output_ports[0]
+			let next = source
+			for (let i = delay.if_owners.length - 1; i >= 0; i--) {
+				const { ifblock, branch } = delay.if_owners[i]
+				next = addIfOutput(graph, ifblock, branch ? state : next, branch ? next : state)
+			}
+			delay.if_owners = []
+			graph.connect(next, input)
+		}
 	}
 
 	function removeUnreachableNodes(graph) {

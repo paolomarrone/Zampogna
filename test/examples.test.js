@@ -464,6 +464,118 @@ test('delays keep the two outputs of an if independent', () => {
 	assert.deepEqual(z, Float32Array.of(7, 7, 2, -8))
 })
 
+test('pruning a middle if output preserves both arms and local delay updates', () => {
+	const processor = compileProcessor('split', `a, b = split(x) {
+		a, unused, b = if (x > 0) {
+			a = x
+			unused = dropped(x)
+			b = delay1(x)
+		} else {
+			a = -x
+			unused = dropped(-x)
+			b = 2 * delay1(x)
+		}
+	}`)
+	const [a, b] = renderOutputs(processor, Float32Array.of(1, -2, 3, -4), 2)
+	assert.deepEqual(a, Float32Array.of(1, 2, 3, 4))
+	assert.deepEqual(b, Float32Array.of(0, 0, 1, -4))
+})
+
+test('a branch advances its own delays only while active', () => {
+	const processor = compileProcessor('hold', `y = hold(x) {
+		y = if (x > 0) {
+			s = x
+			@s = 3
+			y = delay1(s)
+		} else {
+			y = 0
+		}
+	}`)
+	const input = Float32Array.of(-1, 1, -2, 4)
+	const expected = Float32Array.of(0, 3, 0, 1)
+
+	assert.deepEqual(render(processor, input, [2, 2]), expected)
+	processor.instance.reset()
+	assert.deepEqual(render(processor, input, [4]), expected)
+})
+
+test('a delay follows its call site even when the input comes from outside', () => {
+	const processor = compileProcessor('gatedDelay', `y = previous(t) { y = delay1(t); }
+		a, b, c, d = gatedDelay(x) {
+			p = delay1(x)
+			a, b, c, d = if (x > 0) {
+				t = x
+				a = p
+				b = delay1(x)
+				c = delay1(t)
+				d = previous(x)
+			} else {
+				a = 0
+				b = 0
+				c = 0
+				d = 0
+			}
+		}`)
+	const [outer, direct, alias, call] = renderOutputs(processor, Float32Array.of(10, -20, 30, 40), 4)
+	assert.deepEqual(outer, Float32Array.of(0, 0, -20, 30))
+	assert.deepEqual(direct, Float32Array.of(0, 0, 10, 30))
+	assert.deepEqual(alias, direct)
+	assert.deepEqual(call, direct)
+})
+
+test('nested delays advance only when all enclosing branches are selected', () => {
+	const processor = compileProcessor('nested', `y = nested(x) {
+		y = if (x > 0) {
+			y = if (x < 4) { y = delay1(delay1(x)); } else { y = delay1(x); }
+		} else { y = 0; }
+	}`)
+	const input = Float32Array.of(1, -2, 3, 4, 2, -1, 5, 1)
+	assert.deepEqual(render(processor, input, [2, 3, 3]), Float32Array.of(0, 0, 0, 0, 1, 0, 4, 3))
+})
+
+test('a delay can capture feedback computed outside its branch', () => {
+	const processor = compileProcessor('capture', `y, t = capture(x) {
+		y = if (x > 0) { y = delay1(t) + 1; } else { y = 0; }
+		t = 2 * y
+		@t = 0
+	}`)
+	const [y, t] = renderOutputs(processor, Float32Array.of(1, -1, 1, 1), 2)
+	assert.deepEqual(y, Float32Array.of(1, 0, 3, 7))
+	assert.deepEqual(t, Float32Array.of(2, 0, 6, 14))
+})
+
+test('normalizing an if preserves the history of a separate conditional', () => {
+	const processor = compileProcessor('splitState', `a, b = splitState(x) {
+		a, b = if (x > 0) { a = x; b = t; } else { a = 0; b = 0; }
+		t = if (x != 0) { t = a + delay1(x); } else { t = 0; }
+	}`)
+	// The second if saves -2 even though the first ignores t, and keeps -2 when x is zero.
+	const [, b] = renderOutputs(processor, Float32Array.of(1, -2, 0, 3), 2)
+	assert.deepEqual(b, Float32Array.of(1, 0, 0, 1))
+})
+
+test('a branch can save a value computed from its own output', () => {
+	let calls = 0
+	const processor = compileProcessor('late', `y = late(x) {
+		y = if (positive(x)) {
+			s = z + z
+			@s = 1
+			y = delay1(s)
+		} else {
+			y = 0
+		}
+		z = y * x
+	}`, {
+		positive: x => {
+			calls++
+			return x > 0
+		}
+	})
+	const input = Float32Array.of(2, -1, 3, 1)
+	assert.deepEqual(render(processor, input, [2, 2]), Float32Array.of(1, 0, 4, 24))
+	assert.equal(calls, input.length)
+})
+
 test('if outputs used in the sample loop stay local', () => {
 	const source = 'y = choose(x) { y = if (x > 0) { y = x; } else { y = -x; }; }'
 	const [header, code] = compile({ entry: 'choose', source, controls: [] }, 'C')
@@ -480,6 +592,37 @@ test('a local if output can be named i without shadowing the loop index', () => 
 	assert.deepEqual(render(processor, Float32Array.of(2, -3), [2]), Float32Array.of(2, 3))
 })
 
+test('normalized feedback takes the matching value from each branch', () => {
+	const processor = createProcessor({
+		file: 'examples/ifelseNormalize/ifelse.crm',
+		entry: 'test',
+		controls: [],
+		parameters: {},
+		sampleRate: 48000
+	})
+	const input = Float32Array.of(1, 2, -1, -2, 3, 4)
+	assert.deepEqual(render(processor, input, [3, 3]), Float32Array.of(0, 1, 0, -2, -2, 1))
+})
+
+test('decimator keeps its outer state across bypass and inner branches', () => {
+	const processor = createProcessor({
+		file: 'examples/decimator/decimator.crm',
+		entry: 'decimator',
+		controls: ['bypass'],
+		parameters: { bypass: 1 },
+		sampleRate: 48000
+	})
+	function run(bypass, ...samples) {
+		processor.instance.bypass = bypass
+		return Array.from(render(processor, Float32Array.from(samples), [samples.length]))
+	}
+
+	assert.deepEqual(run(1, 9), [9])
+	assert.deepEqual(run(0, 1, 2, 3), [1, 1, 3])
+	assert.deepEqual(run(1, 8, 7), [8, 7])
+	assert.deepEqual(run(0, 4, 5), [3, 5])
+})
+
 test('delay initialization evaluates both constant and input-dependent ifs', () => {
 	const processor = compileProcessor('initial', `y = initial(x) {
 		k = if (1) { k = 2; } else { k = 3; }
@@ -488,6 +631,26 @@ test('delay initialization evaluates both constant and input-dependent ifs', () 
 	}`)
 	const input = Float32Array.of(1, -1, 3)
 	assert.deepEqual(render(processor, input, [1, 2]), Float32Array.of(2, 1, 2))
+})
+
+test('reset initializes a local delay even when its branch starts inactive', () => {
+	let calls = 0
+	const processor = compileProcessor('seeded', `a, b = seeded(x) {
+		a = if (x > 0) {
+			start = if (x > 2) { start = unused(); } else { start = seed(); }
+			t = delay1(t) + 1
+			@t = start
+			a = t
+		} else { a = 0; }
+		b = delay1(a)
+	}`, { seed: () => 4 * ++calls })
+	for (const seed of [4, 8]) {
+		processor.instance.reset()
+		const [a, b] = renderOutputs(processor, Float32Array.of(-1, 1, 1), 2)
+		assert.deepEqual(a, Float32Array.of(0, seed + 1, seed + 2))
+		assert.deepEqual(b, Float32Array.of(0, 0, seed + 1))
+	}
+	assert.equal(calls, 2)
 })
 
 test('a delay uses the selected initial value after if normalization', () => {
