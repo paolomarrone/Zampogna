@@ -6,50 +6,37 @@ module.exports = `#include "{{=it.class_name}}.h"
 
 void {{=it.class_name}}::reset()
 {
-	firstRun = 1;
+	{{=it.firstRun}} = 1;
 }
 
 void {{=it.class_name}}::setSampleRate(float sampleRate)
 {
-	fs = sampleRate;
-	{{~it.sampling_rate:s}}{{=s}};
-	{{~}}
+	{{?it.control_inputs.length}}if (fs != sampleRate) {{{~it.control_inputs:c}}
+		{{=it.changed[c]}} = 1;{{~}}
+	}
+	{{?}}fs = sampleRate;{{~it.sampling_rate:s}}
+	{{=it.statement(s, 1)}}{{~}}
 }
 
-void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int nSamples)
-{
-	if (firstRun) {{{~it.control_inputs:c}}
-		{{=c}}_CHANGED = 1;{{~}}
-	}
-	else {{{~it.control_inputs:c}}
-		{{=c}}_CHANGED = {{=c}} != {{=c}}_z1;{{~}}
-	}
-	{{~it.controls_rate:c}}
-	if ({{=Array.from(c.set).map(e => e + "_CHANGED").join(' | ')}}) {{{~c.stmts: s}}
-		{{=s}};{{~}}
-	}{{~}}
-	{{~it.control_inputs:c}}
-	{{=c}}_CHANGED = 0;{{~}}
-
-	if (firstRun) {{{~it.reset1:r}}
+void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}})
+{{{~it.control_inputs:c}}
+	if ({{=it.firstRun}} || {{=c}} != {{=it.previous[c]}})
+		{{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
+	if ({{=c.condition}}) {{{~c.stmts: s}}
+		{{=it.statement(s, 2)}}{{~}}
+	}{{~}}{{~it.control_inputs:c}}
+	{{=it.changed[c]}} = 0;{{~}}{{?it.reset.length}}
+	if ({{=it.firstRun}}) {{{~it.reset:r}}
 		{{=r}};{{~}}
-		{{~it.reset2:r}}
-		{{=r}};{{~}}
-	}
-
-	for (int i = 0; i < nSamples; i++) {
-		{{~it.audio_rate: a}}
-		{{=a}};{{~}}
-		
-		{{~it.delay_updates:u}}{{=u}};
-		{{~}}
-		{{~it.output_updates:u}}
+	}{{?}}
+	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
+		{{=it.statement(a, 2)}}{{~}}
+		{{~it.delay_updates:u}}
+		{{=u}};{{~}}{{~it.output_updates:u}}
 		{{=u}};{{~}}
-	}
-
-	{{~it.control_inputs:c}}
-	{{=c}}_z1 = {{=c}};{{~}}
-	firstRun = 0;
+	}{{~it.control_inputs:c}}
+	{{=it.previous[c]}} = {{=c}};{{~}}
+	{{=it.firstRun}} = 0;
 }
 
 {{~it.control_inputs: c}}

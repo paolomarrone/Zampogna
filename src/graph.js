@@ -16,832 +16,576 @@
 (function() {
 	'use strict'
 
-	function Graph (id) {
-		let self = this
-		this.id = id
-		this.blocks = []
-		this.connections = []
-		this.input_ports = []  // external input
-		this.output_ports = [] // output toward outside
-		this.getOutputBlocks = function (block) {
-			let cs = self.connections.filter(c => c.in.block === block)
-			cs.sort((a, b) => block.output_ports.indexOf(a.in) < block.output_ports.indexOf(b.in) ? -1 : 1)
-			return cs.map(p => p.out.block)
+	// Ordered from the slowest update rate to the fastest.
+	const Rate = Object.freeze({ constant: 0, sampleRate: 1, control: 2, audio: 3 })
+
+	class Graph {
+		constructor(id) {
+			this.id = id
+			this.blocks = []
+			this.input_ports = []
+			this.output_ports = []
+			this.sources = new Map()
 		}
-		this.getInputBlocks = function (block) {
-			return block.input_ports.map(p => self.connections.find(c => c.out === p)).filter(
-				c => c !== undefined).map(c => c.in.block)
+
+		connect(source, dest) {
+			if (!source || !dest)
+				throw new Error("Missing port in connection: " + source + " -> " + dest)
+			this.sources.set(dest, source)
 		}
-		this.clone = function () {
-			let c = new Graph(self.id)
-			self.blocks.forEach(b => {
-				let bc = b.clone()
-				b.__son__ = bc
-				c.blocks.push(bc)
-			})
-			self.connections.forEach(conn => {
-				let i_in = conn.in.block.output_ports.indexOf(conn.in)
-				let i_out = conn.out.block.input_ports.indexOf(conn.out)
-				let new_conn = new Connection(conn.in.block.__son__.output_ports[i_in], conn.out.block.__son__.input_ports[i_out])
-				c.connections.push(new_conn)
-			})
 
-			self.input_ports.forEach(in_p => {
-				let i_in = in_p.block.input_ports.indexOf(in_p)
-				c.input_ports.push(in_p.block.__son__.input_ports[i_in])
-			})
-
-			self.output_ports.forEach(out_p => {
-				let i_out = out_p.block.output_ports.indexOf(out_p)
-				c.output_ports.push(out_p.block.__son__.output_ports[i_out])
-			})
-
-			//c.blocks.forEach(b => {
-			//	b.if_owners = b.if_owners.map(io => { ifblock: io.__son__.ifblock, branch: io.__son__.branch })
-			//})
-
-			self.blocks.forEach(b => delete b.__son__)
-
-			return c
-		}
-		this.cloneSubGraph = function (blocks) {
-			let c = new Graph(self.id + "_sub")
-			blocks.forEach(b => {
-				let bc = b.clone()
-				bc.postfix += "_c_"
-				b.__son__ = bc
-				c.blocks.push(bc)
-			})
-			self.connections.filter(conn => blocks.includes(conn.in.block) || blocks.includes(conn.out.block)).forEach(conn => {
-				let i_in =  conn.in.block.output_ports.indexOf(conn.in)
-				let i_out = conn.out.block.input_ports.indexOf(conn.out)
-				let new_p_in = conn.in.block.__son__ ? conn.in.block.__son__.output_ports[i_in] : conn.in
-				let new_p_out = conn.out.block.__son__ ? conn.out.block.__son__.input_ports[i_out] : conn.out
-				let new_conn = new Connection(new_p_in, new_p_out)
-				c.connections.push(new_conn)
-			})
-
-			blocks.filter(b => b.operation === "IF_THEN_ELSE").forEach(b => {
-				blocks.forEach(bb => {
-					let io = bb.__son__.if_owners.find(io => io.ifblock === b)
-					if (io !== undefined) {
-						let ioi = bb.__son__.if_owners.indexOf(io)
-						bb.__son__.if_owners.splice(ioi, 1, {ifblock: b.__son__, branch: io.branch})
-					}
-				})
-			})
-
-			//blocks.forEach(b => delete b.__son__)
-
-			return c
-		}
-		this.merge = function (g) {
-			self.blocks = self.blocks.concat(g.blocks)
-			self.connections = self.connections.concat(g.connections)
-		}
-		this.crossDFS = function (callbackF) {
-			self.output_ports.forEach(p => visitNode(p.block))
-			function visitNode(block) {
-				if (block.visited)
-					return
-				block.visited = true
-				
-				self.getInputBlocks(block).forEach(b => visitNode(b))
-				callbackF(block)
+		// Rebuild the reverse index after pruning or rewiring the graph.
+		indexTargets() {
+			this.targets = new Map()
+			for (const [dest, source] of this.sources) {
+				if (!this.targets.has(source))
+					this.targets.set(source, [])
+				this.targets.get(source).push(dest)
 			}
-			self.blocks.forEach(b => delete b.visited)
 		}
-		this.toString = function () {
-			let s = "{\n\t" + id + ', ' + this.input_ports.length + ', ' + this.output_ports.length + "\n\tblocks: [\n"
-			s += this.blocks.map(b => '\t\t' + b.toString()).join('\n') + "\n\t],"
-			s += ' connections: [\n'
-			s += this.connections.map(c => '\t\t' + c.toString()).join('\n') + "\n\t]\n}"
-			return s
+
+		getInputSources(block) {
+			return block.input_ports.map(p => this.sources.get(p)).filter(Boolean)
+		}
+
+		getInputBlocks(block) {
+			return this.getInputSources(block).map(p => p.block)
+		}
+
+		getOutputBlocks(block) {
+			const result = []
+			for (const port of block.output_ports)
+				for (const dest of this.targets.get(port) || [])
+					result.push(dest.block)
+			return result
+		}
+
+		ifVariable(port) {
+			const targets = this.targets.get(port)
+			if (targets?.length !== 1 || targets[0].block.operation !== 'VAR')
+				throw new Error("Expected one variable per if output")
+			return targets[0].block
+		}
+
+		toString() {
+			const lines = [this.id, ...this.blocks]
+			for (const [dest, source] of this.sources)
+				lines.push(source + ' -> ' + dest)
+			return lines.join('\n')
 		}
 	}
 
-	let blocksCounter = 0
+	class Block {
+		constructor(nInputs, nOutputs, operation, id = '', postfix = '', val = NaN, if_owners = []) {
+			this.input_ports = Array.from({ length: nInputs }, () => new Port(this))
+			this.output_ports = Array.from({ length: nOutputs }, () => new Port(this))
+			// An if stores the condition, all then inputs, then all else inputs.
+			if (operation === 'IF_THEN_ELSE')
+				for (const [i, output] of this.output_ports.entries())
+					output.setArms(this.input_ports[1 + i], this.input_ports[1 + nOutputs + i])
+			this.operation = operation
+			this.id = id
+			this.postfix = postfix
+			this.val = val
+			this.control_dependencies = new Set()
+			this.if_owners = if_owners
+		}
 
-	function Block (nInputs = 0, nOutputs = 0, operation = "", id = "", postfix = "", val = NaN, if_owners = []) {
-		let self = this
-		this.uniqueId = blocksCounter++
-		this.input_ports = new Array(nInputs).fill().map(() => new Port(self))
-		this.output_ports = new Array(nOutputs).fill().map(() => new Port(self))
-		this.operation = operation
-		this.id = id
-		this.postfix = postfix
-		this.val = val
-		this.control_dependencies = new Set()
-		this.if_owners = [...if_owners]
-		
-		this.label = function () {
-			return "" + self.id + self.postfix
+		label() {
+			return this.id + this.postfix
 		}
-		this.getUpdateRateMax = function () {
-			return self.input_ports.concat(self.output_ports).map(p => p.update_rate).reduce(function
-				(p1, p2) { return  max(p1, p2)})
+
+		getUpdateRateMax() {
+			let rate = -1
+			for (const input of this.input_ports)
+				rate = Math.max(rate, input.update_rate)
+			for (const output of this.output_ports)
+				rate = Math.max(rate, output.update_rate)
+			return rate
 		}
-		this.propagateUpdateRate = function () {
-			if (self.operation === "IF_THEN_ELSE") {
-				let cond_update_rate = self.input_ports[0].update_rate
-				for (let i = 0; i < self.output_ports.length; i++) {
-					let m = max(
-						self.input_ports[i + 1].update_rate, 
-						self.input_ports[i + 1 + self.output_ports.length].update_rate, 
-						cond_update_rate)
-					self.output_ports[i].update_rate = m
+
+		toString() {
+			return this.operation + ' ' + (this.operation === 'NUMBER' ? this.val : this.label())
+		}
+	}
+
+	class Port {
+		constructor(block) {
+			this.block = block
+			this.update_rate = -1
+		}
+
+		// Keep the pairing when other outputs are added or pruned.
+		setArms(left, right) {
+			this.arms = [left, right]
+			for (const [branch, input] of this.arms.entries()) {
+				input.branch = branch
+				input.result = this
+			}
+		}
+
+		toString() {
+			const { input_ports, output_ports } = this.block
+			const index = Math.max(input_ports.indexOf(this), output_ports.indexOf(this))
+			return this.block + '[' + index + ']'
+		}
+	}
+
+	// Map ports as well as blocks. Port positions can change during normalization.
+	function cloneBlocks(originals) {
+		const blocks = new Map()
+		const ports = new Map()
+		for (const b of originals) {
+			const copy = new Block(b.input_ports.length, b.output_ports.length, b.operation,
+				b.id, b.postfix, b.val, b.if_owners)
+			copy.resetCall = b.resetCall
+			blocks.set(b, copy)
+			for (const [i, port] of b.input_ports.entries())
+				ports.set(port, copy.input_ports[i])
+			for (const [i, port] of b.output_ports.entries()) {
+				ports.set(port, copy.output_ports[i])
+				copy.output_ports[i].initial = port.initial
+			}
+		}
+		return { blocks, ports }
+	}
+
+	function ASTToGraph(root, initial_block, control_inputs, initial_values) {
+		const graph = expand(root, initial_block)
+		for (const port of graph.input_ports)
+			port.update_rate = control_inputs.includes(port.block.id) ? Rate.control : Rate.audio
+
+		const init = initialGraph(graph, initial_values)
+		prepare(graph, false)
+
+		// Only live states need an initializer. Normalizing an if can replace
+		// an initial value with a new output, so bind it after both passes.
+		const state = graph.blocks.flatMap(b => b.output_ports).filter(p => p.initial)
+		init.output_ports = state.map(p => p.initial)
+		prepare(init, true)
+		state.forEach((p, i) => p.initial = init.output_ports[i])
+		return [graph, init]
+	}
+
+	function prepare(graph, init) {
+		removeUnreachableNodes(graph)
+		if (needsNormalization(graph)) {
+			normalizeIfGraphs(graph)
+			removeUnreachableNodes(graph)
+		}
+		propagateUpdateRates(graph, init)
+		markCachedOutputs(graph)
+		propagateControlDependencies(graph)
+	}
+
+	function expand(root, entry) {
+		const graph = new Graph(entry)
+		const stack = new Set()
+		let expansions = 1
+
+		function add(block) {
+			graph.blocks.push(block)
+			return block
+		}
+
+		function scope(parent, body, args, suffix, owners) {
+			const vars = Object.create(parent?.vars || null)
+			const defs = Object.create(parent?.defs || null)
+			const env = { vars, defs }
+			if (!parent)
+				vars.fs = add(new Block(0, 1, 'SAMPLERATE', 'fs', suffix))
+
+			function variable(id) {
+				vars[id] = add(new Block(1, 1, 'VAR', id, suffix, NaN, owners))
+			}
+
+			for (const arg of args)
+				variable(arg.val)
+			// Bind all declarations first, including forward references.
+			for (const stmt of body) {
+				if (stmt.name === 'BLOCK_DEF')
+					defs[stmt.id.val] = { block: stmt, env }
+				else
+					for (const output of stmt.outputs)
+						if (!output.init && output.val !== '_')
+							variable(output.val)
+			}
+
+			for (const stmt of body) {
+				if (stmt.name === 'BLOCK_DEF')
+					continue
+				let outputs
+				if (stmt.name === 'ASSIGNMENT')
+					outputs = expression(stmt.expr, env, owners)
+				else if (stmt.name === 'IF_THEN_ELSE')
+					outputs = conditional(stmt, env, owners)
+				else
+					outputs = instantiate(stmt, env, owners).outputs
+
+				for (const [i, output] of stmt.outputs.entries()) {
+					if (output.val === '_')
+						continue
+					const v = vars[output.val]
+					if (output.init)
+						v.initializer = outputs[i]
+					else
+						graph.connect(outputs[i], v.input_ports[0])
 				}
+			}
+			return env
+		}
+
+		function instantiate(block, parent, owners, suffix = '_' + ++expansions) {
+			if (stack.has(block))
+				throw new Error("Recursive block expansion: " + block.id.val)
+			stack.add(block)
+			const { vars } = scope(parent, block.body, block.inputs, suffix, owners)
+			stack.delete(block)
+			return {
+				inputs: block.inputs.map(arg => vars[arg.val].input_ports[0]),
+				outputs: block.outputs.map(arg => vars[arg.val].output_ports[0])
+			}
+		}
+
+		function expression(expr, env, owners) {
+			if (expr.name === 'ID' || expr.name === 'SAMPLERATE')
+				return env.vars[expr.val].output_ports
+			if (expr.name === 'NUMBER')
+				return add(new Block(0, 1, 'NUMBER', '', '', expr.val, owners)).output_ports
+
+			let inputs, outputs
+			if (expr.kind === 'BLOCK_CALL') {
+				// The body sees its definition scope. Arguments belong to the caller.
+				const def = env.defs[expr.id.val]
+				const instance = instantiate(def.block, def.env, owners)
+				inputs = instance.inputs
+				outputs = instance.outputs
 			}
 			else {
-				let update_rate_max = self.getUpdateRateMax()
-				self.output_ports.forEach((p => p.update_rate = update_rate_max))
+				const op = expr.kind === 'FUNC_CALL' ? 'EXTERNAL_FUNC_CALL' : expr.kind || expr.name
+				const id = op === 'EXTERNAL_FUNC_CALL' ? expr.id.val : ''
+				const block = add(new Block(expr.args.length, 1, op, id, '', NaN, owners))
+				// Clones share a call, but two invocations of the same block do not.
+				if (op === 'EXTERNAL_FUNC_CALL' && !expr.args.length)
+					block.resetCall = Symbol()
+				inputs = block.input_ports
+				outputs = block.output_ports
+			}
+			for (const [i, input] of inputs.entries())
+				graph.connect(expression(expr.args[i], env, owners)[0], input)
+			return outputs
+		}
+
+		function conditional(stmt, env, owners) {
+			const n = stmt.outputs.length
+			const node = new Block(1 + 2 * n, n, 'IF_THEN_ELSE', '', '', NaN, owners)
+			const inputs = expression(stmt.condition, env, owners)
+			const left = instantiate(stmt.if, env, [...owners, { ifblock: node, branch: 0 }])
+			const right = instantiate(stmt.else, env, [...owners, { ifblock: node, branch: 1 }])
+			const sources = inputs.concat(left.outputs, right.outputs)
+			for (const [i, source] of sources.entries())
+				graph.connect(source, node.input_ports[i])
+			return add(node).output_ports
+		}
+
+		const globals = scope(null, root.stmts, [], '_0', [])
+		const def = globals.defs[entry]
+		if (!def)
+			throw new Error("Undefined initial block: " + entry + ". Available blocks: " + Object.keys(globals.defs))
+		const main = instantiate(def.block, def.env, [], '')
+		graph.input_ports = main.inputs
+		graph.output_ports = main.outputs
+		return graph
+	}
+
+	function initialGraph(graph, values) {
+		const init = new Graph(graph.id)
+		const { blocks, ports } = cloneBlocks(graph.blocks)
+		for (const [block, copy] of blocks) {
+			if (copy.operation === 'VAR')
+				copy.postfix += '_I'
+			copy.if_owners = block.if_owners.map(o => ({ ifblock: blocks.get(o.ifblock), branch: o.branch }))
+			init.blocks.push(copy)
+		}
+
+		// An @ assignment replaces the variable's definition only during initialization.
+		for (const [dest, source] of graph.sources) {
+			const initial = ports.get(dest.block.initializer || source)
+			init.connect(initial, ports.get(dest))
+			if (dest.block.operation === 'DELAY1_EXPR')
+				dest.block.output_ports[0].initial = initial
+		}
+
+		for (const port of graph.input_ports) {
+			const input = blocks.get(port.block)
+			input.input_ports = []
+			input.operation = 'NUMBER'
+			const value = Object.hasOwn(values, input.id) ? values[input.id] : 0
+			input.val = Number(value)
+			if (port.update_rate === Rate.control)
+				port.block.output_ports[0].initial = input.output_ports[0]
+		}
+		return init
+	}
+
+	function addIfOutput(graph, node, left, right, id = '', postfix = '') {
+		const variable = new Block(1, 1, 'VAR', id, postfix, NaN, node.if_owners)
+		graph.blocks.push(variable)
+		const a = new Port(node)
+		const b = new Port(node)
+		const output = new Port(node)
+		output.setArms(a, b)
+		node.input_ports.splice(1 + node.output_ports.length, 0, a)
+		node.input_ports.push(b)
+		node.output_ports.push(output)
+		graph.connect(left, a)
+		graph.connect(right, b)
+		graph.connect(output, variable.input_ports[0])
+		return variable.output_ports[0]
+	}
+
+	function removeUnreachableNodes(graph) {
+		const live = new Set()
+		const blocks = new Set()
+		const ordered = []
+		const pending = [...graph.output_ports].reverse()
+		function follow(input) {
+			live.add(input)
+			if (graph.sources.has(input))
+				pending.push(graph.sources.get(input))
+		}
+
+		while (pending.length) {
+			const port = pending.pop()
+			if (port instanceof Block) {
+				ordered.push(port)
+				continue
+			}
+			if (live.has(port))
+				continue
+			live.add(port)
+			const block = port.block
+			const first = !blocks.has(block)
+			if (first) {
+				blocks.add(block)
+				pending.push(block)
+			}
+			if (port.arms) {
+				follow(port.arms[1])
+				follow(port.arms[0])
+				if (first)
+					follow(block.input_ports[0])
+			}
+			else if (first) {
+				for (let i = block.input_ports.length - 1; i >= 0; i--)
+					follow(block.input_ports[i])
 			}
 		}
-		this.clone = function () {
-			let c = new Block(self.input_ports.length, self.output_ports.length, self.operation, self.id, self.postfix, self.val, self.if_owners)
-			c.ifoutputindex = self.ifoutputindex
-			c.block_init = self.block_init
-			return c
 
+		for (const block of blocks) {
+			if (block.operation === 'IF_THEN_ELSE') {
+				block.input_ports = block.input_ports.filter(p => live.has(p))
+				block.output_ports = block.output_ports.filter(p => live.has(p))
+			}
 		}
-		this.toString = function () {
-			return '{ ' + [self.operation, self.id, self.postfix, self.val, self.input_ports.length, self.output_ports.length, self.control_dependencies.size].join(', ') + ' }'
+		graph.blocks = ordered
+		graph.input_ports = graph.input_ports.filter(p => blocks.has(p.block))
+		for (const input of graph.sources.keys())
+			if (!live.has(input))
+				graph.sources.delete(input)
+		graph.indexTargets()
+	}
+
+	function outputRate(output, init) {
+		const block = output.block
+		switch (block.operation) {
+			case 'NUMBER':
+				return Rate.constant
+			case 'SAMPLERATE':
+				return Rate.sampleRate
+			case 'EXTERNAL_FUNC_CALL':
+				// C static initializers cannot call functions.
+				return block.resetCall ? Rate.control : Math.max(Rate.sampleRate, block.getUpdateRateMax())
+			case 'DELAY1_EXPR':
+				return init ? block.getUpdateRateMax() : Rate.audio
+			case 'IF_THEN_ELSE':
+				// setSampleRate is the first scope that can contain an if statement.
+				const [left, right] = output.arms
+				return Math.max(Rate.sampleRate, block.input_ports[0].update_rate, left.update_rate, right.update_rate)
+			default:
+				return block.getUpdateRateMax()
 		}
 	}
 
-	function Port (block) {
-		this.block = block
-		this.update_rate = -1 // 0 = constants, 1 = fs, 2 = control, 3 = audio
-		this.getIndex = function () {
-			if (this.block.input_ports.includes(this))
-				return this.block.input_ports.indexOf(this)
-			else if (this.block.output_ports.includes(this))
-				return this.block.output_ports.indexOf(this)
+	function propagateUpdateRates(graph, init) {
+		// Rates only increase. Each change wakes the connected consumers.
+		const pending = new Set(graph.blocks)
+		for (const block of pending) {
+			pending.delete(block)
+			for (const output of block.output_ports) {
+				const rate = outputRate(output, init)
+				if (rate <= output.update_rate)
+					continue
+				output.update_rate = rate
+				for (const dest of graph.targets.get(output) || []) {
+					dest.update_rate = rate
+					pending.add(dest.block)
+				}
+			}
+		}
+	}
+
+	// Reachability already visits dependencies before their users in a
+	// feed-forward graph. Only a back edge can require normalization.
+	function needsNormalization(graph) {
+		if (!graph.blocks.some(b => b.operation === 'IF_THEN_ELSE'))
+			return false
+		const seen = new Set()
+		for (const b of graph.blocks) {
+			if (b.operation !== 'DELAY1_EXPR')
+				for (const input of graph.getInputBlocks(b))
+					if (input.operation !== 'DELAY1_EXPR' && !seen.has(input))
+						return true
+			seen.add(b)
+		}
+		return false
+	}
+
+	function normalizeIfGraphs(graph) {
+		const seen = new Set()
+		const pending = graph.output_ports.map(p => p.block).reverse()
+		while (pending.length) {
+			const block = pending.pop()
+			if (seen.has(block))
+				continue
+			seen.add(block)
+			if (block.operation === 'IF_THEN_ELSE')
+				normalizeIf(graph, block)
+			const inputs = graph.getInputBlocks(block)
+			for (let i = inputs.length - 1; i >= 0; i--)
+				pending.push(inputs[i])
+		}
+	}
+
+	// Follow paths from an if output back to an input of the same if.
+	// A delay breaks the dependency for the current sample.
+	function feedbackBlocks(graph, node, outputs) {
+		const inputs = graph.getInputBlocks(node)
+		const upstream = new Set(inputs.slice(1))
+		for (const b of upstream) {
+			if (b === node || b.operation === 'DELAY1_EXPR')
+				continue
+			for (const input of graph.getInputBlocks(b))
+				upstream.add(input)
+		}
+
+		const moved = new Set()
+		if (!upstream.has(node))
+			return moved
+		const paths = new Set(outputs.keys())
+		for (const b of paths) {
+			for (const dest of graph.getOutputBlocks(b))
+				if (dest !== node && dest.operation !== 'DELAY1_EXPR' && upstream.has(dest))
+					paths.add(dest)
+			if (outputs.has(b) || b.if_owners.some(o => o.ifblock === node))
+				continue
+			moved.add(b)
+			if (b.operation === 'IF_THEN_ELSE')
+				for (const dest of graph.getOutputBlocks(b))
+					moved.add(dest)
+		}
+		// A nested if moves together with its branches.
+		if (moved.size)
+			for (const b of graph.blocks)
+				if (b.if_owners.some(o => moved.has(o.ifblock)))
+					moved.add(b)
+		return moved
+	}
+
+	// Move each computation on a feedback path into the then arm and
+	// put its copy in the else arm. Merge only values needed outside.
+	function normalizeIf(graph, node) {
+		const outputs = new Map(node.output_ports.map(port => [graph.ifVariable(port), port]))
+		const moved = feedbackBlocks(graph, node, outputs)
+		if (!moved.size)
+			return
+
+		const { blocks, ports } = cloneBlocks(moved)
+		const merged = new Map()
+		function merge(port) {
+			if (!merged.has(port)) {
+				const { id, postfix } = port.block
+				merged.set(port, addIfOutput(graph, node, port, ports.get(port), id, postfix))
+			}
+			return merged.get(port)
+		}
+
+		const sources = graph.sources
+		graph.sources = new Map()
+		for (const [dest, source] of sources) {
+			if (ports.has(dest)) {
+				const output = outputs.get(source.block)
+				if (output) {
+					const [left, right] = output.arms
+					graph.connect(sources.get(left), dest)
+					graph.connect(sources.get(right), ports.get(dest))
+				}
+				else {
+					graph.connect(source, dest)
+					graph.connect(ports.get(source) || source, ports.get(dest))
+				}
+				continue
+			}
+			if (!ports.has(source)) {
+				graph.connect(source, dest)
+				continue
+			}
+			// A next-state value may feed an arm of the if directly.
+			const to = dest.block
+			const branch = to === node ? dest.branch : to.if_owners.find(o => o.ifblock === node)?.branch
+			if (branch === undefined)
+				graph.connect(merge(source), dest)
 			else
-				throw new Error("Hanging port: " + this.block.toString())
+				graph.connect(branch ? ports.get(source) : source, dest)
 		}
-		this.toString = function () {
-			return "{ " + this.block.toString() + ", id: " + this.getIndex() + ", ur: " + this.update_rate + " }"
+		graph.output_ports = graph.output_ports.map(p => ports.has(p) ? merge(p) : p)
+		graph.indexTargets()
+
+		for (const [b, copy] of blocks) {
+			const nested = b.if_owners.filter(o => moved.has(o.ifblock))
+			b.if_owners = [...node.if_owners, { ifblock: node, branch: 0 }, ...nested]
+			copy.if_owners = [...node.if_owners, { ifblock: node, branch: 1 },
+				...nested.map(o => ({ ifblock: blocks.get(o.ifblock), branch: o.branch }))]
+			b.postfix += '_b0'
+			copy.postfix += '_c__b1'
+			graph.blocks.push(copy)
 		}
 	}
 
-	function Connection (in_port, out_port) {
-		if (!in_port || !out_port)
-			throw new Error("Undefined ports for the new Connection: " + in_port + ", " + out_port)
-		this.in  = in_port
-		this.out = out_port
-		this.toString = function () {
-			return this.in.toString() + "\t==>\t" + this.out.toString()
+	function markCachedOutputs(graph) {
+		for (const [input, source] of graph.sources) {
+			// The condition feeds every output. Each branch input feeds just one.
+			const rate = input.result ? input.result.update_rate : input.block.getUpdateRateMax()
+			if (source.update_rate < rate)
+				source.toBeCached = true
 		}
 	}
 
-	function max (x1, ...xn) {
-		let M = x1
-		for (let a of xn)
-			if (a > M)
-				M = a
-		return M
+	function propagateControlDependencies(graph) {
+		for (const port of graph.input_ports) {
+			if (port.update_rate !== Rate.control)
+				continue
+			const name = port.block.label()
+			const reachable = new Set([port.block])
+			for (const block of reachable) {
+				block.control_dependencies.add(name)
+				for (const dest of graph.getOutputBlocks(block))
+					reachable.add(dest)
+			}
+		}
 	}
 
-	function ASTToGraph (AST_root, initial_block, control_inputs, initial_values) {
-
-		let graph = convertToGraph()
-		let graph_init = convertToGraph()
-		distinguishGraphs(graph, graph_init)
-
-		normalizeIfGraphs(graph)
-		normalizeIfGraphs(graph_init)
-
-		graph = removeUnreachableNodes(graph)
-		graph_init = removeUnreachableNodes(graph_init)
-
-		setStartingUpdateRates(graph)
-		setStartingUpdateRatesInit(graph_init)
-
-		propagateUpdateRate(graph)
-		propagateUpdateRateInit(graph_init)
-
-		optimize(graph)
-		optimize(graph_init)
-
-		return [graph, graph_init]
-
-
-
-		function convertToGraph() {
-			let graph = new Graph(initial_block)
-
-			let named_blocks = {}
-			let named_vars 	= {}
-			let expansions_count = 0
-
-			AST_root.stmts.filter(stmt => stmt.name === 'BLOCK_DEF').forEach(block => named_blocks[block.id.val] = block)
-
-			if (!named_blocks[initial_block])
-				throw new Error("Undefined initial block: " + initial_block + ". Available blocks: " + Object.keys(named_blocks))
-
-			let postfix = '_0'
-
-			let block_fs = new Block(0, 1, "SAMPLERATE", "fs", postfix, NaN, undefined)
-			named_vars[block_fs.id] = block_fs
-			graph.blocks.push(block_fs)
-
-			AST_root.stmts.filter(stmt => stmt.name === 'ASSIGNMENT').forEach(stmt => stmt.outputs.forEach(function (output) {
-				let block_const = new Block(1, 1, 'VAR', output.val, postfix, NaN, undefined)
-				named_vars[block_const.id] = block_const
-				graph.blocks.push(block_const)
-			}))
-
-			AST_root.stmts.filter(stmt => stmt.name === 'ASSIGNMENT').forEach(stmt => {
-				let ports = convertExpr(stmt.expr, {}, named_blocks, named_vars, [])
-				stmt.outputs.forEach((output, index) => {
-					let block_const = named_vars[output.val]
-					let connection = new Connection(ports[1][index], block_const.input_ports[0])
-					graph.connections.push(connection)
-				})
-			})
-
-			let ports = expandCompositeBlock(named_blocks[initial_block], {}, {...named_blocks}, {...named_vars}, [])
-			graph.input_ports = ports[0]
-			graph.output_ports = ports[1]
-
-			return graph
-
-			function expandCompositeBlock (block, expansion_stack, named_blocks, named_vars, if_owners) {
-				expansions_count++
-				if (block.id.val !== '' && expansion_stack[block.id.val])
-					throw new Error("Recursive block expansion. Stack: " + Object.keys(expansion_stack) + "," + block.id.val)
-				expansion_stack[block.id.val] = true
-
-				let prefix  = '_' + block.id.val + '_'
-				let postfix = expansions_count === 1 ? "" : '_' + expansions_count
-
-				let input_ports = []
-				let output_ports = []
-
-				block.inputs.forEach(function (input) {
-					let block_var = new Block(1, 1, "VAR", input.val, postfix, NaN, if_owners)
-					named_vars[block_var.id] = block_var
-					graph.blocks.push(block_var)
-					input_ports.push(block_var.input_ports[0])
-				})
-
-				block.body.filter(stmt => stmt.name === 'BLOCK_DEF').forEach(block => named_blocks[block.id.val] = block)
-
-				block.body.filter(stmt => ['ASSIGNMENT', 'ANONYM_BLOCK_DEF', 'IF_THEN_ELSE'].includes(stmt.name)).forEach(
-					stmt => stmt.outputs.forEach((output, index) => {
-						if (output.init)
-							return
-						let block_var = new Block(1, 1, "VAR", output.val, postfix, NaN, if_owners)
-						if (stmt.name === 'IF_THEN_ELSE')
-							block_var.ifoutputindex = index
-						named_vars[block_var.id] = block_var
-						graph.blocks.push(block_var)
-					})
-				)
-
-				block.outputs.forEach(o => {
-					output_ports.push(named_vars[o.val].output_ports[0])
-				})
-
-				block.body.filter(stmt => ['ASSIGNMENT', 'ANONYM_BLOCK_DEF', 'IF_THEN_ELSE'].includes(stmt.name)).forEach(function (stmt) {
-					let ports
-					if (stmt.name === 'ASSIGNMENT')
-						ports = convertExpr(stmt.expr, {...expansion_stack}, {...named_blocks}, {...named_vars}, if_owners)
-					else if (stmt.name === 'ANONYM_BLOCK_DEF')
-						ports = expandCompositeBlock(stmt, {...expansion_stack}, {...named_blocks}, {...named_vars}, if_owners)
-					else if (stmt.name === 'IF_THEN_ELSE')
-						ports = convertIfthenelse(stmt, expansion_stack, named_blocks, named_vars, if_owners)
-
-					stmt.outputs.forEach(function (output, index) {
-						if (!output.init) {
-							let block_var = named_vars[output.val]
-							let connection = new Connection(ports[1][index], block_var.input_ports[0])
-							graph.connections.push(connection)
-						}
-					})
-					stmt.outputs.forEach(function(output, index) {
-						if (output.init) {
-							named_vars[output.val].block_init = ports[1][index].block
-						}
-					})
-				})				
-
-				return [input_ports, output_ports]
-			}
-
-			function convertExpr(expr_node, expansion_stack, named_blocks, named_vars, if_owners) {
-				let block_expr
-
-				let input_ports = []
-				let output_ports = []
-				
-				switch (expr_node.name) {
-					case 'MINUS_EXPR':
-					case 'PLUS_EXPR':
-					case 'TIMES_EXPR':
-					case 'DIV_EXPR':
-					case 'UMINUS_EXPR':
-					case 'OR_EXPR':
-					case 'AND_EXPR':
-					case 'EQUAL_EXPR':
-					case 'NOTEQUAL_EXPR':
-					case 'LESS_EXPR':
-					case 'LESSEQUAL_EXPR':
-					case 'GREATER_EXPR':
-					case 'GREATEREQUAL_EXPR':
-					case 'NOT_EXPR':
-						block_expr = new Block(expr_node.args.length, 1, expr_node.name, undefined, undefined, undefined, if_owners)
-						graph.blocks.push(block_expr)
-						input_ports = block_expr.input_ports
-						output_ports = block_expr.output_ports
-						break
-					case 'NUMBER':
-						block_expr = new Block(0, 1, expr_node.name, undefined, undefined, expr_node.val, if_owners)
-						graph.blocks.push(block_expr)
-						input_ports = block_expr.input_ports
-						output_ports = block_expr.output_ports
-						break
-					case 'SAMPLERATE':
-					case 'ID':
-						let block_var = named_vars[expr_node.val]
-						output_ports = block_var.output_ports
-						break
-					case 'CALL_EXPR':
-						switch (expr_node.kind) {
-							case 'DELAY1_EXPR':
-								block_expr = new Block(1, 1, 'DELAY1_EXPR', undefined, undefined, NaN, if_owners)
-								graph.blocks.push(block_expr)
-								input_ports = block_expr.input_ports
-								output_ports = block_expr.output_ports
-								break
-							case 'FUNC_CALL':
-								block_expr = new Block(expr_node.args.length, 1, 'EXTERNAL_FUNC_CALL', expr_node.id.val, undefined, NaN, if_owners)
-								graph.blocks.push(block_expr)
-								input_ports = block_expr.input_ports
-								output_ports = block_expr.output_ports
-								break
-							case 'BLOCK_CALL':
-								let ports = expandCompositeBlock(named_blocks[expr_node.id.val], 
-									{...expansion_stack}, {...named_blocks}, {...named_vars}, if_owners)
-								input_ports = ports[0]
-								output_ports = ports[1]
-								break
-							default:
-								throw new Error("Unexpected BLOCK_CALL kind: " + expr_node.kind)
-						}
-						break
-					default:
-						throw new Error("Unexpected AST node: " + expr_node.name)
-
-				}
-
-				for (let argi = 0; argi < input_ports.length; argi++) {
-					let ports = convertExpr(expr_node.args[argi], expansion_stack, named_blocks, named_vars, if_owners)
-					let connection = new Connection(ports[1][0], input_ports[argi])
-					graph.connections.push(connection)
-				}
-
-				return [input_ports, output_ports]
-			}
-
-			function convertIfthenelse(stmt, expansion_stack, named_blocks, named_vars, if_owners) {
-				let block_ifthenelse = new Block(stmt.outputs.length * 2 + 1, stmt.outputs.length, 'IF_THEN_ELSE', undefined, undefined, NaN, if_owners)
-
-				let condition_ports = convertExpr(stmt.condition, expansion_stack, named_blocks, named_vars, if_owners)
-				// TODO: ? if branch bodies should not ovveride named_vars that are if output...
-				let if_ports = expandCompositeBlock(stmt.if, {...expansion_stack}, {...named_blocks}, {...named_vars}, 
-					if_owners.concat({ ifblock: block_ifthenelse, branch: 0 }))
-				let else_ports = expandCompositeBlock(stmt.else, {...expansion_stack}, {...named_blocks}, {...named_vars},
-					if_owners.concat({ ifblock: block_ifthenelse, branch: 1 }))
-
-				let incoming_ports = condition_ports[1].concat(if_ports[1]).concat(else_ports[1])
-				for (let p = 0; p < incoming_ports.length; p++) {
-					let connection = new Connection(incoming_ports[p], block_ifthenelse.input_ports[p])
-					graph.connections.push(connection)
-				}
-				graph.blocks.push(block_ifthenelse)
-				return [[], block_ifthenelse.output_ports]
-			}
-		}
-
-		function distinguishGraphs(graph, graph_init) {
-			// Adjusts the graph_init and connect the graph nodes to the graph_init init nodes
-			graph_init.output_ports = []
-			for (let bi = 0; bi < graph_init.blocks.length; bi++) {
-				let block_init = graph_init.blocks[bi].block_init
-				if (block_init) {
-					block_init.output_ports = graph_init.blocks[bi].output_ports
-					block_init.output_ports.forEach(p => p.block = block_init)
-					graph_init.blocks[bi].output_ports = []
-				}
-			}
-			graph_init.blocks.forEach(function (block, blocki) {
-				if (block.operation === 'DELAY1_EXPR') {
-					let input_block = graph_init.getInputBlocks(block)[0]
-					graph_init.output_ports = graph_init.output_ports.concat(input_block.output_ports)
-					graph.getInputBlocks(graph.blocks[blocki])[0].block_init = input_block
-				}
-			})
-
-			graph_init.blocks.filter(b => b.operation === 'VAR').forEach(b => b.postfix = b.postfix + "_I")
-
-			graph_init.input_ports.map(p => p.block).forEach(function (block, blocki) {
-				block.operation = 'NUMBER'
-				block.input_ports = []
-				if (initial_values[block.id] !== undefined)
-					block.val = initial_values[block.id]
-				else
-					block.val = 0
-				graph.input_ports[blocki].block.block_init = block
-				graph_init.output_ports.push(block.output_ports[0])
-			})
-		}
-
-		function removeUnreachableNodes (graph) {
-			let newGraph = new Graph(graph.id)
-			
-			graph.output_ports.forEach(p => visitNode(p.block))
-			function visitNode(block, i) {
-				if (block.operation === 'IF_THEN_ELSE') {
-					if (!block.visited) 
-						block.visited = []
-					if (block.visited.includes(i))
-						return
-					block.visited.push(i)
-
-					let inbs = graph.getInputBlocks(block)
-					if (block.visited.length === 1) {
-						visitNode(inbs[0], NaN)
-						newGraph.blocks.push(block)
-					}
-					visitNode(inbs[i + 1], NaN)
-					visitNode(inbs[i + 1 + block.output_ports.length], NaN)
-				}
-				else {
-					if (block.visited)
-						return
-					block.visited = true
-				
-					graph.getInputBlocks(block).forEach(b => visitNode(b, block.ifoutputindex))
-					newGraph.blocks.push(block)
-				}
-			}
-
-			graph.blocks.filter(b => b.visited && b.operation === "IF_THEN_ELSE").forEach(b => {
-				for (let i = b.output_ports.length - 1; i >= 0; i--) {
-					if (!b.visited.includes(i)) {
-						b.input_ports.splice(i + 1 + b.output_ports.length, 1)
-						b.input_ports.splice(i + 1, 1)
-						b.output_ports.splice(i, 1)
-					}
-				}
-			})
-
-			newGraph.connections = graph.connections.filter(c => 
-				  	newGraph.blocks.some(b => b === c.out.block && b.input_ports.concat(b.output_ports).includes(c.out))
-				&& 	newGraph.blocks.some(b => b === c.in.block  && b.input_ports.concat(b.output_ports).includes(c.in))
-			)
-			newGraph.connections = Array.from(new Set(newGraph.connections))
-
-			graph.blocks.forEach(b => delete b.visited)
-
-			newGraph.input_ports = graph.input_ports.filter(p => newGraph.blocks.includes(p.block))
-			newGraph.output_ports = graph.output_ports
-
-			return newGraph
-		}
-
-		function setStartingUpdateRates (graph) {
-			graph.input_ports.map(p => p.block).forEach(function (block) {
-				if (control_inputs.some(ctr => ctr === block.id))
-					block.input_ports.forEach(p => p.update_rate = 2)
-				else
-					block.input_ports.forEach(p => p.update_rate = 3)
-			})
-			graph.blocks.filter(block => block.operation === 'NUMBER').forEach(
-				block => block.output_ports[0].update_rate = 0)
-			graph.blocks.filter(block => block.operation === 'SAMPLERATE').forEach(
-				block => block.output_ports[0].update_rate = 1)
-			graph.blocks.filter(block => block.operation === 'DELAY1_EXPR').forEach(
-				block => block.output_ports[0].update_rate = 3)
-		}
-
-		function setStartingUpdateRatesInit (graph_init) {
-			graph_init.blocks.filter(block => block.operation === 'NUMBER').forEach(
-				block => block.output_ports[0].update_rate = 0)
-			graph_init.blocks.filter(block => block.operation === 'SAMPLERATE').forEach(
-				block => block.output_ports[0].update_rate = 1)
-		}
-
-		function propagateUpdateRate (graph) {
-			let blocks_delay = []
-			graph.output_ports.forEach(p => visitNode(p.block))
-			for (let b of blocks_delay) 
-				visitNode(b)
-
-			function visitNode(block) {
-				if (block.visited)
-					return
-				block.visited = true
-
-				let input_blocks = graph.getInputBlocks(block)
-
-				if (block.operation === 'DELAY1_EXPR') {
-					blocks_delay.push(input_blocks[0])
-				}
-				else {
-					input_blocks.forEach(b => visitNode(b))
-					block.propagateUpdateRate()
-				}
-
-				graph.connections.filter(c => c.in.block === block).forEach(
-					c => c.out.update_rate = c.in.update_rate)
-			}
-
-			graph.blocks.forEach(b => delete b.visited)
-		}
-
-		function propagateUpdateRateInit (graph_init) {
-			graph_init.crossDFS(function (block) {
-				block.propagateUpdateRate()
-				graph_init.connections.filter(c => c.in.block === block).forEach(
-					c => c.out.update_rate = block.output_ports[0].update_rate)
-			})
-		}
-
-		function normalizeIfGraphs (graph) {
-
-			// We have to normalize every IF 
-			graph.output_ports.forEach(p => visitBlock1(p.block))
-
-			function visitBlock1 (block) {
-				if (block.visited1)
-					return
-				block.visited1 = true
-
-				if (block.operation === 'IF_THEN_ELSE' && !block.handled) {
-					visitIfThenElse(block)
-				}
-				graph.getInputBlocks(block).forEach(b => visitBlock1(b))
-			}
-
-			function visitIfThenElse(ifthenelse) {
-			
-				let in_blocks = graph.getInputBlocks(ifthenelse)
-				in_blocks.shift()
-
-				in_blocks.forEach(b => {
-					visitBlock2(b)
-				})
-
-				in_blocks.forEach(b => {
-					b.__tobecopied__.compute()
-				})
-
-				// very unsafe, we should not do this
-				graph.getOutputBlocks(ifthenelse).forEach(b => b.__ifoutput__ = true)
-				graph.blocks.filter(b => b.__ifoutput__).forEach(b => {
-					delete b.__tobecopied__
-				})
-
-				// Stuff in the branches must not be copied ofc
-				graph.blocks.filter(b => b.if_owners.map(i => i.ifblock).includes(ifthenelse)).forEach(b => {
-					delete b.__tobecopied__
-				})
-
-				// We're just interested in the bool
-				graph.blocks.filter(b => b.__tobecopied__ !== undefined).forEach(b => {
-					b.__tobecopied__ = b.__tobecopied__.res
-				})
-				
-				function visitBlock2(block) {
-					if (block === ifthenelse)
-						return "found"
-					if (block.__tobecopied__ === undefined)
-						block.__tobecopied__ = new MagicOR()
-					if (block.operation === "DELAY1_EXPR") {
-						block.__tobecopied__.res = false
-						return
-					}
-					if (block.visited2)
-						return
-					block.visited2 = true
-
-					graph.getInputBlocks(block).forEach(b => {
-						let ret = visitBlock2(b)
-						if (ret === "found") {
-							//block.__ifoutput__ = true
-							block.__tobecopied__.res = true
-							return
-						}
-						block.__tobecopied__.add(b.__tobecopied__)
-					})
-				}
-
-				// If an if has to be copied, all its blocks have to too
-				graph.blocks.filter(b => b.__tobecopied__ && b.operation === "IF_THEN_ELSE").forEach(b => {
-					graph.blocks.filter(bb => bb.if_owners.map(i => i.ifblock).includes(b)).forEach(bb => {
-						bb.__tobecopied__ = true
-					})
-				})
-
-				//graph.blocks.filter(b => b.operation === "TIMES_EXPR").forEach(b=>
-				
-				let tobecopied_blocks = graph.blocks.filter(b => b.__tobecopied__)
-				let copied_subgraph = graph.cloneSubGraph(tobecopied_blocks)
-				let ifinputblocks = graph.getInputBlocks(ifthenelse)
-
-				// bring tobecopied_blocks in the first branch
-				{
-					// remove conections to the second branch
-					let tobedeleted_connections = graph.connections.filter(c => 
-									c.in.block.__tobecopied__
-								&& 	c.out.block.if_owners.some(i => i.ifblock === ifthenelse && i.branch !== 0))
-					
-					tobedeleted_connections.forEach(dc => graph.connections.splice(graph.connections.indexOf(dc), 1))
-
-					// bring loops within the branch: use the branch outputs instead of the IF ones
-					let tobeedited_connections = graph.connections.filter(c => 
-							c.out.block.__tobecopied__ 
-						&& 	c.in.block.__ifoutput__ )
-					tobeedited_connections.forEach(c => {
-							let index = c.in.block.ifoutputindex
-							c.in = ifinputblocks[1 + index].output_ports[0]
-						})
-				}
-
-				// bring copied_subgraph in the second branch
-				{
-					let tobedeleted_connections = copied_subgraph.connections.filter(c =>
-							copied_subgraph.blocks.includes(c.in.block) 
-						&& 	c.out.block.if_owners.some(i => i.ifblock === ifthenelse && i.branch !== 1))
-					tobedeleted_connections.forEach(dc => copied_subgraph.connections.splice(copied_subgraph.connections.indexOf(dc), 1))
-
-					let tobeedited_connections = copied_subgraph.connections.filter(
-						c => 	copied_subgraph.blocks.includes(c.out.block) 
-							&& 	c.in.block.__ifoutput__ )
-					tobeedited_connections.forEach(c => {
-							let index = c.in.block.ifoutputindex
-							c.in = ifinputblocks[1 + index + ((ifthenelse.input_ports.length - 1) / 2)].output_ports[0]
-						})
-				}
-
-				//graph.blocks.filter(b => b.operation === "TIMES_EXPR").forEach(b=>
-			
-				// Let's put the variables out
-				// The inner variables of the "inner" IFs must not be put out
-				let copiedifs = graph.blocks.filter(b =>
-					b.operation === "IF_THEN_ELSE" && b.__tobecopied__)
-				let copiedifinnervariables = graph.blocks.filter(b =>
-					b.operation === "VAR" && b.if_owners.map(i => i.ifblock).some(ib => copiedifs.includes(ib)))
-				let variables = graph.blocks.filter(b => 
-					b.__tobecopied__ && !copiedifinnervariables.includes(b)).filter(b => b.operation === "VAR")
-
-
-				variables.forEach(v => {
-					ifthenelse.output_ports.push(new Port(ifthenelse))
-					let newoutport = ifthenelse.output_ports[ifthenelse.output_ports.length - 1]
-					let i = ifthenelse.output_ports.length
-					ifthenelse.input_ports.splice(i, 0, new Port(ifthenelse))					
-					ifthenelse.input_ports.push(new Port(ifthenelse))
-					let newinport1 = ifthenelse.input_ports[i]
-					let newinport2 = ifthenelse.input_ports[ifthenelse.input_ports.length - 1]
-
-					let newblockvar = new Block(1, 1, "VAR", v.id, v.postfix, NaN, v.if_owners)
-					newblockvar.ifoutputindex = ifthenelse.output_ports.length - 1
-					newblockvar.block_init = v.block_init
-
-					graph.connections.filter(c => c.in.block === v && !c.out.block.if_owners.some(i => i.ifblock === ifthenelse)).forEach(c => {
-						let c2 = copied_subgraph.connections.find(cc => cc.in.block === c.in.block.__son__ && cc.out === c.out)
-						c.in = newblockvar.output_ports[0]
-						copied_subgraph.connections.splice(copied_subgraph.connections.indexOf(c2), 1)
-					})
-
-					graph.connections.filter(c => c.in.block === v && c.out.block.operation === 'DELAY1_EXPR').forEach(c => {
-						c.in = newblockvar.output_ports[0]
-					})
-					copied_subgraph.connections.filter(c => c.in.block === v.__son__ && c.out.block.operation === 'DELAY1_EXPR').forEach(c => {
-						c.in = newblockvar.output_ports[0]
-					})
-
-					graph.connections.push(new Connection(newoutport, newblockvar.input_ports[0]))
-					graph.connections.push(new Connection(v.output_ports[0], newinport1))
-					graph.connections.push(new Connection(v.__son__.output_ports[0], newinport2))
-
-					let oid = graph.output_ports.indexOf(v.output_ports[0])
-					if (oid !== -1) {
-						graph.output_ports[oid] = newblockvar.output_ports[0]
-					}
-
-
-					graph.blocks.push(newblockvar)
-				})
-
-				tobecopied_blocks.forEach(b => {
-					b.if_owners.push({ifblock: ifthenelse, branch: 0})
-					b.postfix = b.postfix + "_b0"
-				})
-				copied_subgraph.blocks.forEach(b => {
-					b.if_owners.push({ifblock: ifthenelse, branch: 1})
-					b.postfix = b.postfix + "_b1"
-				})
-
-				graph.merge(copied_subgraph)
-
-				graph.blocks.forEach(b => {
-					delete b.__tobecopied__
-					delete b.visited2
-					delete b.__ifoutput__
-				})
-
-				ifthenelse.handled = true
-
-			}
-
-			graph.blocks.forEach(b => {
-				delete b.visited1
-				delete b.handled
-			})
-
-			function MagicOR (...init) {
-				let self = this
-				this.ops = []
-				this.add = function (...x) {
-					for (let k of x)
-						this.ops.push(k)
-					return this
-				}
-				this.res = undefined
-				this.compute = function (stack = []) {
-					if (self.res !== undefined)
-						return self.res
-					if (stack.includes(self)) 
-						return undefined
-					stack.push(self)
-					let left = false
-					for (let o of self.ops) {
-						let r = o.compute([...stack])
-						if (r !== undefined) {
-							if (r) {
-								self.res = true
-								break
-							}
-						}
-						else
-							left = true
-					}
-					if (self.res === undefined) {
-						if (left)
-							return undefined
-						else
-							self.res = false
-					}					
-					for (let o of self.ops)
-						o.compute([...stack])
-					return self.res
-				}
-				for (let i of init)
-					self.add(i)
-			}
-		}
-
-		function optimize(graph) {
-			removeUselessVariables()
-			labelToBeCachedBlocks()
-			propagateControlDependencies()
-
-			function removeUselessVariables () {
-			}
-
-			function labelToBeCachedBlocks () {
-				graph.blocks.forEach (function (block) {
-					let input_blocks = graph.getInputBlocks(block)
-					input_blocks.forEach(function (iblock) {
-						if (iblock.output_ports[0].update_rate < block.output_ports[0].update_rate)
-							iblock.output_ports[0].toBeCached = true
-					})
-				})
-			}
-
-			function propagateControlDependencies () {
-				graph.input_ports.filter(p => p.update_rate === 2).forEach(function (p) {
-					visitBlock(p.block, p.block.label())
-					graph.blocks.forEach(b => delete b.visited)
-				})
-
-				function visitBlock (block, control_dep) {
-					if (block.visited)
-						return
-					block.visited = true
-					block.control_dependencies.add(control_dep)
-					graph.getOutputBlocks(block).forEach(b => visitBlock(b, control_dep))
-				}
-			}
-		}
-		
-	}
-
-	exports["ASTToGraph"] = ASTToGraph
+	exports.Rate = Rate
+	exports.ASTToGraph = ASTToGraph
 
 }());

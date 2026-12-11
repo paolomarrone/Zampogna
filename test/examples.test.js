@@ -215,6 +215,23 @@ function renderOutputs(processor, input, outputCount) {
 	return outputs
 }
 
+test('a block resolves names where it was defined, including nested blocks', () => {
+	const processor = compileProcessor('main', `k = 2
+		y = times(x) { y = x * k; }
+		y = outer(x) {
+			k = 3
+			y = inner(x) { y = times(x) + k; }
+			y = caller(x) {
+				k = 4
+				y = inner(x) + k
+			}
+			y = caller(x)
+		}
+		y = main(x) { y = outer(x); }
+	`)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(9, 11))
+})
+
 test('global and local assignments can discard different block outputs', () => {
 	const processor = compileProcessor('main', `_, k = pair(3)
 		a, b = pair(x) { a = x + 1; b = 2 * x; }
@@ -255,10 +272,89 @@ test('a block cannot redefine the built-in delay', () => {
 		y = main(x) { y = delay1(x); }`), /delay1 is a reserved keyword/)
 })
 
+test('a generated block suffix cannot shadow a caller variable', () => {
+	const processor = compileProcessor('caller', `y = twice(x) {
+		t = x + 1
+		y = t + t
+	}
+	y = caller(x) {
+		t_2 = 2 * x
+		y = t_2 + twice(t_2)
+	}`)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(8, 14))
+})
+
+test('audio input names can overlap generated arguments', () => {
+	const processor = compileProcessor('gain', 'y = gain(nSamples) { y = nSamples * 2; }')
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(2, 4))
+})
+
+test('control names stay distinct from reset and change tracking fields', () => {
+	const files = compile({
+		entry: 'scale', controls: ['firstRun', 'g', 'g_z1', 'g_CHANGED'],
+		source: 'y = scale(x, firstRun, g, g_z1, g_CHANGED) { y = x * (firstRun + g + g_z1 + g_CHANGED); }'
+	}, 'js')
+	const processor = loadProcessor(files, 48000)
+	Object.assign(processor.instance, { firstRun: 1, g: 2, g_z1: 3, g_CHANGED: 4 })
+	const input = Float32Array.of(1, 2)
+	assert.deepEqual(render(processor, input, [1, 1]), Float32Array.of(10, 20))
+	processor.instance.g_z1 = 5
+	processor.instance.reset()
+	assert.deepEqual(render(processor, input, [2]), Float32Array.of(12, 24))
+})
+
+test('long chains compile without exhausting the call stack', () => {
+	const n = 2000
+	const steps = Array.from({ length: n }, (_, i) => `v${i + 1} = v${i} + 1;`)
+	const source = `y = chain(x) { v0 = x; ${steps.join('\n')} y = v${n}; }`
+	const processor = compileProcessor('chain', source)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(n + 1, n + 2))
+})
+
 test('cycles report which schedule failed', () => {
 	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = x + y; }'), /loop in scheduling/)
 	assert.throws(() => compileProcessor('loop', 'y = loop() { y = delay1(y); }'), /loop in init scheduling/)
 	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = loop(x); }'), /Recursive block/)
+})
+
+test('initial values can reference the same variable in multiple delays', () => {
+	const processor = compileProcessor('pair', `y = pair(x) {
+		a = x
+		b = 2 * x
+		@a = seed
+		@b = seed
+		seed = x + 3
+		y = delay1(a) + delay1(b)
+	}`)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(6, 3))
+})
+
+test('logical operators return numeric zero or one', () => {
+	const processor = compileProcessor('logic', `a, b, c = logic(x) {
+		a = x && 2
+		b = x || 0
+		c = !x
+	}`)
+	const [a, b, c] = renderOutputs(processor, Float32Array.of(0, -2, 3), 3)
+	assert.deepEqual(a, Float32Array.of(0, 1, 1))
+	assert.deepEqual(b, a)
+	assert.deepEqual(c, Float32Array.of(1, 0, 0))
+})
+
+test('changing sample rate refreshes coefficients and preserves delay state', () => {
+	const processor = createProcessor({
+		source: 'y = scaled(x, g) { y = delay1(x) * (g / fs); }',
+		entry: 'scaled',
+		controls: ['g'],
+		parameters: { g: 48000 },
+		sampleRate: 48000
+	})
+	const input = Float32Array.of(1, 2)
+	assert.deepEqual(render(processor, input, [2]), Float32Array.of(0, 1))
+	processor.instance.setSampleRate(96000)
+	assert.deepEqual(render(processor, input, [1, 1]), Float32Array.of(1, 0.5))
+	processor.instance.reset()
+	assert.deepEqual(render(processor, input, [2]), Float32Array.of(0, 0.5))
 })
 
 function referenceImpulse(length, sampleRate, cutoff) {
@@ -324,6 +420,154 @@ ${legend}
 	fs.writeFileSync(outputFile, svg)
 	console.log(`Impulse response: ${path.relative(path.join(__dirname, '..'), outputFile)}`)
 }
+
+test('delay1(delay1(x)) delays by two samples across blocks and after reset', () => {
+	const processor = compileProcessor('cascade', 'y = cascade(x) { y = delay1(delay1(x)); }')
+	const input = Float32Array.of(1, 2, 3, 4)
+	const expected = Float32Array.of(0, 0, 1, 2)
+
+	assert.deepEqual(render(processor, input, [1, 1, 2]), expected)
+	processor.instance.reset()
+	assert.deepEqual(render(processor, input, [4]), expected)
+})
+
+test('feedback reads the previous state of both delays', () => {
+	const processor = compileProcessor('feedback', `y = feedback(x) {
+		a = x + delay1(b)
+		b = 0.5 * delay1(a)
+		@a = 0
+		@b = 0
+		y = a
+	}`)
+	const input = Float32Array.of(1, 0, 0, 0)
+
+	assert.deepEqual(render(processor, input, [4]), Float32Array.of(1, 0, 0.5, 0))
+})
+
+test('delays keep the two outputs of an if independent', () => {
+	const processor = compileProcessor('split', `y, z = split(x) {
+		a, b = if (x > 0) {
+			a = x
+			b = 2 * x
+		} else {
+			a = 3 * x
+			b = 4 * x
+		}
+		@a = 5
+		@b = 7
+		y = delay1(a)
+		z = delay1(delay1(b))
+	}`)
+	const [y, z] = renderOutputs(processor, Float32Array.of(1, -2, 3, -4), 2)
+
+	assert.deepEqual(y, Float32Array.of(5, 1, -6, 3))
+	assert.deepEqual(z, Float32Array.of(7, 7, 2, -8))
+})
+
+test('if outputs used in the sample loop stay local', () => {
+	const source = 'y = choose(x) { y = if (x > 0) { y = x; } else { y = -x; }; }'
+	const [header, code] = compile({ entry: 'choose', source, controls: [] }, 'C')
+	assert.doesNotMatch(header.str, /float y;/)
+	assert.match(code.str, /float y;\s+if \(/)
+	assert.doesNotMatch(code.str, /instance->y\b/)
+})
+
+test('a local if output can be named i without shadowing the loop index', () => {
+	const processor = compileProcessor('absolute', `y = absolute(x) {
+		i = if (x > 0) { i = x; } else { i = -x; }
+		y = i
+	}`)
+	assert.deepEqual(render(processor, Float32Array.of(2, -3), [2]), Float32Array.of(2, 3))
+})
+
+test('delay initialization evaluates both constant and input-dependent ifs', () => {
+	const processor = compileProcessor('initial', `y = initial(x) {
+		k = if (1) { k = 2; } else { k = 3; }
+		z = if (x > 0) { z = x; } else { z = k; }
+		y = delay1(z)
+	}`)
+	const input = Float32Array.of(1, -1, 3)
+	assert.deepEqual(render(processor, input, [1, 2]), Float32Array.of(2, 1, 2))
+})
+
+test('a delay uses the selected initial value after if normalization', () => {
+	const processor = compileProcessor('initial', `y = initial(x) {
+		a, b = if (x > 0) { a = x; b = t; } else { a = 1 - x; b = 2 * t; }
+		t = a + 1
+		y = delay1(t) + b
+	}`)
+	assert.deepEqual(render(processor, Float32Array.of(1, -2, 3), [1, 2]), Float32Array.of(4, 10, 8))
+})
+
+test('unused delays do not run initializers', () => {
+	const processor = compileProcessor('live', `y = live(x) {
+		s = x
+		@s = unused()
+		dropped = delay1(s)
+		y = x
+	}`)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(1, 2))
+})
+
+test('a control shared by both branches survives changes to the selector', () => {
+	const source = `y = choose(x, g, h) {
+		k = scale(g)
+		a = if (h > 0) { a = k * k; } else { a = -k; }
+		y = x * a
+	}`
+	let calls = 0
+	const files = compile({ entry: 'choose', source, controls: ['g', 'h'] }, 'js')
+	const processor = loadProcessor(files, 48000, {
+		scale: g => {
+			calls++
+			return g * 2
+		}
+	})
+	const input = Float32Array.of(1, 2)
+	processor.instance.g = 2
+	assert.deepEqual(render(processor, input, [2]), Float32Array.of(-4, -8))
+	processor.instance.h = 1
+	assert.deepEqual(render(processor, input, [2]), Float32Array.of(16, 32))
+	assert.equal(calls, 1)
+})
+
+test('a control condition runs once per change in either output order', () => {
+	for (const outputs of ['gain, signal', 'signal, gain']) {
+		const source = `y = select(x, g) {
+			${outputs} = if (positive(g)) {
+				gain = g
+				signal = x + 1
+			} else {
+				gain = -g
+				signal = x - 1
+			}
+			y = signal * gain
+		}`
+		let calls = 0
+		const files = compile({ entry: 'select', source, controls: ['g'] }, 'js')
+		const processor = loadProcessor(files, 48000, {
+			positive: g => {
+				calls++
+				return g > 0
+			}
+		})
+		const input = Float32Array.of(1, 2, 3)
+
+		processor.instance.g = 2
+		assert.deepEqual(render(processor, input, [1, 2]), Float32Array.of(4, 6, 8))
+		assert.equal(calls, 1)
+		processor.instance.g = -3
+		assert.deepEqual(render(processor, input, [3]), Float32Array.of(0, 3, 6))
+		assert.equal(calls, 2)
+	}
+})
+
+test('external calls with constant arguments stay out of C static initializers', () => {
+	const source = 'y = amp(x) { y = x * factor(2); }'
+	const [, code] = compile({ source, entry: 'amp', controls: [] }, 'C')
+	assert.doesNotMatch(code.str, /static const .*factor\(/)
+	assert.match(code.str, /amp_set_sample_rate\([^}]*factor\(2\.0f\)/)
+})
 
 test('examples generate every target', () => {
 	for (const example of examples) {

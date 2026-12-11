@@ -64,6 +64,12 @@ node src/zampogna-cli.js -i test examples/ifelseNormalize/ifelse.crm
 
 Generated files are written under `build/<target>/` by default.
 
+## Running generated code
+
+In C, call `<block>_init` once per instance. C++ initializes the instance on construction.
+Set the sample rate before processing the first buffer. Changing it refreshes the coefficients
+and preserves delay state. Call `reset` to restore the initial state on the next buffer.
+
 ## Browser Usage
 
 The web IDE is available at:

@@ -4,53 +4,41 @@ module.exports = `#include "{{=it.class_name}}.h"
 {{~}}
 
 void {{=it.class_name}}_init({{=it.class_name}} *instance) {
-	{{~it.init:d}}
+	instance->fs = 0.0f;
+	instance->{{=it.firstRun}} = 1;{{~it.init:d}}
 	{{=d}};{{~}}
 }
 
 void {{=it.class_name}}_reset({{=it.class_name}} *instance) {
-	instance->firstRun = 1;
+	instance->{{=it.firstRun}} = 1;
 }
 
 void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float sample_rate) {
-	instance->fs = sample_rate;
-	{{~it.sampling_rate:s}}{{=s}};
-	{{~}}
+	{{?it.control_inputs.length}}if (instance->fs != sample_rate) {{{~it.control_inputs:c}}
+		instance->{{=it.changed[c]}} = 1;{{~}}
+	}
+	{{?}}instance->fs = sample_rate;{{~it.sampling_rate:s}}
+	{{=it.statement(s, 1)}}{{~}}
 }
 
-void {{=it.class_name}}_process({{=it.class_name}} *instance, {{?it.audio_inputs.length > 0}} {{=it.audio_inputs.map(x => 'const float *' + x).join(', ')}}, {{?}}{{?it.outputs.length > 0}}{{=it.outputs.map(x => 'float *' + x).join(', ')}}, {{?}}int nSamples) {
-	if (instance->firstRun) {{{~it.control_inputs:c}}
-		instance->{{=c}}_CHANGED = 1;{{~}}
-	}
-	else {{{~it.control_inputs:c}}
-		instance->{{=c}}_CHANGED = instance->{{=c}} != instance->{{=c}}_z1;{{~}}
-	}
-	{{~it.controls_rate:c}}
-	if ({{=Array.from(c.set).map(e => "instance->" + e + "_CHANGED").join(' | ')}}) {{{~c.stmts: s}}
-		{{=s}};{{~}}
-	}{{~}}
-	{{~it.control_inputs:c}}
-	instance->{{=c}}_CHANGED = 0;{{~}}
-
-	if (instance->firstRun) {{{~it.reset1:r}}
+void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs:x}}const float *{{=x}}, {{~}}{{~it.outputs:y}}float *{{=y}}, {{~}}int {{=it.nSamples}}) {{{~it.control_inputs:c}}
+	if (instance->{{=it.firstRun}} || instance->{{=c}} != instance->{{=it.previous[c]}})
+		instance->{{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
+	if ({{=c.condition}}) {{{~c.stmts: s}}
+		{{=it.statement(s, 2)}}{{~}}
+	}{{~}}{{~it.control_inputs:c}}
+	instance->{{=it.changed[c]}} = 0;{{~}}{{?it.reset.length}}
+	if (instance->{{=it.firstRun}}) {{{~it.reset:r}}
 		{{=r}};{{~}}
-		{{~it.reset2:r}}
-		{{=r}};{{~}}
-	}
-
-	for (int i = 0; i < nSamples; i++) {
-		{{~it.audio_rate: a}}
-		{{=a}};{{~}}
-		
-		{{~it.delay_updates:u}}{{=u}};
-		{{~}}
-		{{~it.output_updates:u}}
+	}{{?}}
+	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
+		{{=it.statement(a, 2)}}{{~}}
+		{{~it.delay_updates:u}}
+		{{=u}};{{~}}{{~it.output_updates:u}}
 		{{=u}};{{~}}
-	}
-
-	{{~it.control_inputs:c}}
-	instance->{{=c}}_z1 = instance->{{=c}};{{~}}
-	instance->firstRun = 0;
+	}{{~it.control_inputs:c}}
+	instance->{{=it.previous[c]}} = instance->{{=c}};{{~}}
+	instance->{{=it.firstRun}} = 0;
 }
 
 float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) {

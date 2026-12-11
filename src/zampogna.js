@@ -40,29 +40,28 @@
 		}
 	}
 
-	function compile(env, debug, code, initial_block, control_inputs, initial_values, target_lang) {
+	function compile(env, debug, code, initial_block, control_inputs = [], initial_values = {}, target_lang) {
 		if (!env)
 			env = createDefaultEnv()
 
-		const tree = env["parser"].parse(code);
-		if (debug) console.log(tree)
-		
-		const scopes = env["extended_syntax"].validate(tree)
-		if (debug) console.log(scopes.join("").toString())
+		const tree = env.parser.parse(code)
+		const scopes = env.extended_syntax.validate(tree)
+		if (debug) {
+			console.log(tree)
+			console.log(scopes.join(''))
+		}
 
-		const graphes = env["graph"].ASTToGraph(tree, initial_block, control_inputs, initial_values)
-		if (debug) console.log("G1__: ", graphes[0])
-		if (debug) console.log("G2__: ", graphes[1])
+		const [graph, init] = env.graph.ASTToGraph(tree, initial_block, control_inputs, initial_values)
+		const schedule = env.scheduler.schedule(graph)
+		const scheduleInit = env.scheduler.scheduleInit(init)
+		if (debug) {
+			console.log(String(graph), String(init))
+			console.log(schedule.map(String), scheduleInit.map(String))
+		}
 
-		const scheduled_blocks = env["scheduler"].schedule(graphes[0])
-		const scheduled_blocks_init = env["scheduler"].scheduleInit(graphes[1])
-		if (debug) console.log(scheduled_blocks.map(b => b.operation + "   " + b.label() + " " + (b.val ? b.val : "")))
-		if (debug) console.log(scheduled_blocks_init.map(b => b.operation + "   " + b.label() + " " + (b.val ? b.val : "")))
-
-		const files = env["output_generation"].convert(env["doT"], env["templates"], target_lang, graphes[0], graphes[1], scheduled_blocks, scheduled_blocks_init)
-		return files
+		return env.output_generation.convert(env.doT, env.templates, target_lang, graph, init, schedule, scheduleInit)
 	}
 
-	exports["compile"] = compile
+	exports.compile = compile
 
 }());

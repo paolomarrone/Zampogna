@@ -1,4 +1,4 @@
-module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}nSamples,{{?}} fs{{?it.control_inputs.length > 0}},{{?}} {{=it.control_inputs.join(', ')}})
+module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}{{=it.nSamples}},{{?}} fs{{?it.control_inputs.length > 0}},{{?}} {{=it.control_inputs.join(', ')}})
 
   % constants
 
@@ -6,39 +6,37 @@ module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=
   {{~}}
 
   % declarations
-  {{~it.declarations1:d}}
+  {{~it.state:d}}
   {{=d}} = 0;{{~}}
 
   % fs
 
-  {{~it.sampling_rate:s}}{{=s}};
+  {{~it.sampling_rate:s}}{{=it.statement(s, 1)}}
   {{~}}
 
 
-  % controlli/coefficienti
+  % control coefficients
 
   {{~it.controls_rate:c}} 
   % {{=c.label}}
   {{~c.stmts: s}}
-  {{=s}};{{~}}
+  {{=it.statement(s, 1)}}{{~}}
   {{~}}
   
 
   
   % init delay
 
-  {{~it.reset1:r}}{{=r}};
-  {{~}}
-  {{~it.reset2:r}}{{=r}};
+  {{~it.reset:r}}{{=r}};
   {{~}}
   
   
-  for i = 1:{{?it.audio_inputs.length > 0}}length({{=it.audio_inputs[0]}}){{??}}nSamples{{?}}
+  for {{=it.index}} = 1:{{?it.audio_inputs.length > 0}}length({{=it.audio_inputs[0]}}){{??}}{{=it.nSamples}}{{?}}
 
     % audio rate
 
     {{~it.audio_rate: a}}
-    {{=a}};{{~}}
+    {{=it.statement(a, 2)}}{{~}}
 
     % delay updates
     

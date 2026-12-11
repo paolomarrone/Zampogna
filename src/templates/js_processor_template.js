@@ -4,63 +4,47 @@ module.exports = `{{~it.constant_rate:c}}const {{=c}};
 const Plugin = {
 	init: function () {
 		this.fs = 0;
-		this.firstRun = 1;
+		this.{{=it.firstRun}} = 1;
 
-		this.params = [{{=it.control_inputs.map(c => '"' + c + '"').join(", ")}}];
+		this.{{=it.params}} = [{{=it.control_inputs.map(c => '"' + c + '"').join(", ")}}];
 
 		{{~it.init:d}}
-		{{=d}};{{~}}
-
-		{{~it.control_inputs:c}}
-		this.{{=c}}_z1 = 0;
-		this.{{=c}}_CHANGED = true;
+		{{=d}};{{~}}{{~it.control_inputs:c}}
+		this.{{=it.previous[c]}} = 0;
+		this.{{=it.changed[c]}} = true;
 		{{~}}
 	},
 
 	reset: function () {
-		this.firstRun = 1
+		this.{{=it.firstRun}} = 1;
 	},
 
 	setSampleRate: function (sampleRate) {
-		this.fs = sampleRate;
-		{{~it.sampling_rate:s}}{{=s}};
-		{{~}}
+		{{?it.control_inputs.length}}if (this.fs !== sampleRate) {{{~it.control_inputs:c}}
+			this.{{=it.changed[c]}} = true;{{~}}
+		}
+		{{?}}this.fs = sampleRate;{{~it.sampling_rate:s}}
+		{{=it.statement(s, 2)}}{{~}}
 	},
 
-	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, nSamples) {
-		if (this.firstRun) {{{~it.control_inputs:c}}
-			this.{{=c}}_CHANGED = true;{{~}}
-		}
-		else {{{~it.control_inputs:c}}
-			this.{{=c}}_CHANGED = this.{{=c}} !== this.{{=c}}_z1;{{~}}
-		}
-
-		{{~it.controls_rate:c}}
-		if ({{=Array.from(c.set).map(e => "this." + e + "_CHANGED").join(' | ')}}) {{{~c.stmts: s}}
-			{{=s}};{{~}}
-		}{{~}}
-		{{~it.control_inputs:c}}
-		this.{{=c}}_CHANGED = false;{{~}}
-
-		if (this.firstRun) { {{~it.reset1:r}}
+	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {{{~it.control_inputs:c}}
+		if (this.{{=it.firstRun}} || this.{{=c}} !== this.{{=it.previous[c]}})
+			this.{{=it.changed[c]}} = true;{{~}}{{~it.controls_rate:c}}
+		if ({{=c.condition}}) {{{~c.stmts: s}}
+			{{=it.statement(s, 3)}}{{~}}
+		}{{~}}{{~it.control_inputs:c}}
+		this.{{=it.changed[c]}} = false;{{~}}{{?it.reset.length}}
+		if (this.{{=it.firstRun}}) {{{~it.reset:r}}
 			{{=r}};{{~}}
-			{{~it.reset2:r}}
-			{{=r}};{{~}}
-		}
-
-		for (let i = 0; i < nSamples; i++) {
-			{{~it.audio_rate: a}}
-			{{=a}};{{~}}
-			
-			{{~it.delay_updates:u}}{{=u}};
-			{{~}}
-			{{~it.output_updates:u}}
+		}{{?}}
+		for (let {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
+			{{=it.statement(a, 3)}}{{~}}
+			{{~it.delay_updates:u}}
+			{{=u}};{{~}}{{~it.output_updates:u}}
 			{{=u}};{{~}}
-		}
-
-		{{~it.control_inputs:c}}
-		this.{{=c}}_z1 = this.{{=c}};{{~}}
-		this.firstRun = 0;
+		}{{~it.control_inputs:c}}
+		this.{{=it.previous[c]}} = this.{{=c}};{{~}}
+		this.{{=it.firstRun}} = 0;
 	}
 }
 

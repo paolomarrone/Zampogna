@@ -8,30 +8,33 @@ enum {
 };
 {{?}}
 
-struct _{{=it.class_name}} {
-	{{~it.declarations1:d}}
-	float {{=d.toString().replace("instance->", "")}};{{~}}
-	
-	{{~it.declarations2:d}}
-	float {{=d.toString().replace("instance->", "")}};{{~}}
-
+struct _{{=it.class_name}} {{{~it.state.concat(it.control_inputs):name}}
+	float {{=name}};{{~}}
 	{{~it.control_inputs:c}}
-	float {{=c}}_z1;
-	char {{=c}}_CHANGED;
+	float {{=it.previous[c]}};
+	char {{=it.changed[c]}};
 	{{~}}
 
 	float fs;
-	char firstRun;
+	char {{=it.firstRun}};
 };
 typedef struct _{{=it.class_name}} {{=it.class_name}};
 
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void {{=it.class_name}}_init({{=it.class_name}} *instance);
 void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float sample_rate);
 void {{=it.class_name}}_reset({{=it.class_name}} *instance);
-void {{=it.class_name}}_process({{=it.class_name}} *instance, {{?it.audio_inputs.length > 0}} {{=it.audio_inputs.map(x => 'const float *' + x).join(', ')}}, {{?}}{{?it.outputs.length > 0}}{{=it.outputs.map(x => 'float *' + x).join(', ')}}, {{?}}int nSamples);
+void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs:x}}const float *{{=x}}, {{~}}{{~it.outputs:y}}float *{{=y}}, {{~}}int {{=it.nSamples}});
 float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index);
 void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, float value);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
 `
