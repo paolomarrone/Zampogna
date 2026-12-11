@@ -149,11 +149,11 @@ const examples = [{
 }]
 
 function compile(example, target) {
-	const source = fs.readFileSync(path.join(__dirname, '..', example.file), 'utf8')
+	const source = example.source ?? fs.readFileSync(path.join(__dirname, '..', example.file), 'utf8')
 	const warn = console.warn
 	console.warn = () => {}
 	try {
-		return zampogna.compile(null, false, source, example.entry, example.controls, {}, target)
+		return zampogna.compile(null, false, source, example.entry, example.controls, example.initial ?? {}, target)
 	}
 	finally {
 		console.warn = warn
@@ -189,6 +189,11 @@ function createProcessor(example) {
 	return processor
 }
 
+function compileProcessor(entry, source, externals = {}) {
+	const files = compile({ entry, source, controls: [] }, 'js')
+	return loadProcessor(files, 48000, externals)
+}
+
 function render(processor, input, blockSizes) {
 	const output = new Float32Array(input.length)
 	let offset = 0
@@ -209,6 +214,46 @@ function renderOutputs(processor, input, outputCount) {
 	processor.process([[input]], [outputs], {})
 	return outputs
 }
+
+test('global and local assignments can discard different block outputs', () => {
+	const processor = compileProcessor('main', `_, k = pair(3)
+		a, b = pair(x) { a = x + 1; b = 2 * x; }
+		y = main(x) {
+			t, _ = pair(x)
+			y = t * k
+		}
+	`)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(12, 18))
+})
+
+test('initializers resolve forward references but only initialize local variables', () => {
+	const processor = compileProcessor('main', `y = main(x) {
+		@t = k
+		y = delay1(t)
+		t = k * x
+		k = 2
+	}`)
+	assert.deepEqual(render(processor, Float32Array.of(3, 4), [2]), Float32Array.of(2, 6))
+	assert.throws(() => compileProcessor('main', 'k = 2; y = main(x) { @k = 1; y = k * x; }'),
+		/initial value of undefined: k/)
+})
+
+test('a scalar expression cannot fill multiple outputs', () => {
+	for (const rhs of ['x', 'x + 1', 'external(x)'])
+		assert.throws(() => compileProcessor('main', `y = main(x) { y, _ = ${rhs}; }`), /one output/i)
+})
+
+test('blocks and values have distinct uses within a scope', () => {
+	const source = stmt => `y = main(x) { t = twice(v) { t = 2 * v; }; ${stmt}; y = twice(x); }`
+	assert.throws(() => compileProcessor('main', source('twice = x')), /assigned twice.*twice/)
+	assert.throws(() => compileProcessor('main', source('@twice = 1')), /initial value.*block.*twice/)
+	assert.throws(() => compileProcessor('main', source('t = x()')), /x is not callable/)
+})
+
+test('a block cannot redefine the built-in delay', () => {
+	assert.throws(() => compileProcessor('main', `y = delay1(x) { y = 2 * x; }
+		y = main(x) { y = delay1(x); }`), /delay1 is a reserved keyword/)
+})
 
 function referenceImpulse(length, sampleRate, cutoff) {
 	const capacitance = 1e-6

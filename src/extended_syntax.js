@@ -12,277 +12,197 @@
 
 	Author: Paolo Marrone
 */
+
 (function() {
 	'use strict'
 
-	const ScopeTable = {
-		elements: {},
-		father: null,
-		id: "",
-
-		init: function (id) {
+	class Scope {
+		constructor(id, parent) {
 			this.id = id
-			this.elements = {}
-		},
+			this.elements = Object.create(parent?.elements || null)
+		}
 
-		findLocal: function (id) {
-			return this.elements[id] 
-		},
+		local(id) {
+			if (Object.hasOwn(this.elements, id))
+				return this.elements[id]
+		}
 
-		find: function (id) {
-			const found = this.findLocal(id)
-			if (found)
-				return found
-			if (this.father)
-				return this.father.find(id)
-			return null
-		},
-
-		add: function (id, item) {
+		add(id, item) {
 			if (id === '_')
 				return
-			if (this.findLocal(id))
+			if (this.local(id))
 				err("ID assigned twice: " + id)
 			this.elements[id] = item
-		},
+		}
 
-		toString: function () {
-			let s = this.id + ": [\n"
-			for (let p in this.elements) {
-				s += '\t' + p + ": [\n"
-				for (let pp in this.elements[p])
-					s += '\t\t' + pp + ':\t' + this.elements[p][pp] + '\n'
-				s += '\t]\n'
+		toString() {
+			let text = this.id + ": [\n"
+			for (const [id, item] of Object.entries(this.elements)) {
+				text += '\t' + id + ": [\n"
+				for (const [key, value] of Object.entries(item))
+					text += '\t\t' + key + ':\t' + value + '\n'
+				text += '\t]\n'
 			}
-			s += ']\n'
-			return s
+			return text + ']\n'
 		}
 	}
 
-	let scopes = []
-	const scope_reserved = Object.create(ScopeTable)
-	scope_reserved.init("_reserved_")
-	scope_reserved.add("delay1", { 
-		type: 'func', 
-		inputsN: 1,
-		outputsN: 1,
-	})	
+	function validate(root) {
+		const reserved = new Scope('_reserved_')
+		reserved.add('delay1', { kind: 'builtin', inputsN: 1, outputsN: 1 })
+		const program = new Scope('_program_', reserved)
+		const scopes = [reserved, program]
 
-	function validate (AST_root) {
-		scopes = []
-		scopes.push(scope_reserved)
-		let scope_program = Object.create(ScopeTable)
-		scope_program.init("_program_")
-		scope_program.father = scope_reserved
-		scopes.push(scope_program)
-
-		AST_root.stmts.filter(stmt => stmt.name === 'BLOCK_DEF').forEach(
-			block => analyze_block_signature(scope_program, block))
-
-		AST_root.stmts.filter(stmt => stmt.name === 'ASSIGNMENT').forEach(ass => ass.outputs.forEach(function (output) {
-				if (output.init)
-					err("Cannot use '@' in consts definitions")
-				analyze_left_assignment(scope_program, output)
-				scope_program.elements[output.val].kind = 'const'
-		}))
-
-		AST_root.stmts.filter(stmt => stmt.name === 'ASSIGNMENT').forEach(
-			ass => analyze_right_assignment(scope_program, ass.expr, ass.outputs.length))
-
-		AST_root.stmts.filter(stmt => stmt.name === 'BLOCK_DEF').forEach(
-			block => analyze_block_body(scope_program, block))
-
-		for (let i in scope_program.elements) {
-			const item = scope_program.elements[i]
-			if (item.kind === 'const' && !item.used)
-				warn(item.kind + " " + i + " not used")
-		}
-
+		checkBody(program, root.stmts)
 		return scopes
-	}
 
-	function analyze_block_signature(parent_scope, block) {
-		if (block.inputs.some(o => o.name !== 'ID'))
-			err("Invalid arguments in block definition. Use only IDs")
-		if (block.outputs.some(o => o.init))
-			err("Cannot use '@' in block definitions")
-		if (block.outputs.some(o => o.val === '_'))
-			err("Cannot use '_' in block definitions")
-		parent_scope.add(block.id.val, {
-			kind: 		"block",
-			inputsN: 	block.inputs.length,
-			outputsN: 	block.outputs.length
-		})
-	}
-
-	function analyze_anonym_block_signature(block) {
-		if (block.outputs.some(o => o.val === '_'))
-			err("Cannot use '_' in block definitions")
-		if (block.outputs.some(o => o.init))
-			err("Cannot use '@' in block definitions")
-	}
-
-	function analyze_block_body(parent_scope, block) {
-		let scope_block = Object.create(ScopeTable)
-		scope_block.init(block.id.val)
-		scope_block.father = parent_scope
-		scopes.push(scope_block)
-
-		block.inputs.forEach(i => scope_block.add(i.val, {
-			kind: 	'port_in',
-			used: 	false
-		}))
-
-		block.outputs.forEach(o => scope_block.add(o.val, {
-			kind: 	'port_out',
-			used: 	true
-		}))
-
-		// Create scopes
-
-		block.body.filter(stmt => stmt.name === 'BLOCK_DEF').forEach(function (block) {
-			analyze_block_signature(scope_block, block)
-		})
-
-		block.body.filter(stmt => stmt.name === 'ASSIGNMENT').forEach(function (ass) {
-			ass.outputs.filter(o => !o.init).forEach(function (o) {
-				analyze_left_assignment(scope_block, o)
-			})
-		})
-
-		block.body.filter(stmt => stmt.name === 'ANONYM_BLOCK_DEF').forEach(function (block) {
-			block.outputs.filter(o => !o.init).forEach(function (o) {
-				analyze_left_assignment(scope_block, o)
-			})
-			analyze_anonym_block_signature(block)
-		})
-
-		block.body.filter(stmt => stmt.name === 'IF_THEN_ELSE').forEach(function (ifthenelse) {
-			ifthenelse.outputs.filter(o => !o.init).forEach(function (o) {
-				analyze_left_assignment(scope_block, o)
-			})
-			analyze_anonym_block_signature(ifthenelse.if)
-			analyze_anonym_block_signature(ifthenelse.else)
-		})
-
-		// Validate expr
-
-		block.body.filter(stmt => stmt.name === 'BLOCK_DEF').forEach(function (block) {
-			analyze_block_body(scope_block, block)
-		})
-
-		block.body.filter(stmt => stmt.name === 'ANONYM_BLOCK_DEF').forEach(function (block) {
-			analyze_block_body(scope_block, block)
-		})
-
-		block.body.filter(stmt => stmt.name === 'ASSIGNMENT').forEach(function (ass) {
-			ass.outputs.filter(o => o.init).forEach(function (o) {
-				analyze_left_assignment_init(scope_block, o)
-			})
-		})
-
-		block.body.filter(stmt => stmt.name === 'ASSIGNMENT').forEach(function (ass) {
-			analyze_right_assignment(scope_block, ass.expr, ass.outputs.length)
-		})
-
-		block.body.filter(stmt => stmt.name === 'IF_THEN_ELSE').forEach(function (ifthenelse) {
-			analyze_right_assignment(scope_block, ifthenelse.condition, 1)
-			analyze_block_body(scope_block, ifthenelse.if)
-			analyze_block_body(scope_block, ifthenelse.else)
-		})
-
-		for (let i in scope_block.elements) {
-			const item = scope_block.elements[i]
-			if (item.kind === 'port_out' && !item.assigned)
-				err("Output port not assigned: " + i)
-			if (!item.used)
-				warn(item.kind + " " + i + " not used")
+		function checkBlock(parent, block) {
+			const scope = new Scope(block.id.val, parent)
+			scopes.push(scope)
+			for (const input of block.inputs)
+				scope.add(input.val, { kind: 'port_in', used: false })
+			for (const output of block.outputs)
+				scope.add(output.val, { kind: 'port_out', used: true })
+			checkBody(scope, block.body)
 		}
-	}
 
-	function analyze_left_assignment(scope, id_node) {
-		if (scope_reserved.find(id_node.val))
-			err(id_node.val + " is a reserved keyword")
+		function checkBody(scope, body) {
+			// Bind the entire scope before resolving forward references and @ values.
+			for (const stmt of body)
+				declare(scope, stmt)
 
-		const item = scope.findLocal(id_node.val)
-		if (item) {
-			if (item.kind === 'port_in')
-				err("Input ports cannot be assigned: " + id_node.val)
-			if (item.kind === 'port_out') {
-				if (item.assigned)
-					err("Output ports can be assigned only once: " + id_node.val)
-				else
-					item.assigned = true
+			for (const stmt of body) {
+				switch (stmt.name) {
+					case 'ASSIGNMENT':
+						for (const output of stmt.outputs)
+							if (output.init)
+								checkInitializer(scope, output.val)
+						checkExpression(scope, stmt.expr, stmt.outputs.length)
+						break
+					case 'IF_THEN_ELSE':
+						checkExpression(scope, stmt.condition)
+						checkBlock(scope, stmt.if)
+						checkBlock(scope, stmt.else)
+						break
+					case 'BLOCK_DEF':
+					case 'ANONYM_BLOCK_DEF':
+						checkBlock(scope, stmt)
+						break
+				}
 			}
-			if (item.kind === 'var' || item.kind === 'const')
-				err("Variables can be assigned only once: " + id_node.val)
+
+			for (const [id, item] of Object.entries(scope.elements)) {
+				if (item.kind === 'port_out' && !item.assigned)
+					err("Output port not assigned: " + id)
+				if (item.used === false)
+					warn(item.kind + " " + id + " not used")
+			}
 		}
-		else
-			scope.add(id_node.val, {
-				kind: 	'var',
-				used: 	false
-			})
+
+		function declare(scope, stmt) {
+			const topLevel = scope === program
+			if (stmt.name !== 'ASSIGNMENT') {
+				if (stmt.outputs.some(o => o.init))
+					err("Cannot use '@' in block definitions")
+				if (stmt.outputs.some(o => o.val === '_'))
+					err("Cannot use '_' in block definitions")
+			}
+			if (stmt.name === 'BLOCK_DEF') {
+				const id = stmt.id.val
+				if (reserved.local(id))
+					err(id + " is a reserved keyword")
+				if (stmt.inputs.some(o => o.name !== 'ID'))
+					err("Invalid arguments in block definition. Use only IDs")
+				scope.add(id, {
+					kind: 'block',
+					inputsN: stmt.inputs.length,
+					outputsN: stmt.outputs.length,
+					used: topLevel // Any top-level block can be the entry point.
+				})
+				return
+			}
+
+			for (const output of stmt.outputs) {
+				if (output.init) {
+					if (topLevel)
+						err("Cannot use '@' in constant definitions")
+					continue
+				}
+				const id = output.val
+				if (reserved.local(id))
+					err(id + " is a reserved keyword")
+				const item = scope.local(id)
+				if (item?.kind === 'port_in')
+					err("Input ports cannot be assigned: " + id)
+				if (item?.kind === 'port_out') {
+					if (item.assigned)
+						err("Output ports can be assigned only once: " + id)
+					item.assigned = true
+				}
+				else
+					scope.add(id, { kind: topLevel ? 'const' : 'var', used: false })
+			}
+		}
 	}
 
-	function analyze_left_assignment_init(scope, id_node) {
-		const item = scope.findLocal(id_node.val)
-
+	function checkInitializer(scope, id) {
+		const item = scope.local(id)
 		if (!item)
-			err("Cannot set initial value of undefined: " + id_node.val)
-
-		if (item.hasInit)
-			err("Cannot set initial value of variables more than once: " + id_node.val)
-
+			err("Cannot set initial value of undefined: " + id)
+		if (item.kind === 'block')
+			err("Cannot set initial value of a block: " + id)
 		if (item.kind === 'port_in')
-			err("Cannot set initial value of input ports: " + id_node.val)
-
+			err("Cannot set initial value of input ports: " + id)
+		if (item.hasInit)
+			err("Cannot set initial value of variables more than once: " + id)
 		item.hasInit = true
 	}
 
-	function analyze_right_assignment(scope, expr_node, outputsN) {
-		if (expr_node.name === 'ID') {
-			const item = scope.find(expr_node.val)
-
+	function checkExpression(scope, expr, outputs = 1) {
+		if (expr.name === 'CALL_EXPR')
+			checkCall(scope, expr, outputs)
+		else if (outputs !== 1)
+			err("Expression has one output but assignment expects " + outputs)
+		else if (expr.name === 'ID') {
+			const item = scope.elements[expr.val]
 			if (!item)
-				err("ID not found: " + expr_node.val + ". Scope: \n" + scope)
-
-			if (item.kind === 'var' || item.kind === 'const' || item.kind === 'port_in' || item.kind === 'port_out')
-				item.used = true
-			else
-				err("Unexpected identifier in expression: " + expr_node.val)
+				err("ID not found: " + expr.val + ". Scope: \n" + scope)
+			if (item.kind === 'block' || item.kind === 'builtin')
+				err("Unexpected identifier in expression: " + expr.val)
+			item.used = true
 		}
-		else if (expr_node.name === 'CALL_EXPR') {
-			const item = scope.find(expr_node.id.val)
+		for (const arg of expr.args || [])
+			checkExpression(scope, arg)
+	}
 
-			if (!item) {
-				warn("Using unknown external function " + expr_node.id.val)
-				expr_node.kind = 'FUNC_CALL'
-			}
-			else {
-				if (item.outputsN !== outputsN)
-					err(expr_node.id.val + " requires " + item.outputsN + " outputs while " + outputsN + " were provided")
-
-				if (item.inputsN !== expr_node.args.length)
-					err(expr_node.id.val + " requires " + item.inputsN + " inputs while "  + expr_node.args.length + " were provided")
-
-				if (expr_node.id.val === 'delay1')
-					expr_node.kind = 'DELAY1_EXPR'
-				else
-					expr_node.kind = 'BLOCK_CALL'
-			}
+	function checkCall(scope, expr, outputs) {
+		const id = expr.id.val
+		const item = scope.elements[id]
+		if (!item) {
+			if (outputs !== 1)
+				err("External function " + id + " has one output but assignment expects " + outputs)
+			warn("Using unknown external function " + id)
+			expr.kind = 'FUNC_CALL'
+			return
 		}
-		if (expr_node.args)
-			expr_node.args.forEach(arg => analyze_right_assignment(scope, arg, 1))
+		if (item.kind !== 'block' && item.kind !== 'builtin')
+			err(id + " is not callable")
+		if (item.outputsN !== outputs)
+			err(id + " requires " + item.outputsN + " outputs while " + outputs + " were provided")
+		if (item.inputsN !== expr.args.length)
+			err(id + " requires " + item.inputsN + " inputs while " + expr.args.length + " were provided")
+
+		item.used = true
+		expr.kind = item.kind === 'builtin' ? 'DELAY1_EXPR' : 'BLOCK_CALL'
 	}
 
-	function warn(e) {
-		console.warn("***Warning*** ", e)
+	function warn(message) {
+		console.warn("***Warning*** ", message)
 	}
 
-	function err(e) {
-		throw new Error("***Error*** " + e)
+	function err(message) {
+		throw new Error("***Error*** " + message)
 	}
 
-	exports["validate"] = validate
-
-}());
+	exports.validate = validate
+}())
