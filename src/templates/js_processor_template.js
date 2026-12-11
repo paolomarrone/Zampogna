@@ -67,20 +67,18 @@ class PluginProcessor extends AudioWorkletProcessor {
 				this.instance.reset();
 			}
 			else if (e.data.type === "paramChange") {
-				this.instance[e.data.id] = e.data.value
+				const value = Number(e.data.value);
+				if (this.instance.{{=it.params}}.includes(e.data.id) && Number.isFinite(value))
+					this.instance[e.data.id] = value;
 			}
 		}
 	}
-	process (inputs, outputs, parameters) {
-
+	process (inputs, outputs) {
+		const output = outputs[0];{{?it.audio_inputs.length}}
 		const input = inputs[0];
-		const output = outputs[0];
-		let nSamples = Math.min(input.length >= 1 ? input[0].length : 0, output[0].length)
-		
-
-
-		this.instance.process({{=it.audio_inputs.map((ii, i) => "input[" + i + "]")}}{{?it.audio_inputs.length > 0}}, {{?}} {{=it.outputs.map((ii, i) => "output[" + i + "]")}}, nSamples);
-
+		if (!input || input.length < {{=it.audio_inputs.length}})
+			return true;{{?}}
+		this.instance.process({{~it.audio_inputs:a:i}}input[{{=i}}], {{~}}{{~it.outputs:o:i}}output[{{=i}}], {{~}}output[0].length);
 		return true;
 	}
 

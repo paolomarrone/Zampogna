@@ -364,6 +364,16 @@ test('changing sample rate refreshes coefficients and preserves delay state', ()
 	assert.deepEqual(render(processor, input, [2]), Float32Array.of(0, 0.5))
 })
 
+test('a generator needs no audio input and accepts numeric slider values', () => {
+	const files = compile({ entry: 'source', source: 'y = source(g) { y = 1 + g; }', controls: ['g'] }, 'js')
+	const processor = loadProcessor(files, 48000)
+	processor.port.onmessage({ data: { type: 'paramChange', id: 'g', value: '0.5' } })
+	const output = new Float32Array(3)
+	processor.process([], [[output]], {})
+	assert.deepEqual(output, Float32Array.of(1.5, 1.5, 1.5))
+	assert.doesNotMatch(files[0].str, /getUserMedia/)
+})
+
 function referenceImpulse(length, sampleRate, cutoff) {
 	const capacitance = 1e-6
 	const frequency = (0.1 + 0.3 * cutoff) * sampleRate

@@ -6,21 +6,20 @@ module.exports = `<!DOCTYPE html>
 
 let node;
 let ctx;
-let inputNode;
 
 const begin = async function () {
 	ctx = new AudioContext();
 
 	await ctx.audioWorklet.addModule("processor.js");
 
-	node = new AudioWorkletNode(ctx, "PluginProcessor", { numberOfInputs:1,  numberOfOutputs:1, outputChannelCount: [{{=it.outputs.length}}] });
+	node = new AudioWorkletNode(ctx, "PluginProcessor", { numberOfInputs: {{=it.audio_inputs.length ? 1 : 0}}, numberOfOutputs: 1, outputChannelCount: [{{=it.outputs.length}}] });
 
-	node.connect(ctx.destination);
+	node.connect(ctx.destination);{{?it.audio_inputs.length}}
 
 	const stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false, latency: 0.005 } });
-	inputNode = ctx.createMediaStreamSource(stream);
+	const inputNode = ctx.createMediaStreamSource(stream);
 
-	inputNode.connect(node);
+	inputNode.connect(node);{{?}}
 
   {{~it.control_inputs:c}}
   document.getElementById("{{=c}}").oninput = handleInput; {{~}}
@@ -28,7 +27,7 @@ const begin = async function () {
 }
 
 function handleInput(e) {
-	node.port.postMessage({type: "paramChange", id: e.target.id, value: e.target.value})
+	node.port.postMessage({type: "paramChange", id: e.target.id, value: e.target.valueAsNumber});
 }
 </script>
 </head>

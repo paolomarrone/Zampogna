@@ -56,8 +56,8 @@ float Effect::getParameter(VstInt32 index) {
 }
 
 void Effect::getParameterName(VstInt32 index, char *text) {
-	const char *names[] = { {{=it.control_inputs.map(c => '\\"' +c+'\\"')}}};
-	strcpy(text, names[index]);
+	{{?it.control_inputs.length}}static const char *names[] = { {{=it.control_inputs.map(c => '"' + c + '"').join(', ')}} };
+	strcpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "");{{??}}text[0] = '\\0';{{?}}
 }
 
 void Effect::getParameterDisplay(VstInt32 index, char *text) {
@@ -74,10 +74,10 @@ void Effect::setSampleRate(float sampleRate) {
 }
 
 void Effect::process(float **inputs, float **outputs, VstInt32 sampleFrames) {
-	instance.process({{=it.audio_inputs.map(i => 'inputs['+it.audio_inputs.indexOf(i)+']')}}, {{=it.outputs.map(i => 'outputs['+it.outputs.indexOf(i)+']')}}, sampleFrames);
+	instance.process({{~it.audio_inputs:a:i}}inputs[{{=i}}], {{~}}{{~it.outputs:o:i}}outputs[{{=i}}], {{~}}sampleFrames);
 }
 
 void Effect::processReplacing(float **inputs, float **outputs, VstInt32 sampleFrames) {
-	instance.process({{=it.audio_inputs.map(i => 'inputs['+it.audio_inputs.indexOf(i)+']')}}, {{=it.outputs.map(i => 'outputs['+it.outputs.indexOf(i)+']')}}, sampleFrames);
+	process(inputs, outputs, sampleFrames);
 }
 `
