@@ -64,6 +64,34 @@ node src/zampogna-cli.js -i test examples/ifelseNormalize/ifelse.crm
 
 Generated files are written under `build/<target>/` by default.
 
+## Including Ciaramella files
+
+`lib/gain.crm`
+
+```text
+y = gain(x, g) {
+    y = x * g
+}
+```
+
+`main.crm`
+
+```text
+include "lib/gain.crm"
+
+y = main(x) {
+    y = gain(x, 0.5)
+}
+```
+
+Run `zampogna -i main main.crm`. Each `include` goes on its own line outside blocks.
+Paths are relative to the file containing the directive. Each file is included once
+per compilation. All files share one global scope. Include cycles are errors.
+
+In Node.js, pass `{ filename }` after the target in `zampogna.compile`.
+For in-memory files or browser use, also provide `resolve(from, name)` to return
+a unique path and `readFile(path)` to return the source text synchronously.
+
 ## Running generated code
 
 In C, call `<block>_init` once per instance. C++ initializes the instance on construction.

@@ -149,11 +149,12 @@ const examples = [{
 }]
 
 function compile(example, target) {
-	const source = example.source ?? fs.readFileSync(path.join(__dirname, '..', example.file), 'utf8')
+	const filename = example.file && path.join(__dirname, '..', example.file)
+	const source = example.source ?? fs.readFileSync(filename, 'utf8')
 	const warn = console.warn
 	console.warn = () => {}
 	try {
-		return zampogna.compile(null, false, source, example.entry, example.controls, example.initial ?? {}, target)
+		return zampogna.compile(null, false, source, example.entry, example.controls, example.initial ?? {}, target, { filename })
 	}
 	finally {
 		console.warn = warn

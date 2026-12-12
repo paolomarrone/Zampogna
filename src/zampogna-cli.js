@@ -60,7 +60,7 @@
 	}
 	const help_options = new Set(["-h", "--help"])
 	const version_options = new Set(["-v", "--version"])
-	let input_code = ""
+	let filename
 
 	const args = process.argv.slice(2)
 
@@ -87,11 +87,11 @@
 		else {
 			if (arg.startsWith('-'))
 				throw new Error("Bad syntax. " + usage)
-			input_code = String(fs.readFileSync(arg))
+			filename = arg
 		}
 	}
 
-	if (input_code === "")
+	if (!filename)
 		throw new Error("No input file. " + usage);
 	if (options["-i"] === "")
 		throw new Error("Specify the initial_block. " + usage);
@@ -112,7 +112,8 @@
 			initial_values[pair[0]] = pair[1]
 		})
 	}
-	const files = zampogna.compile(null, debug, input_code, options["-i"], control_inputs, initial_values, options["-t"])
+	const code = fs.readFileSync(filename, 'utf8')
+	const files = zampogna.compile(null, debug, code, options["-i"], control_inputs, initial_values, options["-t"], { filename })
 
 	const output_dir = path.normalize(path.join(options['-o'], options["-t"]))
 	fs.mkdirSync(output_dir, { recursive: true })

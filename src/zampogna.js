@@ -16,6 +16,8 @@
 (function() {
 	'use strict'
 
+	const { parseSource } = require('./preprocessor')
+
 	function createDefaultEnv() {
 		return {
 			"parser": 			require("./grammar"),
@@ -40,11 +42,11 @@
 		}
 	}
 
-	function compile(env, debug, code, initial_block, control_inputs = [], initial_values = {}, target_lang) {
+	function compile(env, debug, code, initial_block, control_inputs = [], initial_values = {}, target_lang, options) {
 		if (!env)
 			env = createDefaultEnv()
 
-		const tree = env.parser.parse(code)
+		const tree = parseSource(env.parser, code, options)
 		const scopes = env.extended_syntax.validate(tree)
 		if (debug) {
 			console.log(tree)
