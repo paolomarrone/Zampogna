@@ -1,0 +1,15 @@
+include "../dynamics.crm"
+
+y = fx_comp_sc(x, key, threshold, ratio, attack, release, gain) {
+	env, level, slope = detector(key, threshold, ratio, attack, release)
+	reduction = if (env > level && slope < 1) {
+		reduction = pow(level / env, 1 - slope)
+	} else {
+		reduction = 1
+	}
+	y = x * reduction * one_pole(db_to_lin(gain), 0.05)
+}
+
+y = fx_comp(x, threshold, ratio, attack, release, gain) {
+	y = fx_comp_sc(x, x, threshold, ratio, attack, release, gain)
+}

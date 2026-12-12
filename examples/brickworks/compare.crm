@@ -1,8 +1,0 @@
-include "../../lib/control.crm"
-include "../../lib/eq.crm"
-include "../../lib/iir.crm"
-include "../../lib/mix.crm"
-
-y = smooth(x, level) {
-	y = gain(x, one_pole(level, 0.05))
-}

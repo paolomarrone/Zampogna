@@ -1,0 +1,10 @@
+include "../../lib/control.crm"
+include "../../lib/eq.crm"
+
+env, level, slope = detector(key, threshold, ratio, attack, release) {
+	# Convert 10–90% times in ms to time constants in seconds.
+	scale = 0.001 / log(9)
+	env = env_follow(key, attack * scale, release * scale)
+	level = one_pole(db_to_lin(threshold), 0.05)
+	slope = one_pole(1 / max(1, ratio), 0.05)
+}

@@ -1,0 +1,14 @@
+include "../dynamics.crm"
+
+y = fx_noise_gate_sc(x, key, threshold, ratio, attack, release) {
+	env, level, slope = detector(key, threshold, ratio, attack, release)
+	y = if (env < level && slope < 1) {
+		y = x * pow(env / level, 1 / slope - 1)
+	} else {
+		y = x
+	}
+}
+
+y = fx_noise_gate(x, threshold, ratio, attack, release) {
+	y = fx_noise_gate_sc(x, x, threshold, ratio, attack, release)
+}

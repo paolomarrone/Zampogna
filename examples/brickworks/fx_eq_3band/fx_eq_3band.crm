@@ -1,0 +1,20 @@
+include "../../../lib/eq.crm"
+include "../../../lib/control.crm"
+
+f = eq_frequency(hz) {
+	f = min(one_pole(max(hz, 20), 0.005), 0.499 * fs)
+}
+
+y = fx_eq_3band(x, ls_cutoff, ls_gain, ls_q, peak_cutoff, peak_gain, peak_bw, hs_cutoff, hs_gain, hs_q) {
+	# Convert octave bandwidth to Q at the requested peak gain.
+	r = pow(2, max(peak_bw, 0.01))
+	q = sqrt(r * db_to_lin(peak_gain)) / (r - 1)
+
+	low_q = one_pole(max(ls_q, 0.5), 0.005)
+	mid_q = one_pole(q, 0.005)
+	high_q = one_pole(max(hs_q, 0.5), 0.005)
+
+	low = ls2(x, eq_frequency(ls_cutoff), low_q, one_pole(ls_gain, 0.005))
+	mid = peak(low, eq_frequency(peak_cutoff), mid_q, one_pole(peak_gain, 0.005))
+	y = hs2(mid, eq_frequency(hs_cutoff), high_q, one_pole(hs_gain, 0.005))
+}

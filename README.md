@@ -88,7 +88,8 @@ per compilation. All files share one global scope. Include cycles are errors.
 With a local npm install, use paths such as `node_modules/zampogna/lib/eq.crm`.
 
 The [three-band EQ](examples/eq3) combines three library files.
-The [Brickworks comparison](examples/brickworks) includes an A/B listening test.
+The [Brickworks examples](examples/brickworks) include a phaser, cabinet,
+three-band EQ, compressor and noise gate.
 
 In Node.js, pass `{ filename }` after the target in `zampogna.compile`.
 For in-memory files or browser use, also provide `resolve(from, name)` to return
