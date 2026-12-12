@@ -1,0 +1,97 @@
+include "../synth.crm"
+include "../../../lib/noise.crm"
+
+y = vco(note, tune, glide, coarse, fine, wave, pw, fm) {
+	hz = synth_pitch(note + 12 * coarse + 0.01 * fine, tune, glide)
+	phase, step = phase_gen(hz * pow(2, fm))
+	width = one_pole(0.01 * pw, 0.005)
+	y = if (wave == 1) {
+		y = osc_saw(phase, step)
+	} else {
+		y = if (wave == 2) {
+			y = osc_pulse(phase, step, width)
+		} else {
+			y = osc_tri(phase, step, width)
+		}
+	}
+}
+
+# Sample the envelope and modulation every millisecond, across buffer boundaries.
+f = vcf_frequency(note, tracking, cutoff, contour, env, depth, mod) {
+	k = if (tracking <= 1) {
+		k = 0
+	} else {
+		k = pow(2, (tracking - 4) / 3)
+	}
+	base = cutoff * pow(2, k * (note - 60) / 12)
+
+	period = max(1, floor(0.001 * fs + 0.5))
+	left = delay1(count)
+	prev = delay1(f)
+	f, count = if (left <= 0) {
+		shift = 0.01 * contour * env + 0.003 * depth * mod
+		f = min(20000, max(20, base * pow(1000, shift)))
+		count = period - 1
+	} else {
+		f = prev
+		count = left - 1
+	}
+	@f = cutoff
+	@count = 0
+}
+
+y = synth_mono(note, gate, pitch_bend, mod_wheel, volume, master_tune, portamento, mod_mix, ...
+               vco1_mod, vco1_coarse, vco1_fine, vco1_wave, vco1_pw, vco1_level, ...
+               vco2_mod, vco2_coarse, vco2_fine, vco2_wave, vco2_pw, vco2_level, ...
+               vco3_kbd_ctrl, vco3_coarse, vco3_fine, vco3_wave, vco3_pw, vco3_level, ...
+               noise_color, noise_level, vcf_mod, vcf_kbd_ctrl, vcf_cutoff, vcf_resonance, ...
+               vcf_contour, vcf_attack, vcf_decay, vcf_sustain, vcf_release, ...
+               vca_attack, vca_decay, vca_sustain, vca_release, a440) {
+	tune = master_tune * pow(2, pitch_bend)
+	note3 = if (vco3_kbd_ctrl >= 0.5) {
+		note3 = note
+	} else {
+		note3 = 0
+	}
+	osc3 = vco(note3, tune, portamento, vco3_coarse, vco3_fine, vco3_wave, vco3_pw, 0)
+
+	white = white_noise()
+	noise, scale = if (noise_color == 2) {
+		noise = 5 * pink_filt(white)
+		scale = 6
+	} else {
+		noise = 5 * white
+		scale = sqrt(fs) / 2100
+	}
+
+	mod = mod_wheel * (osc3 + 0.01 * mod_mix * (noise - osc3))
+	osc1 = vco(note, tune, portamento, vco1_coarse, vco1_fine, vco1_wave, vco1_pw, 0.01 * vco1_mod * mod)
+	osc2 = vco(note, tune, portamento, vco2_coarse, vco2_fine, vco2_wave, vco2_pw, 0.01 * vco2_mod * mod)
+	mix = synth_gain(osc1, vco1_level) + synth_gain(osc2, vco2_level) + synth_gain(osc3, vco3_level)
+	x = osc_filt(mix) + scale * synth_gain(noise, noise_level)
+
+	env = synth_env(gate, vcf_attack, vcf_decay, vcf_sustain, vcf_release)
+	f = vcf_frequency(note, vcf_kbd_ctrl, vcf_cutoff, vcf_contour, env, vcf_mod, mod)
+	filtered = synth_filter(x, f, vcf_resonance)
+	amp = synth_env(gate, vca_attack, vca_decay, vca_sustain, vca_release)
+	ref = if (a440 >= 0.5) {
+		phase, _ = phase_gen(440)
+		ref = sin(6.283185307179586 * phase)
+	} else {
+		ref = 0
+	}
+	y = synth_gain(filtered * amp + ref, volume)
+}
+
+# Detuned saw and pulse, with VCO 3 as a vibrato source.
+y = mono_bass(key, gate, tone, wheel) {
+	note = 24 + floor(48 * key + 0.5)
+	cutoff = 50 * pow(16, tone)
+	y = synth_mono(note, gate > 0.5, 0, wheel, 55, 440, 24, 0, ...
+	               2, 0, 0, 1, 50, 95, ...
+	               2, -1, 6, 2, 48, 85, ...
+	               0, -1, 0, 3, 50, 0, ...
+	               2, 18, 8, 1, cutoff, 25, ...
+	               40, 4, 190, 8, 90, ...
+	               4, 90, 72, 110, 0)
+}

@@ -1,0 +1,19 @@
+include "../synth.crm"
+
+y = synth_simple(note, gate, volume, master_tune, portamento, pulse_width, ...
+                 cutoff, resonance, attack, decay, sustain, release) {
+	hz = synth_pitch(note, master_tune, portamento)
+	phase, step = phase_gen(hz)
+	width = one_pole(0.01 * pulse_width, 0.005)
+	pulse = osc_pulse(phase, step, width)
+	filtered = synth_filter(osc_filt(pulse), cutoff, resonance)
+	env = synth_env(gate, attack, decay, sustain, release)
+	y = synth_gain(filtered * env, volume)
+}
+
+# Normalized controls for the browser.
+y = simple_lead(key, gate, tone) {
+	note = 36 + floor(48 * key + 0.5)
+	cutoff = 300 * pow(50, tone)
+	y = synth_simple(note, gate > 0.5, 58, 440, 35, 38, cutoff, 12, 8, 120, 65, 160)
+}

@@ -1,0 +1,25 @@
+include "../../lib/control.crm"
+include "../../lib/filters.crm"
+include "../../lib/osc.crm"
+include "../../lib/env.crm"
+
+hz = synth_pitch(note, tune, portamento) {
+	target = tune * pow(2, (note - 69) / 12)
+	# Portamento is the time to cover 90% of a pitch change, in ms.
+	hz = one_pole(target, 0.001 * portamento / log(10))
+}
+
+y = synth_filter(x, cutoff, resonance) {
+	f = min(one_pole(cutoff, 0.005), 0.499 * fs)
+	q = one_pole(0.5 + 0.095 * resonance, 0.005)
+	y = lp2(x, f, q)
+}
+
+y = synth_env(gate, attack, decay, sustain, release) {
+	y = adsr(gate, 0.001 * attack, 0.001 * decay, 0.01 * sustain, 0.001 * release)
+}
+
+y = synth_gain(x, volume) {
+	v = 0.01 * volume
+	y = x * one_pole(v * v * v, 0.05)
+}
