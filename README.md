@@ -85,6 +85,8 @@ Paths are relative to the file containing the directive. Each file is included o
 per compilation. All files share one global scope. Include cycles are errors.
 With a local npm install, use paths such as `node_modules/zampogna/lib/eq.crm`.
 
+The [three-band EQ](examples/eq3) combines three library files.
+
 In Node.js, pass `{ filename }` after the target in `zampogna.compile`.
 For in-memory files or browser use, also provide `resolve(from, name)` to return
 a unique path and `readFile(path)` to return the source text synchronously.

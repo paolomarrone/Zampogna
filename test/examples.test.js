@@ -33,6 +33,15 @@ function omega4(x) {
 }
 
 const examples = [{
+	name: 'eq3',
+	file: 'examples/eq3/eq3.crm',
+	entry: 'eq3',
+	controls: ['bass', 'mid', 'treble', 'trim'],
+	sampleRate: 48000,
+	parameters: { bass: 6, mid: -3, treble: 3, trim: 0 },
+	externals: { tanf: Math.tan, powf: Math.pow },
+	outputs: ['y']
+}, {
 	name: 'lp_wdf',
 	file: 'examples/lp_wdf/lp_wdf.crm',
 	entry: 'lp_filter',
@@ -903,8 +912,20 @@ test('examples produce finite impulse responses', () => {
 	}
 })
 
+test('eq3 starts flat and smooths changes in linear output gain', () => {
+	const example = examples.find(e => e.name === 'eq3')
+	const processor = createProcessor({ ...example, parameters: {} })
+	const input = Float32Array.of(1, -0.5, 0.25)
+	assert.deepEqual(render(processor, input, [3]), input)
+	processor.instance.trim = 20 * Math.log10(2)
+	const step = render(processor, Float32Array.of(1, 1), [1, 1])
+	const a = 1 / (1 + 0.01 * example.sampleRate)
+	assert.equal(step[0], Math.fround(1 + a))
+	assert.equal(step[1], Math.fround(1 + a + a * (1 - a)))
+})
+
 test('lp_wdf has a stable and deterministic impulse response', () => {
-	const example = examples[0]
+	const example = examples.find(e => e.name === 'lp_wdf')
 	const input = new Float32Array(64)
 	input[0] = 1
 
