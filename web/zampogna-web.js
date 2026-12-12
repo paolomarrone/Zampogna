@@ -10,6 +10,89 @@ var zampogna = (() => {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   };
 
+  // src/preprocessor.js
+  var require_preprocessor = __commonJS({
+    "src/preprocessor.js"(exports) {
+      "use strict";
+      var directive = /^[ \t]*include[ \t]*["']/m;
+      var node = typeof process !== "undefined" && process.versions?.node;
+      var EOF = 1;
+      function parseSource(parser, code, { filename, resolve, readFile } = {}) {
+        if (!directive.test(code))
+          return parser.parse(code);
+        if (node && filename && !resolve && !readFile) {
+          const path = __require("path");
+          const fs = __require("fs");
+          filename = fs.existsSync(filename) ? fs.realpathSync(filename) : path.resolve(filename);
+          resolve = (from, name) => fs.realpathSync(path.resolve(path.dirname(from), name));
+          readFile = (file) => fs.readFileSync(file, "utf8");
+        }
+        const active = /* @__PURE__ */ new Set();
+        const done = /* @__PURE__ */ new Set();
+        const stmts = [];
+        visit(filename || "<input>", code);
+        return { name: "PROGRAM", stmts };
+        function visit(file, source) {
+          active.add(file);
+          const lines = source.split(/\r\n?|\n/);
+          let start = 0;
+          for (const [i, line] of lines.entries()) {
+            if (!directive.test(line))
+              continue;
+            parse(file, lines, start, i);
+            include(file, line, i + 1);
+            start = i + 1;
+          }
+          parse(file, lines, start, lines.length);
+          active.delete(file);
+          done.add(file);
+        }
+        function include(from, line, number) {
+          const where = from + ":" + number;
+          const match = /^\s*include\s+"([^"]+)"\s*;?\s*(?:#.*)?$/.exec(line);
+          if (!match)
+            throw new Error(where + ': expected include "file.crm" on its own line');
+          if (!filename)
+            throw new Error(where + ": include requires a source filename");
+          if (!resolve || !readFile)
+            throw new Error(where + ": provide resolve and readFile to load includes");
+          const name = match[1];
+          let file, source;
+          try {
+            file = resolve(from, name);
+            if (active.has(file))
+              throw new Error("Circular include: " + [...active, file].join(" -> "));
+            if (done.has(file))
+              return;
+            source = readFile(file);
+            if (typeof source !== "string")
+              throw new Error("Source file not found");
+          } catch (err) {
+            throw new Error(where + ': include "' + name + '": ' + err.message);
+          }
+          visit(file, source);
+        }
+        function parse(file, lines, start, end) {
+          if (start === end)
+            return;
+          try {
+            const part = parser.parse(lines.slice(start, end).join("\n"));
+            stmts.push(...part.stmts);
+          } catch (err) {
+            if (end < lines.length && err.hash?.token === EOF)
+              throw new Error(file + ":" + (end + 1) + ": include is only allowed at file scope");
+            err.message = err.message.replace(
+              /^(.+) on line (\d+)/,
+              (_, message, line) => file + ":" + (start + Number(line)) + ": " + message
+            );
+            throw err;
+          }
+        }
+      }
+      exports.parseSource = parseSource;
+    }
+  });
+
   // src/grammar.js
   var require_grammar = __commonJS({
     "src/grammar.js"(exports, module) {
@@ -2829,6 +2912,7 @@ private:
     "src/zampogna.js"(exports) {
       (function() {
         "use strict";
+        const { parseSource } = require_preprocessor();
         function createDefaultEnv() {
           return {
             "parser": require_grammar(),
@@ -2852,10 +2936,10 @@ private:
             }
           };
         }
-        function compile(env, debug, code, initial_block, control_inputs = [], initial_values = {}, target_lang) {
+        function compile(env, debug, code, initial_block, control_inputs = [], initial_values = {}, target_lang, options) {
           if (!env)
             env = createDefaultEnv();
-          const tree = env.parser.parse(code);
+          const tree = parseSource(env.parser, code, options);
           const scopes = env.extended_syntax.validate(tree);
           if (debug) {
             console.log(tree);

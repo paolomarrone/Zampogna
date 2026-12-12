@@ -4,6 +4,7 @@ const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const vm = require('node:vm')
 const zampogna = require('../src/zampogna')
 
 function compile(code, options) {
@@ -58,6 +59,27 @@ test('Node recognizes an include of the entry file through a symlink', t => {
 	fs.symlinkSync(src, link, 'junction')
 	const filename = path.join(link, 'main.crm')
 	assert.throws(() => compile('include "main.crm"', { filename }), /Circular include/)
+})
+
+test('browser loads each source once per compilation', () => {
+	const browser = {}
+	vm.runInNewContext(fs.readFileSync(require.resolve('../web/zampogna-web'), 'utf8'), browser)
+	const code = 'include "lib.crm"\ninclude "./lib.crm"\ny = main(x) { y = twice(x); }'
+	const run = (source, options) => browser.zampogna.compile(null, false, source, 'main', [], {}, 'C', options)
+	const filename = '/main.crm'
+	run('include = 2\ny = main(x) { y = include * x; }', { filename })
+	assert.throws(() => run(code, { filename }), /provide resolve and readFile/)
+
+	const options = sources({})
+	let reads = 0
+	options.readFile = name => {
+		assert.equal(name, '/lib.crm')
+		reads++
+		return 'y = twice(x) { y = x + x; }'
+	}
+	run(code, options)
+	run(code, options)
+	assert.equal(reads, 2)
 })
 
 test('include cycles report the chain before reading a file again', () => {
