@@ -1,14 +1,8 @@
 include "../../../lib/filters.crm"
+include "../../../lib/osc.crm"
 
 y = fx_phaser(x, rate, amount, center) {
-	# Carry the rounding error across samples, especially at slow rates.
-	prev = delay1(phase)
-	step = rate / fs - delay1(error)
-	next = prev + step
-	error = (next - prev) - step
-	phase = next - floor(next)
-	@error = 0
-	@phase = 0
+	phase = phase_accum(rate / fs)
 	lfo = sin(6.283185307179586 * phase)
 	target = center * pow(2, amount * lfo)
 

@@ -1,0 +1,64 @@
+# Independent Ciaramella reimplementation of Orastron's Brickworks oscillators.
+include "iir.crm"
+
+# Carry the rounding error across samples, especially at slow rates.
+phase = phase_accum(step) {
+	prev = delay1(phase)
+	inc = step - delay1(error)
+	sum = prev + inc
+	error = (sum - prev) - inc
+	phase = sum - floor(sum)
+	@phase = 0
+	@error = 0
+}
+
+phase, step = phase_gen(hz) {
+	step = min(0.5, max(0, hz / fs))
+	phase = phase_accum(step)
+}
+
+# One-sided PolyBLEP and PolyBLAMP residuals of the cubic B-spline.
+y = blep(distance, step) {
+	y = if (distance < 2 * step) {
+		t = distance / step
+		a = 2 - t
+		b = max(0, 1 - t)
+		y = (a * a * a * a - 4 * b * b * b * b) / 12
+	} else {
+		y = 0
+	}
+}
+
+y = blamp(distance, step) {
+	y = if (distance < 2 * step) {
+		t = distance / step
+		a = 2 - t
+		b = max(0, 1 - t)
+		y = (a * a * a * a * a - 4 * b * b * b * b * b) / 60
+	} else {
+		y = 0
+	}
+}
+
+y = osc_saw(phase, step) {
+	y = 2 * phase - 1 + blep(phase, step) - blep(1 - phase, step)
+}
+
+y = osc_pulse(phase, step, width) {
+	d = phase - width
+	shifted = d - floor(d)
+	y = osc_saw(shifted, step) - osc_saw(phase, step) + 2 * width - 1
+}
+
+y = osc_tri(phase, step, slope) {
+	w = min(0.999, max(0.001, slope))
+	tri = 2 * min(phase / w, (1 - phase) / (1 - w)) - 1
+	d = abs(phase - w)
+	valley = blamp(phase, step) + blamp(1 - phase, step)
+	peak = blamp(d, step) + blamp(1 - d, step)
+	y = tri + step * (valley - peak) / (w * (1 - w))
+}
+
+y = osc_filt(x) {
+	y = iir1(x, 1.371308261611209, 0.08785458027104826, 0.4591628418822578)
+}
