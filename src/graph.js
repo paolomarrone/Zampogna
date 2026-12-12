@@ -34,6 +34,12 @@
 			this.sources.set(dest, source)
 		}
 
+		// An initializer can change producer during normalization or CSE.
+		remapOutputs(replace) {
+			this.output_ports = this.output_ports.map(replace)
+			this.statePorts?.forEach((p, i) => p.initial = this.output_ports[i])
+		}
+
 		// Rebuild the reverse index after pruning or rewiring the graph.
 		indexTargets() {
 			this.targets = new Map()
@@ -167,13 +173,9 @@
 		routeDelayUpdates(graph)
 		prepare(graph, false)
 
-		// Only live states need an initializer. Normalizing an if can replace
-		// an initial value with a new output, so bind it after both passes.
-		const state = graph.blocks.flatMap(b => b.output_ports).filter(p => p.initial)
-		init.output_ports = state.map(p => p.initial)
+		init.statePorts = graph.blocks.flatMap(b => b.output_ports).filter(p => p.initial)
+		init.output_ports = init.statePorts.map(p => p.initial)
 		prepare(init, true)
-		liftInitializers(init)
-		state.forEach((p, i) => p.initial = init.output_ports[i])
 		return [graph, init]
 	}
 
@@ -183,9 +185,27 @@
 			normalizeIfGraphs(graph)
 			removeUnreachableNodes(graph)
 		}
+		if (init)
+			liftInitializers(graph)
 		propagateUpdateRates(graph, init)
+	}
+
+	function optimize(graph, order) {
+		const replacements = commonExpressions(graph, order)
+		if (replacements.size) {
+			for (const [source, first] of replacements)
+				for (const input of graph.targets.get(source) || [])
+					graph.connect(first, input)
+			graph.remapOutputs(p => replacements.get(p) || p)
+
+			// A replacement always precedes its copies. Only dead blocks
+			// need to be removed from the schedule.
+			const live = removeUnreachableNodes(graph)
+			order = order.filter(b => live.has(b))
+		}
 		markCachedOutputs(graph)
 		propagateControlDependencies(graph)
+		return order
 	}
 
 	function expand(root, entry) {
@@ -443,6 +463,7 @@
 			if (!live.has(input))
 				graph.sources.delete(input)
 		graph.indexTargets()
+		return blocks
 	}
 
 	function outputRate(output, init) {
@@ -597,7 +618,7 @@
 			else
 				graph.connect(branch ? ports.get(source) : source, dest)
 		}
-		graph.output_ports = graph.output_ports.map(p => ports.has(p) ? merge(p) : p)
+		graph.remapOutputs(p => ports.has(p) ? merge(p) : p)
 		graph.indexTargets()
 
 		for (const [b, copy] of blocks) {
@@ -609,6 +630,57 @@
 			copy.postfix += '_c__b1'
 			graph.blocks.push(copy)
 		}
+	}
+
+	// Number values in dependency order. Each delay and reset call keeps
+	// its own identity, even when two instances have identical inputs.
+	function commonExpressions(graph, order) {
+		const numbers = new Map()
+		const expressions = new Map()
+		const replacements = new Map()
+		const outputs = new Set(graph.output_ports)
+
+		function number(item) {
+			if (!numbers.has(item))
+				numbers.set(item, numbers.size)
+			return numbers.get(item)
+		}
+
+		for (const block of order) {
+			const op = block.operation
+			if (op === 'DELAY1_EXPR' || op === 'IF_THEN_ELSE' || block.resetCall)
+				continue
+
+			const output = block.output_ports[0]
+			const args = graph.getInputSources(block).map(number)
+			let value = ''
+			if (op === 'VAR') {
+				if (!args.length)
+					continue // Entry input.
+				// Look through aliases, but keep the names of public outputs.
+				numbers.set(output, args[0])
+				if (outputs.has(output))
+					continue
+			}
+			else if (op === 'NUMBER')
+				value = block.val
+			else if (op === 'EXTERNAL_FUNC_CALL')
+				value = block.id
+
+			// Each nested if belongs to exactly one enclosing arm.
+			const owner = block.if_owners.at(-1)
+			const scope = owner ? number(owner.ifblock) + '.' + owner.branch : ''
+			const key = [scope, output.update_rate, op, value, ...args].join(':')
+			const first = expressions.get(key)
+			if (!first) {
+				expressions.set(key, output)
+				continue
+			}
+			numbers.set(output, number(first))
+			replacements.set(output, first)
+		}
+
+		return replacements
 	}
 
 	function markCachedOutputs(graph) {
@@ -636,5 +708,6 @@
 
 	exports.Rate = Rate
 	exports.ASTToGraph = ASTToGraph
+	exports.optimize = optimize
 
 }());

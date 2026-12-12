@@ -48,6 +48,9 @@
 		const readsDelay = new Set()
 		const branches = new Map()
 		const outputs = new Set(graph.output_ports)
+		const initUses = new Map()
+		for (const port of initGraph.output_ports)
+			initUses.set(port, (initUses.get(port) || 0) + 1)
 		const controls = graph.input_ports.filter(p => p.update_rate === Rate.control).map(p => p.block.label())
 		const names = new Set([graph.id, 'fs', 'instance', 'sample_rate', 'sampleRate', ...controls])
 
@@ -89,7 +92,7 @@
 		let serial = 0
 
 		const resetCalls = new Map()
-		for (const block of graph.blocks.concat(initGraph.blocks)) {
+		for (const block of schedule.concat(initSchedule)) {
 			if (block.operation === 'DELAY1_EXPR')
 				readsDelay.add(block.output_ports[0])
 			if (block.resetCall) {
@@ -309,12 +312,15 @@
 					else
 						planDelay(output, inputs[0])
 					return
-				case 'VAR':
-					if (!outputs.has(output) && inputs[0].block.operation === 'NUMBER') {
-						code.set(output, expressionFor(inputs[0]))
+				case 'VAR': {
+					const input = inputs[0]
+					// A shared coefficient already has storage across rate changes.
+					if (input.toBeCached || input.block.operation === 'NUMBER') {
+						writers.push(() => code.set(output, expressionFor(input)))
 						return
 					}
 					break
+				}
 			}
 
 			const level = output.update_rate
@@ -322,7 +328,7 @@
 			const consumers = g.getOutputBlocks(block)
 			const local = isLocal(g, output, consumers)
 			const cache = output.toBeCached || (level === Rate.control && !local)
-			const shared = consumers.length > 1 && (!init || named)
+			const shared = consumers.length + (initUses.get(output) || 0) > 1
 			const depth = 1 + inputs.reduce((n, p) => Math.max(n, inlineDepth.get(p) || 0), 0)
 			if (!outputs.has(output) && !cache && !shared && depth < maxInlineDepth) {
 				inlineDepth.set(output, depth)

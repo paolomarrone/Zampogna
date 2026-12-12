@@ -70,6 +70,9 @@ In C, call `<block>_init` once per instance. C++ initializes the instance on con
 Set the sample rate before processing the first buffer. Changing it refreshes the coefficients
 and preserves delay state. Call `reset` to restore the initial state on the next buffer.
 
+External functions with arguments must be pure. After expanding blocks, Zampogna
+can share identical expressions within the same branch and update rate.
+
 Each zero-argument external call runs at most once per reset. In `s = seed()`,
 `s` and the initial value of `delay1(s)` share the same result unless `@s` overrides it.
 

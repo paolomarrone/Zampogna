@@ -52,8 +52,8 @@
 		}
 
 		const [graph, init] = env.graph.ASTToGraph(tree, initial_block, control_inputs, initial_values)
-		const schedule = env.scheduler.schedule(graph)
-		const scheduleInit = env.scheduler.scheduleInit(init)
+		const schedule = env.graph.optimize(graph, env.scheduler.schedule(graph))
+		const scheduleInit = env.graph.optimize(init, env.scheduler.scheduleInit(init))
 		if (debug) {
 			console.log(String(graph), String(init))
 			console.log(schedule.map(String), scheduleInit.map(String))

@@ -317,6 +317,102 @@ test('cycles report which schedule failed', () => {
 	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = loop(x); }'), /Recursive block/)
 })
 
+test('expanded blocks share expressions through aliases and keep output names', () => {
+	const source = `y = square(t) { y = t * t; }
+		a, b = pair(x) {
+			a = square(x + 3)
+			s = x + 3
+			b = s * (x + 3)
+		}`
+	const [, code] = compile({ source, entry: 'pair', controls: [] }, 'C')
+	assert.equal(code.str.match(/ \+ 3\.0f/g).length, 1)
+	assert.equal(code.str.match(/ \* /g).length, 1)
+	assert.match(code.str, /float \*a_out_, float \*b_out_/)
+})
+
+test('a named coefficient and a direct use share one cached value', () => {
+	const source = 'y = mix(x, g) { k = factor(g); y = x * k + factor(g); }'
+	const [, code] = compile({ source, entry: 'mix', controls: ['g'] }, 'C')
+	assert.equal(code.str.match(/factor\(/g).length, 1)
+	assert.doesNotMatch(code.str, /instance->k = instance->/)
+})
+
+test('external calls keep their function and argument order', () => {
+	const processor = compileProcessor('mix', `a, b, c = mix(x) {
+		a = diff(x, 2)
+		b = diff(2, x)
+		c = sum(x, 2)
+	}`, { diff: (x, y) => x - y, sum: (x, y) => x + y })
+	const [a, b, c] = renderOutputs(processor, Float32Array.of(3), 3)
+	assert.deepEqual([a[0], b[0], c[0]], [1, -1, 5])
+})
+
+test('shared calls follow their own input rates and control dependencies', () => {
+	let calls = 0
+	const processor = createProcessor({
+		source: `y = twice(t) { y = probe(t) + probe(t); }
+			a, b = pair(x, g, h) {
+				a = twice(g) + twice(h)
+				b = probe(g) * x + twice(x) + twice(fs)
+			}`,
+		entry: 'pair', controls: ['g', 'h'], parameters: { g: 2, h: 2 }, sampleRate: 10,
+		externals: { probe: t => { calls++; return t } }
+	})
+	function run(expectedCalls) {
+		const result = renderOutputs(processor, Float32Array.of(1, 3), 2)
+		assert.equal(calls, expectedCalls)
+		calls = 0
+		return result.map(out => Array.from(out))
+	}
+	assert.deepEqual(run(5), [[8, 8], [24, 32]])
+	assert.deepEqual(run(2), [[8, 8], [24, 32]])
+	processor.instance.h = 4
+	assert.deepEqual(run(3), [[12, 12], [24, 32]])
+	processor.instance.setSampleRate(20)
+	assert.deepEqual(run(5), [[12, 12], [44, 52]])
+})
+
+test('common calls stay in their own branch, including nested branches', () => {
+	const calls = []
+	const processor = compileProcessor('select', `y = select(x) {
+		y = if (x > 0) {
+			y = if (x > 1) { y = f(x) + f(x); } else { y = f(x); }
+		} else { y = 0; }
+	}`, { f: x => { calls.push(x); return x } })
+	assert.deepEqual(render(processor, Float32Array.of(-1, 1, 2), [3]), Float32Array.of(0, 1, 4))
+	assert.deepEqual(calls, [1, 2])
+})
+
+test('sharing a next value preserves independent delay initializers and reset calls', () => {
+	let calls = 0
+	const processor = compileProcessor('pair', `a, b = pair(x) {
+		s = x + 1
+		t = x + 1
+		@s = seed()
+		@t = seed()
+		a = delay1(s)
+		b = delay1(t)
+	}`, { seed: () => ++calls })
+	for (const first of [1, 3]) {
+		processor.instance.reset()
+		const [a, b] = renderOutputs(processor, Float32Array.of(8, 9), 2)
+		assert.deepEqual(a, Float32Array.of(first, 9))
+		assert.deepEqual(b, Float32Array.of(first + 1, 9))
+	}
+})
+
+test('identical delay inputs share work separately at initialization and at audio rate', () => {
+	const calls = []
+	const processor = compileProcessor('pair', `a, b = pair(x) {
+		a = delay1(f(x))
+		b = delay1(f(x))
+	}`, { f: x => { calls.push(x); return x + 1 } })
+	const [a, b] = renderOutputs(processor, Float32Array.of(2, 3), 2)
+	assert.deepEqual(a, Float32Array.of(1, 3))
+	assert.deepEqual(b, a)
+	assert.deepEqual(calls, [0, 2, 3])
+})
+
 test('initial values can reference the same variable in multiple delays', () => {
 	const processor = compileProcessor('pair', `y = pair(x) {
 		a = x
