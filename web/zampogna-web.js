@@ -993,6 +993,11 @@ var zampogna = (() => {
               throw new Error("Missing port in connection: " + source + " -> " + dest);
             this.sources.set(dest, source);
           }
+          // An initializer can change producer during normalization or CSE.
+          remapOutputs(replace) {
+            this.output_ports = this.output_ports.map(replace);
+            this.statePorts?.forEach((p, i) => p.initial = this.output_ports[i]);
+          }
           // Rebuild the reverse index after pruning or rewiring the graph.
           indexTargets() {
             this.targets = /* @__PURE__ */ new Map();
@@ -1114,11 +1119,9 @@ var zampogna = (() => {
           const init = initialGraph(graph, initial_values);
           routeDelayUpdates(graph);
           prepare(graph, false);
-          const state = graph.blocks.flatMap((b) => b.output_ports).filter((p) => p.initial);
-          init.output_ports = state.map((p) => p.initial);
+          init.statePorts = graph.blocks.flatMap((b) => b.output_ports).filter((p) => p.initial);
+          init.output_ports = init.statePorts.map((p) => p.initial);
           prepare(init, true);
-          liftInitializers(init);
-          state.forEach((p, i) => p.initial = init.output_ports[i]);
           return [graph, init];
         }
         function prepare(graph, init) {
@@ -1127,9 +1130,23 @@ var zampogna = (() => {
             normalizeIfGraphs(graph);
             removeUnreachableNodes(graph);
           }
+          if (init)
+            liftInitializers(graph);
           propagateUpdateRates(graph, init);
+        }
+        function optimize(graph, order) {
+          const replacements = commonExpressions(graph, order);
+          if (replacements.size) {
+            for (const [source, first] of replacements)
+              for (const input of graph.targets.get(source) || [])
+                graph.connect(first, input);
+            graph.remapOutputs((p) => replacements.get(p) || p);
+            const live = removeUnreachableNodes(graph);
+            order = order.filter((b) => live.has(b));
+          }
           markCachedOutputs(graph);
           propagateControlDependencies(graph);
+          return order;
         }
         function expand(root, entry) {
           const graph = new Graph(entry);
@@ -1356,6 +1373,7 @@ var zampogna = (() => {
             if (!live.has(input))
               graph.sources.delete(input);
           graph.indexTargets();
+          return blocks;
         }
         function outputRate(output, init) {
           const block = output.block;
@@ -1491,7 +1509,7 @@ var zampogna = (() => {
             else
               graph.connect(branch ? ports.get(source) : source, dest);
           }
-          graph.output_ports = graph.output_ports.map((p) => ports.has(p) ? merge(p) : p);
+          graph.remapOutputs((p) => ports.has(p) ? merge(p) : p);
           graph.indexTargets();
           for (const [b, copy] of blocks) {
             const nested = b.if_owners.filter((o) => moved.has(o.ifblock));
@@ -1505,6 +1523,46 @@ var zampogna = (() => {
             copy.postfix += "_c__b1";
             graph.blocks.push(copy);
           }
+        }
+        function commonExpressions(graph, order) {
+          const numbers = /* @__PURE__ */ new Map();
+          const expressions = /* @__PURE__ */ new Map();
+          const replacements = /* @__PURE__ */ new Map();
+          const outputs = new Set(graph.output_ports);
+          function number(item) {
+            if (!numbers.has(item))
+              numbers.set(item, numbers.size);
+            return numbers.get(item);
+          }
+          for (const block of order) {
+            const op = block.operation;
+            if (op === "DELAY1_EXPR" || op === "IF_THEN_ELSE" || block.resetCall)
+              continue;
+            const output = block.output_ports[0];
+            const args = graph.getInputSources(block).map(number);
+            let value = "";
+            if (op === "VAR") {
+              if (!args.length)
+                continue;
+              numbers.set(output, args[0]);
+              if (outputs.has(output))
+                continue;
+            } else if (op === "NUMBER")
+              value = block.val;
+            else if (op === "EXTERNAL_FUNC_CALL")
+              value = block.id;
+            const owner = block.if_owners.at(-1);
+            const scope = owner ? number(owner.ifblock) + "." + owner.branch : "";
+            const key = [scope, output.update_rate, op, value, ...args].join(":");
+            const first = expressions.get(key);
+            if (!first) {
+              expressions.set(key, output);
+              continue;
+            }
+            numbers.set(output, number(first));
+            replacements.set(output, first);
+          }
+          return replacements;
         }
         function markCachedOutputs(graph) {
           for (const [input, source] of graph.sources) {
@@ -1528,6 +1586,7 @@ var zampogna = (() => {
         }
         exports.Rate = Rate;
         exports.ASTToGraph = ASTToGraph;
+        exports.optimize = optimize;
       })();
     }
   });
@@ -1618,6 +1677,9 @@ var zampogna = (() => {
           const readsDelay = /* @__PURE__ */ new Set();
           const branches = /* @__PURE__ */ new Map();
           const outputs = new Set(graph.output_ports);
+          const initUses = /* @__PURE__ */ new Map();
+          for (const port of initGraph.output_ports)
+            initUses.set(port, (initUses.get(port) || 0) + 1);
           const controls = graph.input_ports.filter((p) => p.update_rate === Rate.control).map((p) => p.block.label());
           const names = /* @__PURE__ */ new Set([graph.id, "fs", "instance", "sample_rate", "sampleRate", ...controls]);
           function unique(name) {
@@ -1655,7 +1717,7 @@ var zampogna = (() => {
           const index = matlab ? "(" + program.index + ")" : "[" + program.index + "]";
           let serial = 0;
           const resetCalls = /* @__PURE__ */ new Map();
-          for (const block of graph.blocks.concat(initGraph.blocks)) {
+          for (const block of schedule.concat(initSchedule)) {
             if (block.operation === "DELAY1_EXPR")
               readsDelay.add(block.output_ports[0]);
             if (block.resetCall) {
@@ -1847,19 +1909,21 @@ var zampogna = (() => {
                 else
                   planDelay(output, inputs[0]);
                 return;
-              case "VAR":
-                if (!outputs.has(output) && inputs[0].block.operation === "NUMBER") {
-                  code.set(output, expressionFor(inputs[0]));
+              case "VAR": {
+                const input = inputs[0];
+                if (input.toBeCached || input.block.operation === "NUMBER") {
+                  writers.push(() => code.set(output, expressionFor(input)));
                   return;
                 }
                 break;
+              }
             }
             const level = output.update_rate;
             const named = block.operation === "VAR";
             const consumers = g.getOutputBlocks(block);
             const local = isLocal(g, output, consumers);
             const cache = output.toBeCached || level === Rate.control && !local;
-            const shared = consumers.length > 1 && (!init || named);
+            const shared = consumers.length + (initUses.get(output) || 0) > 1;
             const depth = 1 + inputs.reduce((n, p) => Math.max(n, inlineDepth.get(p) || 0), 0);
             if (!outputs.has(output) && !cache && !shared && depth < maxInlineDepth) {
               inlineDepth.set(output, depth);
@@ -2798,8 +2862,8 @@ private:
             console.log(scopes.join(""));
           }
           const [graph, init] = env.graph.ASTToGraph(tree, initial_block, control_inputs, initial_values);
-          const schedule = env.scheduler.schedule(graph);
-          const scheduleInit = env.scheduler.scheduleInit(init);
+          const schedule = env.graph.optimize(graph, env.scheduler.schedule(graph));
+          const scheduleInit = env.graph.optimize(init, env.scheduler.scheduleInit(init));
           if (debug) {
             console.log(String(graph), String(init));
             console.log(schedule.map(String), scheduleInit.map(String));
