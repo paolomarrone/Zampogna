@@ -1,3 +1,4 @@
+const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
@@ -50,4 +51,18 @@ function renderBlock(processor, inputs, channels = 1) {
 	return outputs
 }
 
-module.exports = { compile, loadProcessor, createProcessor, renderBlock }
+function near(actual, expected) {
+	assert.ok(Math.abs(actual - expected) < 1e-6, actual + ' != ' + expected)
+}
+
+function magnitude(h, frequency, rate = 48000) {
+	const w = 2 * Math.PI * frequency / rate
+	let re = 0, im = 0
+	for (let i = 0; i < h.length; i++) {
+		re += h[i] * Math.cos(w * i)
+		im -= h[i] * Math.sin(w * i)
+	}
+	return Math.hypot(re, im)
+}
+
+module.exports = { compile, loadProcessor, createProcessor, renderBlock, near, magnitude }

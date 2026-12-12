@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { compile, createProcessor, renderBlock } = require('./processor')
+const { compile, createProcessor, renderBlock, near, magnitude } = require('./processor')
 
 const sampleRate = 48000
 const fc = 3000
@@ -13,20 +13,6 @@ function block(group, entry, parameters) {
 		file: 'lib/' + group + '.crm', entry, parameters,
 		controls: Object.keys(parameters), sampleRate
 	})
-}
-
-function near(actual, expected) {
-	assert.ok(Math.abs(actual - expected) < 1e-6, actual + ' != ' + expected)
-}
-
-function magnitude(h, frequency, rate = sampleRate) {
-	const w = 2 * Math.PI * frequency / rate
-	let re = 0, im = 0
-	for (let i = 0; i < h.length; i++) {
-		re += h[i] * Math.cos(w * i)
-		im -= h[i] * Math.sin(w * i)
-	}
-	return Math.hypot(re, im)
 }
 
 test('one-pole smoothing and envelope tracking use separate rise and fall times', () => {

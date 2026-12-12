@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
-const { compile, loadProcessor, createProcessor, renderBlock } = require('./processor')
+const { compile, loadProcessor, createProcessor, renderBlock, near, magnitude } = require('./processor')
 
 const targets = ['C', 'cpp', 'VST2', 'yaaaeapa', 'MATLAB', 'js', 'd']
 const baxandallMidpointMatrix48k = [
@@ -32,12 +32,38 @@ function omega4(x) {
 	return y - (y - Math.exp(x - y)) / (y + 1)
 }
 
-const examples = [{
+const sampleRate = 48000
+const impulse = new Float32Array(4096)
+impulse[0] = 1
+
+function brickworks(name, initial) {
+	return {
+		name,
+		file: `examples/brickworks/${name}/${name}.crm`,
+		entry: name,
+		controls: Object.keys(initial),
+		sampleRate,
+		initial,
+		outputs: ['y']
+	}
+}
+
+const phaser = brickworks('fx_phaser', { rate: 1, amount: 2, center: 1000 })
+const cabinet = brickworks('fx_cab', { cutoff_low: 50, cutoff_high: 50, tone: 50 })
+const equalizer = brickworks('fx_eq_3band', {
+	ls_cutoff: 120, ls_gain: 6, ls_q: 0.7,
+	peak_cutoff: 1000, peak_gain: -6, peak_bw: 1,
+	hs_cutoff: 8000, hs_gain: 3, hs_q: 0.7
+})
+const compressor = brickworks('fx_comp', { threshold: -26, ratio: 4, attack: 4, release: 120, gain: 3 })
+const noiseGate = brickworks('fx_noise_gate', { threshold: -28, ratio: 4, attack: 2, release: 90 })
+
+const examples = [phaser, cabinet, equalizer, compressor, noiseGate, {
 	name: 'eq3',
 	file: 'examples/eq3/eq3.crm',
 	entry: 'eq3',
 	controls: ['bass', 'mid', 'treble', 'trim'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { bass: 6, mid: -3, treble: 3, trim: 0 },
 	outputs: ['y']
 }, {
@@ -45,7 +71,7 @@ const examples = [{
 	file: 'examples/lp_wdf/lp_wdf.crm',
 	entry: 'lp_filter',
 	controls: ['cutoff'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { cutoff: 0.5 },
 	outputs: ['low']
 }, {
@@ -53,7 +79,7 @@ const examples = [{
 	file: 'examples/wdf_rc_highpass/rc_highpass.crm',
 	entry: 'rc_highpass',
 	controls: ['cutoff'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { cutoff: 0.5 },
 	outputs: ['high']
 }, {
@@ -61,7 +87,7 @@ const examples = [{
 	file: 'examples/wdf_rl_split/rl_split.crm',
 	entry: 'rl_split',
 	controls: ['cutoff'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { cutoff: 0.5 },
 	outputs: ['low', 'high']
 }, {
@@ -69,7 +95,7 @@ const examples = [{
 	file: 'examples/wdf_series_rlc/series_rlc.crm',
 	entry: 'series_rlc',
 	controls: ['frequency', 'q'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { frequency: 0.35, q: 0.5 },
 	outputs: ['low', 'band', 'high']
 }, {
@@ -77,7 +103,7 @@ const examples = [{
 	file: 'examples/wdf_parallel_rlc/parallel_rlc.crm',
 	entry: 'parallel_rlc',
 	controls: ['frequency', 'q'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { frequency: 0.35, q: 0.5 },
 	outputs: ['band', 'notch']
 }, {
@@ -85,7 +111,7 @@ const examples = [{
 	file: 'examples/wdf_allpass/allpass.crm',
 	entry: 'wdf_allpass',
 	controls: ['cutoff'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { cutoff: 0.5 },
 	outputs: ['allpass']
 }, {
@@ -93,7 +119,7 @@ const examples = [{
 	file: 'examples/wdf_lc_ladder/lc_ladder.crm',
 	entry: 'lc_ladder',
 	controls: ['cutoff'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { cutoff: 0.35 },
 	outputs: ['low']
 }, {
@@ -101,7 +127,7 @@ const examples = [{
 	file: 'examples/wdf_guitar_pickup/guitar_pickup.crm',
 	entry: 'guitar_pickup',
 	controls: ['tone'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { tone: 0.5 },
 	outputs: ['output']
 }, {
@@ -109,7 +135,7 @@ const examples = [{
 	file: 'examples/wdf_mass_spring_damper/mass_spring_damper.crm',
 	entry: 'mass_spring_damper',
 	controls: ['frequency', 'damping'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { frequency: 0.2, damping: 0.3 },
 	outputs: ['position']
 }, {
@@ -117,7 +143,7 @@ const examples = [{
 	file: 'examples/wdf_comp/crm/rc_lowpass/rc_lowpass.crm',
 	entry: 'paper_rc_lowpass',
 	controls: [],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: {},
 	outputs: ['low']
 }, {
@@ -125,7 +151,7 @@ const examples = [{
 	file: 'examples/wdf_comp/crm/preamp_eq/preamp_eq.crm',
 	entry: 'paper_preamp_eq',
 	controls: [],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: {},
 	outputs: ['output']
 }, {
@@ -133,7 +159,7 @@ const examples = [{
 	file: 'examples/wdf_comp/crm/diode_clipper/diode_clipper.crm',
 	entry: 'paper_diode_clipper',
 	controls: [],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: {},
 	externals: {
 		wdf_log: Math.log,
@@ -146,7 +172,7 @@ const examples = [{
 	file: 'examples/wdf_comp/crm/baxandall_eq/baxandall_eq.crm',
 	entry: 'paper_baxandall_eq',
 	controls: ['bass', 'treble'],
-	sampleRate: 48000,
+	sampleRate,
 	parameters: { bass: 0.5, treble: 0.5 },
 	externals: {
 		baxandall_scattering: index => baxandallMidpointMatrix48k[index]
@@ -456,6 +482,13 @@ function writeImpulsePlot(example, series) {
 	const width = 800
 	const height = 320
 	const padding = 50
+	const parameters = Object.entries(example.parameters ?? example.initial ?? {})
+	const labels = []
+	for (let i = 0; i < parameters.length; i += 5) {
+		const line = parameters.slice(i, i + 5).map(([name, value]) => `${name} ${value}`).join(', ')
+		labels.push(`<text x="${padding}" y="${43 + 16 * labels.length}" font-family="sans-serif" font-size="12">${line}</text>`)
+	}
+	const top = padding + 16 * Math.max(0, labels.length - 1)
 	const colors = ['#1769aa', '#2e7d32', '#8e24aa', '#d84315']
 	const values = series.flatMap(item => Array.from(item.data))
 	const minimum = Math.min(0, ...values)
@@ -463,10 +496,8 @@ function writeImpulsePlot(example, series) {
 	const range = maximum - minimum || 1
 	const length = series[0].data.length
 	const x = index => padding + index * (width - 2 * padding) / (length - 1)
-	const y = value => padding + (maximum - value) * (height - 2 * padding) / range
+	const y = value => top + (maximum - value) * (height - top - padding) / range
 	const points = data => Array.from(data, (value, index) => `${x(index)},${y(value)}`).join(' ')
-	const parameters = Object.entries(example.parameters).map(([name, value]) => `${name} ${value}`).join(', ')
-	const parameterLabel = parameters ? `, ${parameters}` : ''
 	const curves = series.map((item, index) =>
 		`<polyline points="${points(item.data)}" fill="none" stroke="${item.color || colors[index]}" stroke-width="${item.reference ? 4 : 2}"${item.reference ? ' stroke-dasharray="7 5"' : ''}/>`
 	).join('\n')
@@ -481,9 +512,10 @@ function writeImpulsePlot(example, series) {
 
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">
 <rect width="100%" height="100%" fill="white"/>
-<text x="${padding}" y="25" font-family="sans-serif" font-size="18">${example.name} impulse response — ${example.sampleRate} Hz${parameterLabel}</text>
+<text x="${padding}" y="25" font-family="sans-serif" font-size="18">${example.name} impulse response — ${example.sampleRate} Hz</text>
+${labels.join('\n')}
 <line x1="${padding}" y1="${y(0)}" x2="${width - padding}" y2="${y(0)}" stroke="#777"/>
-<line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" stroke="#777"/>
+<line x1="${padding}" y1="${top}" x2="${padding}" y2="${height - padding}" stroke="#777"/>
 ${curves}
 <text x="${padding}" y="${height - 15}" font-family="sans-serif" font-size="12">0</text>
 <text x="${width - padding}" y="${height - 15}" text-anchor="end" font-family="sans-serif" font-size="12">${length - 1} samples</text>
@@ -883,9 +915,7 @@ test('examples generate every target', () => {
 
 test('examples produce finite impulse responses', () => {
 	for (const example of examples) {
-		const input = new Float32Array(4096)
-		input[0] = 1
-		const outputs = renderOutputs(createProcessor(example), input, example.outputs.length)
+		const outputs = renderOutputs(createProcessor(example), impulse, example.outputs.length)
 
 		for (const output of outputs) {
 			assert.ok(output.some(sample => sample !== 0), `${example.name} produced silence`)
@@ -942,4 +972,109 @@ test('lp_wdf has a stable and deterministic impulse response', () => {
 
 	const split = render(createProcessor(example), input, [7, 13, 44])
 	assert.deepEqual(split, complete)
+})
+
+function effect(example, params, entry = example.entry) {
+	return createProcessor({ ...example, entry, initial: { ...example.initial, ...params } })
+}
+
+test('the frozen phaser has two notches and doubles the signal at center', () => {
+	const center = 1000
+	const [h] = renderBlock(effect(phaser, { center, amount: 0 }), [impulse])
+	const g = Math.tan(Math.PI * center / sampleRate)
+	for (const angle of [Math.PI / 8, 3 * Math.PI / 8]) {
+		const f = Math.atan(g * Math.tan(angle)) * sampleRate / Math.PI
+		near(magnitude(h, f), 0)
+	}
+	near(magnitude(h, center), 2)
+})
+
+test('cabinet tone shifts the balance between the two resonances', () => {
+	const [dark] = renderBlock(effect(cabinet, { tone: 0 }), [impulse])
+	const [bright] = renderBlock(effect(cabinet, { tone: 100 }), [impulse])
+	near(magnitude(bright, 0), 0)
+	near(magnitude(bright, sampleRate / 2), 0)
+	assert.ok(magnitude(dark, 100) > magnitude(bright, 100))
+	assert.ok(magnitude(dark, 4000) < magnitude(bright, 4000))
+})
+
+test('smoothed cutoffs stay below Nyquist when the sample rate drops', () => {
+	for (const [example, params, rate] of [
+		[cabinet, { cutoff_high: 100 }, 12000],
+		[equalizer, { hs_cutoff: 20000 }, 32000]
+	]) {
+		const p = effect(example, params)
+		renderBlock(p, [[0]])
+		p.instance.setSampleRate(rate)
+		const fresh = effect({ ...example, sampleRate: rate }, params)
+		assert.deepEqual(renderBlock(p, [impulse]), renderBlock(fresh, [impulse]), example.name)
+	}
+})
+
+test('three-band EQ uses octaves and opposite peak gains cancel', () => {
+	const [h] = renderBlock(createProcessor(equalizer), [impulse])
+	near(magnitude(h, 0), 10 ** (6 / 20))
+	near(magnitude(h, sampleRate / 2), 10 ** (3 / 20))
+	const flat = { ls_gain: 0, hs_gain: 0 }
+	const [cut] = renderBlock(effect(equalizer, flat), [impulse])
+	near(magnitude(cut, 1000), 10 ** (-6 / 20))
+	const g = Math.tan(Math.PI * 1000 / sampleRate)
+	near(magnitude(cut, Math.atan(g * Math.SQRT2) * sampleRate / Math.PI), 10 ** (-3 / 20))
+	const [restored] = renderBlock(effect(equalizer, { ...flat, peak_gain: 6 }), [cut])
+	for (let i = 0; i < impulse.length; i++)
+		near(restored[i], impulse[i])
+})
+
+test('compressor and gate use the external key for gain and preserve input polarity', () => {
+	const params = { threshold: 20 * Math.log10(0.25), ratio: 2, attack: 0, release: 0 }
+	const x = [1, -1, -1, -1]
+	const key = [0, -0.0625, 0.25, 1]
+	const comp = effect(compressor, { ...params, gain: 0 }, 'fx_comp_sc')
+	const gate = effect(noiseGate, params, 'fx_noise_gate_sc')
+	assert.deepEqual(renderBlock(comp, [x, key])[0], Float32Array.of(1, -1, -1, -0.5))
+	assert.deepEqual(renderBlock(gate, [x, key])[0], Float32Array.of(0, -0.25, -1, -1))
+})
+
+test('a 1:1 gate passes the input even with a silent sidechain', () => {
+	const gate = effect(noiseGate, { ratio: 1 }, 'fx_noise_gate_sc')
+	const x = Float32Array.of(1, -0.5)
+	assert.deepEqual(renderBlock(gate, [x, [0, 0]])[0], x)
+})
+
+test('gate attack and release use 10–90% times in milliseconds', () => {
+	const gate = effect(noiseGate, { threshold: 0, ratio: 2, attack: 10, release: 20 }, 'fx_noise_gate_sc')
+	const n = sampleRate / 100
+	const x = new Float32Array(n).fill(1)
+	const [rise] = renderBlock(gate, [x, x])
+	const [fall] = renderBlock(gate, [x, new Float32Array(n)])
+	const decay = ms => (1 + Math.log(9) / (ms * 0.001 * sampleRate)) ** -n
+	near(rise[n - 1], 1 - decay(10))
+	near(fall[n - 1], rise[n - 1] * decay(20))
+})
+
+test('control changes take effect and rendering is independent of buffer size', () => {
+	const x = Float32Array.from({ length: 4096 }, (_, i) => 0.5 * Math.sin(0.15 * i))
+	for (const [example, change] of [
+		[phaser, { center: 2000 }],
+		[cabinet, { tone: 100 }],
+		[equalizer, { peak_gain: 9 }],
+		[compressor, { threshold: -6 }],
+		[noiseGate, { threshold: -3 }]
+	]) {
+		const { name } = example
+		const p = createProcessor(example)
+		const [before] = renderBlock(p, [x])
+		Object.assign(p.instance, change)
+		const [after] = renderBlock(p, [x])
+		const reference = createProcessor(example)
+		renderBlock(reference, [x])
+		const [unchanged] = renderBlock(reference, [x])
+		assert.ok(after.some((v, i) => Math.abs(v - unchanged[i]) > 0.01), name)
+		assert.ok(after.every(Number.isFinite), name)
+		Object.assign(p.instance, example.initial)
+		p.instance.reset()
+		assert.deepEqual(renderBlock(p, [x])[0], before, name)
+		Object.assign(p.instance, change)
+		assert.deepEqual(render(p, x, [73, x.length - 73]), after, name)
+	}
 })
