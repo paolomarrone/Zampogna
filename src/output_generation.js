@@ -17,6 +17,7 @@
 	'use strict'
 
 	const { Rate } = require('./graph')
+	const functions = require('./functions')
 
 	function getNumber(target, n) {
 		if (!Number.isFinite(n))
@@ -36,7 +37,7 @@
 	// Bound nesting in the generated source for C compilers and JS engines.
 	const maxInlineDepth = 64
 
-	function convert(doT, templates, target, graph, initGraph, schedule, initSchedule) {
+	function convert(doT, templates, target, graph, initGraph, schedule, initSchedule, options) {
 		const matlab = target === 'MATLAB'
 		const js = target === 'js'
 		const constType = matlab ? '' : js ? 'const ' : 'const float '
@@ -52,13 +53,24 @@
 		for (const port of initGraph.output_ports)
 			initUses.set(port, (initUses.get(port) || 0) + 1)
 		const controls = graph.input_ports.filter(p => p.update_rate === Rate.control).map(p => p.block.label())
-		const names = new Set([graph.id, 'fs', 'instance', 'sample_rate', 'sampleRate', ...controls])
+		const blocks = schedule.concat(initSchedule)
+		const { symbols, headers, math } = functions.resolve(target, blocks, options)
+		const names = new Set([graph.id, 'fs', 'instance', 'sample_rate', 'sampleRate', 'value'])
+		for (const name of symbols.values())
+			names.add(name.split(/[.:]/, 1)[0])
 
 		function unique(name) {
 			while (names.has(name))
 				name += '_'
 			names.add(name)
 			return name
+		}
+
+		// Unqualified control names share the scope of external calls.
+		const control = Object.create(null)
+		for (const c of controls) {
+			control[c] = prefix ? c : unique(c)
+			names.add(c)
 		}
 
 		const audio = new Map()
@@ -68,6 +80,9 @@
 
 		const program = {
 			statement,
+			control,
+			headers,
+			math,
 			index: unique('i'),
 			nSamples: unique('nSamples'),
 			firstRun: unique('firstRun'),
@@ -92,7 +107,7 @@
 		let serial = 0
 
 		const resetCalls = new Map()
-		for (const block of schedule.concat(initSchedule)) {
+		for (const block of blocks) {
 			if (block.operation === 'DELAY1_EXPR')
 				readsDelay.add(block.output_ports[0])
 			if (block.resetCall) {
@@ -114,7 +129,7 @@
 
 		for (const port of graph.input_ports) {
 			const block = port.block
-			const input = port.update_rate === Rate.audio ? audio.get(block) + index : prefix + block.label()
+			const input = port.update_rate === Rate.audio ? audio.get(block) + index : prefix + control[block.label()]
 			code.set(block.output_ports[0], input)
 		}
 		for (const calls of resetCalls.values())
@@ -203,7 +218,7 @@
 				code.set(block.output_ports[0], value)
 				sites.add(branchBody(block, Rate.control))
 			}
-			const assign = value + ' = ' + calls[0].id + '()'
+			const assign = value + ' = ' + formatExpression(calls[0], [])
 			if (sites.has(undefined)) {
 				emitControl(new Set(), assign)
 				return
@@ -355,7 +370,7 @@
 				case 'NOT_EXPR':
 					return '!(' + args[0] + ')'
 				case 'EXTERNAL_FUNC_CALL':
-					return block.id + '(' + args.join(', ') + ')'
+					return symbols.get(block.id) + '(' + args.join(', ') + ')'
 			}
 			const op = binaryOperators[block.operation]
 			if (!op)

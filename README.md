@@ -41,6 +41,8 @@ Options:
   -i, --initial-block <name>    Initial block name (required)
   -c, --controls <ids>          Control inputs, comma-separated
   -V, --initial-values <pairs>  Initial values, comma-separated key=value pairs
+  -B, --bindings <pairs>        Function bindings, comma-separated name=symbol pairs
+  -H, --headers <files>         C or C++ headers, comma-separated
   -t, --target <lang>           Target language (default: cpp)
   -o, --output <folder>         Output folder (default: build)
   -d, --debug <bool>            Debug mode: true/false (default: false)
@@ -91,6 +93,28 @@ The [Brickworks comparison](examples/brickworks) includes an A/B listening test.
 In Node.js, pass `{ filename }` after the target in `zampogna.compile`.
 For in-memory files or browser use, also provide `resolve(from, name)` to return
 a unique path and `readFile(path)` to return the source text synchronously.
+
+## Math and external functions
+
+Zampogna maps these functions to the target's math library.
+
+- One argument — `abs`, `atan`, `ceil`, `cos`, `exp`, `floor`, `log`, `log2`, `log10`, `sin`, `sqrt`, `tan`, `tanh`.
+- Two arguments — `atan2(y, x)`, `max(a, b)`, `min(a, b)`, `pow(x, y)`.
+
+Use `-B` to replace any external function with a target symbol of the same
+signature. This example uses Brickworks for `tan` and the C library for `pow`.
+
+```sh
+zampogna -t C -i eq3 -c bass,mid,treble,trim -B tan=bw_tanf -H bw_math.h examples/eq3/eq3.crm
+```
+
+`-H` adds `#include <bw_math.h>` to the implementation. Pass the Brickworks
+include directory to the C compiler with `-I`. Both options work independently.
+In the JavaScript API, pass `{ filename, bindings: { tan: 'bw_tanf' }, headers: ['bw_math.h'] }`
+as the last argument to `zampogna.compile`.
+
+Ciaramella blocks take precedence over bindings. Unbound calls outside the
+standard set keep their original name and produce a warning.
 
 ## Running generated code
 

@@ -16,6 +16,8 @@
 (function() {
 	'use strict'
 
+	const { arity } = require('./functions')
+
 	class Scope {
 		constructor(id, parent) {
 			this.id = id
@@ -47,7 +49,7 @@
 		}
 	}
 
-	function validate(root) {
+	function validate(root, bindings = {}) {
 		const reserved = new Scope('_reserved_')
 		reserved.add('delay1', { kind: 'builtin', inputsN: 1, outputsN: 1 })
 		const program = new Scope('_program_', reserved)
@@ -77,10 +79,10 @@
 						for (const output of stmt.outputs)
 							if (output.init)
 								checkInitializer(scope, output.val)
-						checkExpression(scope, stmt.expr, stmt.outputs.length)
+						checkExpression(scope, stmt.expr, bindings, stmt.outputs.length)
 						break
 					case 'IF_THEN_ELSE':
-						checkExpression(scope, stmt.condition)
+						checkExpression(scope, stmt.condition, bindings)
 						checkBlock(scope, stmt.if)
 						checkBlock(scope, stmt.else)
 						break
@@ -158,9 +160,9 @@
 		item.hasInit = true
 	}
 
-	function checkExpression(scope, expr, outputs = 1) {
+	function checkExpression(scope, expr, bindings, outputs = 1) {
 		if (expr.name === 'CALL_EXPR')
-			checkCall(scope, expr, outputs)
+			checkCall(scope, expr, bindings, outputs)
 		else if (outputs !== 1)
 			err("Expression has one output but assignment expects " + outputs)
 		else if (expr.name === 'ID') {
@@ -172,28 +174,29 @@
 			item.used = true
 		}
 		for (const arg of expr.args || [])
-			checkExpression(scope, arg)
+			checkExpression(scope, arg, bindings)
 	}
 
-	function checkCall(scope, expr, outputs) {
+	function checkCall(scope, expr, bindings, outputs) {
 		const id = expr.id.val
 		const item = scope.elements[id]
+		const inputs = item ? item.inputsN : arity.get(id)
 		if (!item) {
 			if (outputs !== 1)
 				err("External function " + id + " has one output but assignment expects " + outputs)
-			warn("Using unknown external function " + id)
+			if (inputs === undefined && !Object.hasOwn(bindings, id))
+				warn("Using unknown external function " + id)
 			expr.kind = 'FUNC_CALL'
-			return
+		} else {
+			if (item.kind !== 'block' && item.kind !== 'builtin')
+				err(id + " is not callable")
+			if (item.outputsN !== outputs)
+				err(id + " requires " + item.outputsN + " outputs while " + outputs + " were provided")
+			item.used = true
+			expr.kind = item.kind === 'builtin' ? 'DELAY1_EXPR' : 'BLOCK_CALL'
 		}
-		if (item.kind !== 'block' && item.kind !== 'builtin')
-			err(id + " is not callable")
-		if (item.outputsN !== outputs)
-			err(id + " requires " + item.outputsN + " outputs while " + outputs + " were provided")
-		if (item.inputsN !== expr.args.length)
-			err(id + " requires " + item.inputsN + " inputs while " + expr.args.length + " were provided")
-
-		item.used = true
-		expr.kind = item.kind === 'builtin' ? 'DELAY1_EXPR' : 'BLOCK_CALL'
+		if (inputs !== undefined && inputs !== expr.args.length)
+			err(id + " requires " + inputs + (inputs === 1 ? " input" : " inputs") + ", got " + expr.args.length)
 	}
 
 	function warn(message) {

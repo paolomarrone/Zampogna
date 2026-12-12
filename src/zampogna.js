@@ -17,6 +17,7 @@
 	'use strict'
 
 	const { parseSource } = require('./preprocessor')
+	const { checkOptions } = require('./functions')
 
 	function createDefaultEnv() {
 		return {
@@ -46,8 +47,9 @@
 		if (!env)
 			env = createDefaultEnv()
 
+		checkOptions(target_lang, options)
 		const tree = parseSource(env.parser, code, options)
-		const scopes = env.extended_syntax.validate(tree)
+		const scopes = env.extended_syntax.validate(tree, options?.bindings)
 		if (debug) {
 			console.log(tree)
 			console.log(scopes.join(''))
@@ -61,7 +63,7 @@
 			console.log(schedule.map(String), scheduleInit.map(String))
 		}
 
-		return env.output_generation.convert(env.doT, env.templates, target_lang, graph, init, schedule, scheduleInit)
+		return env.output_generation.convert(env.doT, env.templates, target_lang, graph, init, schedule, scheduleInit, options)
 	}
 
 	exports.compile = compile

@@ -1,4 +1,4 @@
-module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}{{=it.nSamples}},{{?}} fs{{?it.control_inputs.length > 0}},{{?}} {{=it.control_inputs.join(', ')}})
+module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}{{=it.nSamples}},{{?}} fs{{~it.control_inputs:c}}, {{=it.control[c]}}{{~}})
 
   % constants
 

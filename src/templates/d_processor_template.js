@@ -1,4 +1,6 @@
-module.exports = `struct {{=it.class_name}}
+module.exports = `{{?it.math}}static import std.math;
+
+{{?}}struct {{=it.class_name}}
 {
 nothrow:
 public:
@@ -23,7 +25,7 @@ public:
 
     void process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}})
     {{{~it.control_inputs:c}}
-        if ({{=it.firstRun}} || {{=c}} != {{=it.previous[c]}})
+        if ({{=it.firstRun}} || {{=it.control[c]}} != {{=it.previous[c]}})
             {{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
         if ({{=c.condition}}) {{{~c.stmts: s}}
             {{=it.statement(s, 3)}}{{~}}
@@ -38,18 +40,18 @@ public:
             {{=u}};{{~}}{{~it.output_updates:u}}
             {{=u}};{{~}}
         }{{~it.control_inputs:c}}
-        {{=it.previous[c]}} = {{=c}};{{~}}
+        {{=it.previous[c]}} = {{=it.control[c]}};{{~}}
         {{=it.firstRun}} = 0;
     }
 
     {{~it.control_inputs:c}}
     float get{{=c}}()
     {
-        return {{=c}};
+        return {{=it.control[c]}};
     }
     void set{{=c}}(float value)
     {
-        {{=c}} = value;
+        {{=it.control[c]}} = value;
     }
     {{~}}
 

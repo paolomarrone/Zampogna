@@ -33,6 +33,8 @@
 		"  -i, --initial-block <name>    Initial block name (required)",
 		"  -c, --controls <ids>          Control inputs, comma-separated",
 		"  -V, --initial-values <pairs>  Initial values, comma-separated key=value pairs",
+		"  -B, --bindings <pairs>        Function bindings, comma-separated name=symbol pairs",
+		"  -H, --headers <files>         C or C++ headers, comma-separated",
 		"  -t, --target <lang>           Target language (default: cpp)",
 		"  -o, --output <folder>         Output folder (default: build)",
 		"  -d, --debug <bool>            Debug mode: true/false (default: false)",
@@ -48,12 +50,16 @@
 		"-o": "build", 
 		"-d": "false",
 		"-c": "",
-		"-V": ""
+		"-V": "",
+		"-B": "",
+		"-H": ""
 	}
 	const long_options = {
 		"--initial-block": "-i",
 		"--controls": "-c",
 		"--initial-values": "-V",
+		"--bindings": "-B",
+		"--headers": "-H",
 		"--target": "-t",
 		"--output": "-o",
 		"--debug": "-d"
@@ -81,7 +87,10 @@
 			const next_option = long_options[value] || value
 			if (value === undefined || options.hasOwnProperty(next_option))
 				throw new Error("Bad syntax. " + usage);
-			options[option] = value
+			if ((option === '-B' || option === '-H') && options[option])
+				options[option] += ',' + value
+			else
+				options[option] = value
 			a++
 		}
 		else {
@@ -99,21 +108,26 @@
 	if (!supported_target_languages.includes(options["-t"]))
 		throw new Error(options["-t"] + " is not a supported target language. Choose among: " + supported_target_languages.join(", "))
 
-	const debug = options["-d"].toLowerCase() === "true"
-	const control_inputs = options['-c'] ? options['-c'].split(',') : []
-	const initial_values = Object.create(null)
-	if (options['-V']) {
-		options['-V'].split(',').forEach(entry => {
+	function pairs(value, label) {
+		const result = Object.create(null)
+		for (const entry of value ? value.split(',') : []) {
 			const pair = entry.split('=')
 			if (pair.length !== 2 || pair[0] === '' || pair[1] === '')
-				throw new Error("Bad syntax in initial values. Use key=value pairs. " + usage)
-			if (Object.hasOwn(initial_values, pair[0]))
-				throw new Error("Duplicate initial value: " + pair[0])
-			initial_values[pair[0]] = pair[1]
-		})
+				throw new Error("Bad syntax in " + label + "s. Use key=value pairs. " + usage)
+			if (Object.hasOwn(result, pair[0]))
+				throw new Error("Duplicate " + label + ": " + pair[0])
+			result[pair[0]] = pair[1]
+		}
+		return result
 	}
+
+	const debug = options["-d"].toLowerCase() === "true"
+	const control_inputs = options['-c'] ? options['-c'].split(',') : []
+	const initial_values = pairs(options['-V'], 'initial value')
+	const bindings = pairs(options['-B'], 'binding')
+	const headers = options['-H'] ? options['-H'].split(',') : []
 	const code = fs.readFileSync(filename, 'utf8')
-	const files = zampogna.compile(null, debug, code, options["-i"], control_inputs, initial_values, options["-t"], { filename })
+	const files = zampogna.compile(null, debug, code, options["-i"], control_inputs, initial_values, options["-t"], { filename, bindings, headers })
 
 	const output_dir = path.normalize(path.join(options['-o'], options["-t"]))
 	fs.mkdirSync(output_dir, { recursive: true })
