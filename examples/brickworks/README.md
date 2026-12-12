@@ -26,6 +26,8 @@ scaled by −0.75. [compare.js](compare.js) lists the parameters.
 | Gain step, immediate in Ciaramella | −16.5 dB |
 | Same step with `one_pole` in Ciaramella | −57.1 dB |
 
+The second SVF run uses the equivalent of `-B tan=bw_tanf -H bw_math.h`.
+
 The gain steps from 0.25 to 1 at 2.04 s. Both runs use the
 [50 ms Brickworks default](https://www.orastron.com/algorithms/bw_gain).
 Only the second Ciaramella run applies [explicit smoothing](compare.crm).

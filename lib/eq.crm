@@ -3,7 +3,7 @@
 include "filters.crm"
 
 level = db_to_lin(db) {
-	level = powf(10, db / 20)
+	level = pow(10, db / 20)
 }
 
 y = peak(x, fc, q, db) {

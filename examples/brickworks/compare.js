@@ -52,20 +52,12 @@ function setters(name) {
 	}
 }
 
-function generate(name, params, dir) {
+function generate(name, params, dir, { bwTan }) {
 	fs.mkdirSync(dir, { recursive: true })
-	const warn = console.warn
-	console.warn = (...args) => {
-		if (!/^Using unknown external function (tanf|powf)$/.test(args.at(-1)))
-			warn(...args)
-	}
-	try {
-		const files = zampogna.compile(null, false, source, name, Object.keys(params), params, 'C', { filename })
-		for (const f of files)
-			fs.writeFileSync(dir + '/' + f.name, f.str)
-	} finally {
-		console.warn = warn
-	}
+	const options = bwTan ? { filename, bindings: { tan: 'bw_tanf' }, headers: ['bw_math.h'] } : { filename }
+	const files = zampogna.compile(null, false, source, name, Object.keys(params), params, 'C', options)
+	for (const f of files)
+		fs.writeFileSync(dir + '/' + f.name, f.str)
 }
 
 function reference(name, params, inputs, outputs) {
@@ -105,7 +97,7 @@ function reference(name, params, inputs, outputs) {
 	}
 }
 
-function build(name, params, dir, { step, bwTan }) {
+function build(name, params, dir, { step }) {
 	const ref = { one_pole_asym: 'one_pole', smooth: 'gain' }[name] || name
 	const channels = { svf: ['lp', 'bp', 'hp'], balance: ['l', 'r'], pan: ['l', 'r'] }[ref] || ['y']
 	const stereo = ['balance', 'dry_wet'].includes(ref)
@@ -119,10 +111,8 @@ function build(name, params, dir, { step, bwTan }) {
 			${name}_set_parameter(&p, p_level, 1.f);
 			bw_gain_set_gain_lin(&c, 1.f);
 		}` : ''
-	const runner = `#include <math.h>
-#include <stdio.h>
+	const runner = `#include <stdio.h>
 #include <bw_${ref}.h>
-${bwTan ? '#include <bw_math.h>\n#define tanf bw_tanf' : ''}
 #include "${name}.c"
 
 int main(void) {
@@ -176,7 +166,7 @@ function saveAudio(key, a, b) {
 function run(name, params, options = {}) {
 	const label = name + (options.step ? '_step' : options.bwTan ? '_bw_tan' : '')
 	const dir = 'build/' + label
-	generate(name, params, dir)
+	generate(name, params, dir, options)
 	const { exe, channels } = build(name, params, dir, options)
 	for (const [signal, samples] of Object.entries(options.step ? { pluck: inputs.pluck } : inputs)) {
 		const size = 2 * channels.length * samples.byteLength

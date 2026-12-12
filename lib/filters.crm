@@ -1,7 +1,7 @@
 # Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
 
 g = prewarp(fc) {
-	g = tanf(3.141592653589793 * fc / fs)
+	g = tan(3.141592653589793 * fc / fs)
 }
 
 y = lp1_g(x, g) {

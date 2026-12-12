@@ -39,7 +39,6 @@ const examples = [{
 	controls: ['bass', 'mid', 'treble', 'trim'],
 	sampleRate: 48000,
 	parameters: { bass: 6, mid: -3, treble: 3, trim: 0 },
-	externals: { tanf: Math.tan, powf: Math.pow },
 	outputs: ['y']
 }, {
 	name: 'lp_wdf',

@@ -29,6 +29,6 @@ Smoothing is explicit. Use `one_pole(level, 0.01)` for a 10 ms time constant.
 Time constants and slew limits must be nonnegative. A zero time constant
 disables smoothing. Filter states start at zero.
 
-`prewarp` calls `tanf` and `db_to_lin` calls `powf`. Zampogna flags both as external
-functions. In C, include `<math.h>` and link with `-lm`. In JavaScript,
-bind `tanf` to `Math.tan` and `powf` to `Math.pow`.
+`prewarp` uses `tan` and `db_to_lin` uses `pow`. The JavaScript target calls
+`Math.tan` and `Math.pow` directly. Link C programs with `-lm` where required.
+See [function bindings](../README.md#math-and-external-functions) for custom implementations.

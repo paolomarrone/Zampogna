@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { createProcessor, renderBlock } = require('./processor')
+const { compile, createProcessor, renderBlock } = require('./processor')
 
 const sampleRate = 48000
 const fc = 3000
@@ -11,8 +11,7 @@ impulse[0] = 1
 function block(group, entry, parameters) {
 	return createProcessor({
 		file: 'lib/' + group + '.crm', entry, parameters,
-		controls: Object.keys(parameters), sampleRate,
-		externals: { tanf: Math.tan, powf: Math.pow }
+		controls: Object.keys(parameters), sampleRate
 	})
 }
 
@@ -82,10 +81,9 @@ test('mixing uses linear gain and a quadratic pan law', () => {
 test('prewarped filters work without external math functions', () => {
 	const g = Math.tan(Math.PI * fc / sampleRate)
 	for (const [entry, parameters, channels] of [['lp1', { g }, 1], ['svf', { g, k: 1 / q }, 3]]) {
-		const direct = createProcessor({
-			file: 'lib/filters.crm', entry: entry + '_g', sampleRate,
-			controls: Object.keys(parameters), parameters
-		})
+		const [, code] = compile({ file: 'lib/filters.crm', entry: entry + '_g', controls: Object.keys(parameters) }, 'C')
+		assert.doesNotMatch(code.str, /<math\.h>|tanf\(/)
+		const direct = block('filters', entry + '_g', parameters)
 		const tuned = block('filters', entry, entry === 'lp1' ? { fc } : { fc, q })
 		assert.deepEqual(renderBlock(direct, [impulse], channels), renderBlock(tuned, [impulse], channels))
 	}
