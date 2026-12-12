@@ -1,0 +1,54 @@
+# Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
+
+y = one_pole(x, tau) {
+	a = 1 / (1 + fs * tau)
+	z = delay1(y)
+	# At zero time, even a very small x must pass through unchanged.
+	y = if (a == 1) {
+		y = x
+	} else {
+		y = z + a * (x - z)
+	}
+	@y = x
+}
+
+y = one_pole_asym(x, up, down) {
+	z = delay1(y)
+	a = if (x > z) {
+		a = 1 / (1 + fs * up)
+	} else {
+		a = 1 / (1 + fs * down)
+	}
+	y = if (a == 1) {
+		y = x
+	} else {
+		y = z + a * (x - z)
+	}
+	@y = x
+}
+
+y = env_follow(x, attack, release) {
+	magnitude = if (x < 0) {
+		magnitude = -x
+	} else {
+		magnitude = x
+	}
+	y = one_pole_asym(magnitude, attack, release)
+}
+
+y = slew_lim(x, up, down) {
+	z = delay1(y)
+	hi = z + up / fs
+	lo = z - down / fs
+	limited = if (x > hi) {
+		limited = hi
+	} else {
+		limited = x
+	}
+	y = if (limited < lo) {
+		y = lo
+	} else {
+		y = limited
+	}
+	@y = x
+}

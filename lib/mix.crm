@@ -1,0 +1,33 @@
+# Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
+
+y = gain(x, level) {
+	y = x * level
+}
+
+y = dry_wet(dry, wet, mix) {
+	y = if (mix == 1) {
+		y = wet
+	} else {
+		y = dry + mix * (wet - dry)
+	}
+}
+
+l, r = pan(x, position) {
+	# Quadratic interpolation through hard left, -3 dB center and hard right.
+	center = 0.7071067811865476
+	mid = center + (0.5 - center) * position * position
+	l = x * (mid - 0.5 * position)
+	r = x * (mid + 0.5 * position)
+}
+
+l, r = balance(xl, xr, position) {
+	gl, gr = if (position > 0) {
+		gl = 1 - position
+		gr = 1
+	} else {
+		gl = 1
+		gr = 1 + position
+	}
+	l = xl * gl
+	r = xr * gr
+}

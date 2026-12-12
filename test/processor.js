@@ -1,0 +1,53 @@
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+const zampogna = require('../src/zampogna')
+
+function compile(example, target) {
+	const filename = example.file && path.join(__dirname, '..', example.file)
+	const source = example.source ?? fs.readFileSync(filename, 'utf8')
+	const warn = console.warn
+	console.warn = () => {}
+	try {
+		return zampogna.compile(null, false, source, example.entry, example.controls, example.initial ?? {}, target, { filename })
+	}
+	finally {
+		console.warn = warn
+	}
+}
+
+function loadProcessor(files, sampleRate, externals = {}) {
+	const source = files.find(file => file.name === 'processor.js')
+	let Processor
+
+	class AudioWorkletProcessor {
+		constructor() {
+			this.port = {}
+		}
+	}
+
+	vm.runInNewContext(source.str, {
+		AudioWorkletProcessor,
+		sampleRate,
+		...externals,
+		registerProcessor: (name, implementation) => {
+			Processor = implementation
+		}
+	})
+
+	return new Processor()
+}
+
+function createProcessor(example) {
+	const processor = loadProcessor(compile(example, 'js'), example.sampleRate, example.externals)
+	Object.assign(processor.instance, example.parameters)
+	return processor
+}
+
+function renderBlock(processor, inputs, channels = 1) {
+	const outputs = Array.from({ length: channels }, () => new Float32Array(inputs[0].length))
+	processor.process([inputs], [outputs], {})
+	return outputs
+}
+
+module.exports = { compile, loadProcessor, createProcessor, renderBlock }

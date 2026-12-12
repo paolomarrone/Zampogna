@@ -1,0 +1,76 @@
+# Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
+
+g = prewarp(fc) {
+	g = tanf(3.141592653589793 * fc / fs)
+}
+
+y = lp1_g(x, g) {
+	a = g / (1 + g)
+	z = delay1(s)
+	v = a * (x - z)
+	y = z + v
+	s = y + v
+	@s = 0
+}
+
+y = lp1(x, fc) {
+	y = lp1_g(x, prewarp(fc))
+}
+
+y = hp1(x, fc) {
+	y = x - lp1(x, fc)
+}
+
+y = ap1(x, fc) {
+	y = 2 * lp1(x, fc) - x
+}
+
+y = mm1(x, fc, cx, clp) {
+	y = cx * x + clp * lp1(x, fc)
+}
+
+# Two trapezoidal integrators. k = 1 / Q.
+lp, bp, hp = svf_g(x, g, k) {
+	a1 = 1 / (1 + g * (g + k))
+	a2 = g * a1
+	a3 = g * a2
+	z1 = delay1(s1)
+	z2 = delay1(s2)
+	d = x - z2
+	bp = a1 * z1 + a2 * d
+	lp = z2 + a2 * z1 + a3 * d
+	hp = x - k * bp - lp
+	s1 = 2 * bp - z1
+	s2 = 2 * lp - z2
+	@s1 = 0
+	@s2 = 0
+}
+
+lp, bp, hp = svf(x, fc, q) {
+	lp, bp, hp = svf_g(x, prewarp(fc), 1 / q)
+}
+
+y = lp2(x, fc, q) {
+	y, _, _ = svf(x, fc, q)
+}
+
+y = bp2(x, fc, q) {
+	_, y, _ = svf(x, fc, q)
+}
+
+y = hp2(x, fc, q) {
+	_, _, y = svf(x, fc, q)
+}
+
+y = notch(x, fc, q) {
+	y = x - (1 / q) * bp2(x, fc, q)
+}
+
+y = ap2(x, fc, q) {
+	y = x - 2 * (1 / q) * bp2(x, fc, q)
+}
+
+y = mm2(x, fc, q, cx, clp, cbp, chp) {
+	lp, bp, hp = svf(x, fc, q)
+	y = cx * x + clp * lp + cbp * bp + chp * hp
+}

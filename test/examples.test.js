@@ -2,9 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
-const vm = require('vm')
-
-const zampogna = require('../src/zampogna')
+const { compile, loadProcessor, createProcessor, renderBlock } = require('./processor')
 
 const targets = ['C', 'cpp', 'VST2', 'yaaaeapa', 'MATLAB', 'js', 'd']
 const baxandallMidpointMatrix48k = [
@@ -148,48 +146,6 @@ const examples = [{
 	outputs: ['output']
 }]
 
-function compile(example, target) {
-	const filename = example.file && path.join(__dirname, '..', example.file)
-	const source = example.source ?? fs.readFileSync(filename, 'utf8')
-	const warn = console.warn
-	console.warn = () => {}
-	try {
-		return zampogna.compile(null, false, source, example.entry, example.controls, example.initial ?? {}, target, { filename })
-	}
-	finally {
-		console.warn = warn
-	}
-}
-
-function loadProcessor(files, sampleRate, externals = {}) {
-	const source = files.find(file => file.name === 'processor.js')
-	let Processor
-
-	class AudioWorkletProcessor {
-		constructor() {
-			this.port = {}
-		}
-	}
-
-	vm.runInNewContext(source.str, {
-		AudioWorkletProcessor,
-		sampleRate,
-		...externals,
-		registerProcessor: (name, implementation) => {
-			Processor = implementation
-		}
-	})
-
-	return new Processor()
-}
-
-function createProcessor(example) {
-	const processor = loadProcessor(compile(example, 'js'), example.sampleRate, example.externals)
-	for (const [name, value] of Object.entries(example.parameters))
-		processor.instance[name] = value
-	return processor
-}
-
 function compileProcessor(entry, source, externals = {}) {
 	const files = compile({ entry, source, controls: [] }, 'js')
 	return loadProcessor(files, 48000, externals)
@@ -211,9 +167,7 @@ function render(processor, input, blockSizes) {
 }
 
 function renderOutputs(processor, input, outputCount) {
-	const outputs = Array.from({ length: outputCount }, () => new Float32Array(input.length))
-	processor.process([[input]], [outputs], {})
-	return outputs
+	return renderBlock(processor, [input], outputCount)
 }
 
 test('a block resolves names where it was defined, including nested blocks', () => {

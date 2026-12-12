@@ -66,27 +66,24 @@ Generated files are written under `build/<target>/` by default.
 
 ## Including Ciaramella files
 
-`lib/gain.crm`
+The [DSP library](lib/README.md) is a free reimplementation of selected blocks
+from [Orastron's Brickworks](https://github.com/Orastron/brickworks) in Ciaramella.
+For example, save this as `main.crm` in the repository root.
 
 ```text
-y = gain(x, g) {
-    y = x * g
+include "lib/control.crm"
+include "lib/mix.crm"
+
+y = main(x, level) {
+    y = gain(x, one_pole(level, 0.01))
 }
 ```
 
-`main.crm`
-
-```text
-include "lib/gain.crm"
-
-y = main(x) {
-    y = gain(x, 0.5)
-}
-```
-
-Run `zampogna -i main main.crm`. Each `include` goes on its own line outside blocks.
+Run `zampogna -i main -c level -V level=1 main.crm`.
+Each `include` goes on its own line outside blocks.
 Paths are relative to the file containing the directive. Each file is included once
 per compilation. All files share one global scope. Include cycles are errors.
+With a local npm install, use paths such as `node_modules/zampogna/lib/eq.crm`.
 
 In Node.js, pass `{ filename }` after the target in `zampogna.compile`.
 For in-memory files or browser use, also provide `resolve(from, name)` to return

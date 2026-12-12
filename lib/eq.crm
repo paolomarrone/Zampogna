@@ -1,0 +1,36 @@
+# Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
+
+include "filters.crm"
+
+level = db_to_lin(db) {
+	level = powf(10, db / 20)
+}
+
+y = peak(x, fc, q, db) {
+	y = x + (db_to_lin(db) - 1) * (1 / q) * bp2(x, fc, q)
+}
+
+y = ls1(x, fc, db) {
+	a = db_to_lin(db / 2)
+	y = x + (a * a - 1) * lp1_g(x, prewarp(fc) / a)
+}
+
+y = hs1(x, fc, db) {
+	a = db_to_lin(db / 2)
+	hp = x - lp1_g(x, prewarp(fc) * a)
+	y = x + (a * a - 1) * hp
+}
+
+y = ls2(x, fc, q, db) {
+	a = db_to_lin(db / 4)
+	b = a * a
+	lp, bp, _ = svf_g(x, prewarp(fc) / a, 1 / q)
+	y = x + (b - 1) * (1 / q) * bp + (b * b - 1) * lp
+}
+
+y = hs2(x, fc, q, db) {
+	a = db_to_lin(db / 4)
+	b = a * a
+	_, bp, hp = svf_g(x, prewarp(fc) * a, 1 / q)
+	y = x + (b - 1) * (1 / q) * bp + (b * b - 1) * hp
+}

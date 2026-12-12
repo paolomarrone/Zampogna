@@ -12,6 +12,8 @@
     "zampogna": "src/zampogna-cli.js"
   },
   "files": [
+    "lib/*.crm",
+    "lib/README.md",
     "src/*.js",
     "src/templates/*.js",
     "web/zampogna-web.js",
