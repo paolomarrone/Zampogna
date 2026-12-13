@@ -2,7 +2,7 @@ module.exports = `#include "{{=it.class_name}}.h"
 
 // Implementing the yaaaeapa interface
 
-{{=it.class_name}} instance;
+static {{=it.class_name}} instance;
 
 void yaaaeapa_init(void) {
 	{{=it.class_name}}_init(&instance);
@@ -15,8 +15,9 @@ void yaaaeapa_set_sample_rate(float sample_rate) {
 void yaaaeapa_reset(void) {
 	{{=it.class_name}}_reset(&instance);
 }
-void yaaaeapa_process(const float** x, float** y, int n_samples) {
-	{{=it.class_name}}_process(&instance, {{~it.audio_inputs:a:i}}x[{{=i}}], {{~}}{{~it.outputs:o:i}}y[{{=i}}], {{~}} n_samples);
+void yaaaeapa_process(const float** x, float** y, int n_samples) {{{?!it.audio_inputs.length}}
+	(void)x;{{?}}
+	{{=it.class_name}}_process(&instance, {{~it.audio_inputs:a:i}}x[{{=i}}], {{~}}{{~it.outputs:o:i}}y[{{=i}}], {{~}}n_samples);
 }
 void yaaaeapa_set_parameter(int index, float value) {
 	{{=it.class_name}}_set_parameter(&instance, index, value);
@@ -39,11 +40,10 @@ void yaaaeapa_mod_wheel(char wheel) {
 }
 
 int yaaaeapa_parameters_n 	= {{=it.control_inputs.length}};
-int yaaaeapa_buses_in_n 	= 1;
+int yaaaeapa_buses_in_n 	= {{=it.audio_inputs.length ? 1 : 0}};
 int yaaaeapa_buses_out_n 	= 1;
 int yaaaeapa_channels_in_n 	= {{=it.audio_inputs.length}};
 int yaaaeapa_channels_out_n	= {{=it.outputs.length}};
-//void* yaaaeapa_data 		= NULL;
 
 void yaaaeapa_get_parameter_info (int index, char** name, char** shortName, char** units, char* out, char* bypass, int* steps, float* defaultValueUnmapped) {
 	if (index < 0 || index >= {{=it.control_inputs.length}}) return;
@@ -56,7 +56,7 @@ void yaaaeapa_get_parameter_info (int index, char** name, char** shortName, char
 			if (out) *out = 0;
 			if (bypass) *bypass = 0;
 			if (steps) *steps = 0;
-			if (defaultValueUnmapped) *defaultValueUnmapped = 0.f; // Fix
+			if (defaultValueUnmapped) *defaultValueUnmapped = {{=it.defaults[c]}};
 			break;
 	{{~}}
 	}

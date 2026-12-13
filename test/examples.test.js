@@ -292,6 +292,50 @@ test('control names stay distinct from reset and change tracking fields', () => 
 	assert.deepEqual(render(processor, input, [2]), Float32Array.of(12, 24))
 })
 
+test('AudioWorklet controls can have the same names as processor methods', () => {
+	const controls = ['reset', 'reset_', 'process', 'init', 'setSampleRate']
+	const source = 'y = scale(x, reset, reset_, process, init, setSampleRate) { y = x * (reset + reset_ + process + init + setSampleRate); }'
+	const processor = loadProcessor(compile({ entry: 'scale', controls, source }, 'js'), 48000)
+	for (const [i, id] of controls.entries())
+		processor.port.onmessage({ data: { type: 'paramChange', id, value: i + 1 } })
+	processor.instance.reset()
+	processor.instance.setSampleRate(96000)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [1, 1]), Float32Array.of(15, 30))
+})
+
+test('D escapes keywords in inputs and branch results', () => {
+	const source = 'y = choose(in, out) { ref = if (out) { ref = in; } else { ref = 0; }; y = ref; }'
+	const [code] = compile({ entry: 'choose', controls: ['out'], source }, 'd')
+	assert.doesNotMatch(code.str, /\b(in|out|ref)\b/)
+	assert.match(code.str, /float ref_;/)
+})
+
+test('target keywords keep their public parameter names', () => {
+	const entry = 'scale'
+	const controls = ['switch', 'switch_']
+	const source = 'y = scale(in, switch, switch_) { y = in * (switch - switch_); }'
+	const example = { source, entry, controls, initial: { switch: 3, switch_: 1 } }
+	const processor = loadProcessor(compile(example, 'js'), 48000)
+	assert.deepEqual(render(processor, Float32Array.of(1, 2), [2]), Float32Array.of(2, 4))
+
+	const [header, code] = compile(example, 'C')
+	assert.doesNotMatch(header.str, /float switch;/)
+	assert.match(code.str, /case p_switch:\s+return instance->switch__;/)
+	assert.match(code.str, /case p_switch_:\s+return instance->switch_;/)
+	const [, cpp] = compile(example, 'cpp')
+	assert.match(cpp.str, /::getswitch\(\)/)
+	assert.doesNotMatch(cpp.str, /\bswitch\b/)
+})
+
+test('MATLAB emits valid state names, logical operators and block endings', () => {
+	const source = 'y = choose(_x, end) { y = if (!end) { y = delay1(_x); } else { y = _x != 0; }; }'
+	const [code] = compile({ entry: 'choose', controls: ['end'], source }, 'MATLAB')
+	assert.doesNotMatch(code.str, /\b_|!|\b(endfor|endif|endfunction)\b/)
+	assert.match(code.str, /~\(end_\)/)
+	assert.match(code.str, /~= 0/)
+	assert.match(code.str, /y_out_ = zeros\(1, nSamples\)/)
+})
+
 test('long chains compile without exhausting the call stack', () => {
 	const n = 2000
 	const steps = Array.from({ length: n }, (_, i) => `v${i + 1} = v${i} + 1;`)
@@ -450,13 +494,23 @@ test('changing sample rate refreshes coefficients and preserves delay state', ()
 })
 
 test('a generator needs no audio input and accepts numeric slider values', () => {
-	const files = compile({ entry: 'source', source: 'y = source(g) { y = 1 + g; }', controls: ['g'] }, 'js')
+	const example = { entry: 'source', source: 'y = source(g) { y = 1 + g; }', controls: ['g'], initial: { g: 0.25 } }
+	const files = compile(example, 'js')
 	const processor = loadProcessor(files, 48000)
+	assert.equal(processor.instance.g, 0.25)
+	assert.match(files[0].str, /value="0\.25"/)
 	processor.port.onmessage({ data: { type: 'paramChange', id: 'g', value: '0.5' } })
 	const output = new Float32Array(3)
 	processor.process([], [[output]], {})
 	assert.deepEqual(output, Float32Array.of(1.5, 1.5, 1.5))
 	assert.doesNotMatch(files[0].str, /getUserMedia/)
+
+	const wrapper = compile(example, 'yaaaeapa').at(-1).str
+	assert.match(wrapper, /yaaaeapa_buses_in_n\s*= 0;/)
+	assert.match(wrapper, /\*defaultValueUnmapped = 0\.25f;/)
+	const vst = compile(example, 'VST2').at(-1).str
+	assert.match(vst, /setNumInputs\(0\)/)
+	assert.match(vst, /vst_strncpy\(text, .*kVstMaxParamStrLen\)/)
 })
 
 function referenceImpulse(length, sampleRate, cutoff) {

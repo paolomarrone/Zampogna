@@ -36,7 +36,7 @@ function handleInput(e) {
   
   {{~it.control_inputs:c}}
   <label for="{{=c}}">{{=c}}</label>
-  <input type="range" id="{{=c}}" name="{{=c}}" min="0" max="1" value="0.5" step="any"><br>{{~}}
+  <input type="range" id="{{=c}}" name="{{=c}}" min="0" max="1" value="{{=it.defaults[c]}}" step="any"><br>{{~}}
 
   <button onclick="begin()">Start</button>
 </body>

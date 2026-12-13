@@ -6,7 +6,9 @@ const Plugin = {
 		this.fs = 0;
 		this.{{=it.firstRun}} = 1;
 
-		this.{{=it.params}} = [{{=it.control_inputs.map(c => '"' + c + '"').join(", ")}}];
+		this.{{=it.params}} = new Map([{{~it.control_inputs:c}}
+			["{{=c}}", "{{=it.control[c]}}"],{{~}}
+		]);
 
 		{{~it.init:d}}
 		{{=d}};{{~}}{{~it.control_inputs:c}}
@@ -28,7 +30,7 @@ const Plugin = {
 	},
 
 	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {{{~it.control_inputs:c}}
-		if (this.{{=it.firstRun}} || this.{{=c}} !== this.{{=it.previous[c]}})
+		if (this.{{=it.firstRun}} || this.{{=it.control[c]}} !== this.{{=it.previous[c]}})
 			this.{{=it.changed[c]}} = true;{{~}}{{~it.controls_rate:c}}
 		if ({{=c.condition}}) {{{~c.stmts: s}}
 			{{=it.statement(s, 3)}}{{~}}
@@ -43,7 +45,7 @@ const Plugin = {
 			{{=u}};{{~}}{{~it.output_updates:u}}
 			{{=u}};{{~}}
 		}{{~it.control_inputs:c}}
-		this.{{=it.previous[c]}} = this.{{=c}};{{~}}
+		this.{{=it.previous[c]}} = this.{{=it.control[c]}};{{~}}
 		this.{{=it.firstRun}} = 0;
 	}
 }
@@ -67,9 +69,10 @@ class PluginProcessor extends AudioWorkletProcessor {
 				this.instance.reset();
 			}
 			else if (e.data.type === "paramChange") {
+				const key = this.instance.{{=it.params}}.get(e.data.id);
 				const value = Number(e.data.value);
-				if (this.instance.{{=it.params}}.includes(e.data.id) && Number.isFinite(value))
-					this.instance[e.data.id] = value;
+				if (key && Number.isFinite(value))
+					this.instance[key] = value;
 			}
 		}
 	}

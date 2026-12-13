@@ -24,7 +24,7 @@ void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float samp
 }
 
 void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs:x}}const float *{{=x}}, {{~}}{{~it.outputs:y}}float *{{=y}}, {{~}}int {{=it.nSamples}}) {{{~it.control_inputs:c}}
-	if (instance->{{=it.firstRun}} || instance->{{=c}} != instance->{{=it.previous[c]}})
+	if (instance->{{=it.firstRun}} || instance->{{=it.control[c]}} != instance->{{=it.previous[c]}})
 		instance->{{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
 	if ({{=c.condition}}) {{{~c.stmts: s}}
 		{{=it.statement(s, 2)}}{{~}}
@@ -39,14 +39,14 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 		{{=u}};{{~}}{{~it.output_updates:u}}
 		{{=u}};{{~}}
 	}{{~it.control_inputs:c}}
-	instance->{{=it.previous[c]}} = instance->{{=c}};{{~}}
+	instance->{{=it.previous[c]}} = instance->{{=it.control[c]}};{{~}}
 	instance->{{=it.firstRun}} = 0;
 }
 
 float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) {
 	switch (index) {
 		{{~it.control_inputs:c}}case p_{{=c}}:
-			return instance->{{=c}};
+			return instance->{{=it.control[c]}};
 		{{~}}
 		default:
 			(void)instance;
@@ -57,7 +57,7 @@ float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) 
 void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, float value) {
 	switch (index) {
 		{{~it.control_inputs:c}}case p_{{=c}}:
-			instance->{{=c}} = value;
+			instance->{{=it.control[c]}} = value;
 			break;
 		{{~}}
 		default:

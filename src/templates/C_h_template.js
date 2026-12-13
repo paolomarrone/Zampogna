@@ -8,7 +8,7 @@ enum {
 };
 {{?}}
 
-struct _{{=it.class_name}} {{{~it.state.concat(it.control_inputs):name}}
+struct _{{=it.class_name}} {{{~it.state.concat(Object.values(it.control)):name}}
 	float {{=name}};{{~}}
 	{{~it.control_inputs:c}}
 	float {{=it.previous[c]}};

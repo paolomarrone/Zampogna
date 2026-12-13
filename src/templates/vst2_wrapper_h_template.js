@@ -28,7 +28,7 @@ public:
 	virtual VstInt32 getVendorVersion() { return 1000; }
 
 private:
-	char programName[32];
+	char programName[kVstMaxProgNameLen + 1];
 
 	{{=it.class_name}} instance;
 };

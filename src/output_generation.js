@@ -18,6 +18,7 @@
 
 	const { Rate } = require('./graph')
 	const functions = require('./functions')
+	const { identifiers } = require('./identifiers')
 
 	function getNumber(target, n) {
 		if (!Number.isFinite(n))
@@ -55,23 +56,7 @@
 		const controls = graph.input_ports.filter(p => p.update_rate === Rate.control).map(p => p.block.label())
 		const blocks = schedule.concat(initSchedule)
 		const { symbols, headers, math } = functions.resolve(target, blocks, options)
-		const names = new Set([graph.id, 'fs', 'instance', 'sample_rate', 'sampleRate', 'value'])
-		for (const name of symbols.values())
-			names.add(name.split(/[.:]/, 1)[0])
-
-		function unique(name) {
-			while (names.has(name))
-				name += '_'
-			names.add(name)
-			return name
-		}
-
-		// Unqualified control names share the scope of external calls.
-		const control = Object.create(null)
-		for (const c of controls) {
-			control[c] = prefix ? c : unique(c)
-			names.add(c)
-		}
+		const { unique, control } = identifiers(target, graph.id, controls, symbols)
 
 		const audio = new Map()
 		for (const port of graph.input_ports)
@@ -81,6 +66,7 @@
 		const program = {
 			statement,
 			control,
+			defaults: Object.create(null),
 			headers,
 			math,
 			index: unique('i'),
@@ -155,7 +141,9 @@
 			if (input.update_rate !== Rate.control)
 				continue
 			const output = input.block.output_ports[0]
-			program.init.push(expressionFor(output) + ' = ' + expressionFor(output.initial))
+			const value = expressionFor(output.initial)
+			program.defaults[input.block.label()] = value
+			program.init.push(expressionFor(output) + ' = ' + value)
 		}
 
 		program.controls_rate.sort((a, b) => a.set.size - b.set.size)
@@ -202,7 +190,7 @@
 			if (!group) {
 				const flags = Array.from(set, name => prefix + program.changed[name])
 				const condition = flags.join(' || ') || prefix + program.firstRun
-				group = { set, condition, label: Array.from(set).join('_'), stmts: [] }
+				group = { set, condition, stmts: [] }
 				program.controls_rate.push(group)
 			}
 			group.stmts.push(stmt)
@@ -294,14 +282,18 @@
 				return stmt + ';'
 
 			const pad = indent.repeat(depth)
-			let text = 'if (' + stmt.condition + (matlab ? ')' : ') {')
+			// Binary expressions already have their outer parentheses.
+			const test = stmt.condition
+			let text = 'if ' + (test.startsWith('(') ? test : '(' + test + ')')
+			if (!matlab)
+				text += ' {'
 			for (const [i, arm] of stmt.arms.entries()) {
 				if (i === 1)
 					text += '\n' + pad + (matlab ? 'else' : '} else {')
 				for (const child of arm)
 					text += '\n' + pad + indent + statement(child, depth + 1)
 			}
-			return text + '\n' + pad + (matlab ? 'endif' : '}')
+			return text + '\n' + pad + (matlab ? 'end' : '}')
 		}
 
 		function planBlock(g, block) {
@@ -368,11 +360,11 @@
 				case 'UMINUS_EXPR':
 					return '-(' + args[0] + ')'
 				case 'NOT_EXPR':
-					return '!(' + args[0] + ')'
+					return (matlab ? '~(' : '!(') + args[0] + ')'
 				case 'EXTERNAL_FUNC_CALL':
 					return symbols.get(block.id) + '(' + args.join(', ') + ')'
 			}
-			const op = binaryOperators[block.operation]
+			const op = matlab && block.operation === 'NOTEQUAL_EXPR' ? '~=' : binaryOperators[block.operation]
 			if (!op)
 				throw new Error("Unexpected block operation: " + block.operation)
 			const expr = '(' + args[0] + ' ' + op + ' ' + args[1] + ')'

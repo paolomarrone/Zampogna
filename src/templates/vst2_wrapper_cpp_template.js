@@ -1,10 +1,5 @@
 module.exports = `#include "{{=it.class_name}}_vst2_wrapper.h"
 
-#include <cstdlib>
-#include <cstdio>
-#include <cmath>
-#include <algorithm>
-
 AudioEffect *createEffectInstance(audioMasterCallback audioMaster) { return new Effect(audioMaster); }
 
 Effect::Effect(audioMasterCallback audioMaster) : AudioEffectX(audioMaster, 1, {{=it.control_inputs.length}}) {
@@ -13,23 +8,21 @@ Effect::Effect(audioMasterCallback audioMaster) : AudioEffectX(audioMaster, 1, {
 	setUniqueID('fxfx');
 	DECLARE_VST_DEPRECATED(canMono) ();
 	canProcessReplacing();
-	strcpy(programName, "Effect");
-
-	instance = {{=it.class_name}}();
+	vst_strncpy(programName, "Effect", kVstMaxProgNameLen);
 }
 
 Effect::~Effect() {}
 
-bool Effect::getProductString(char* text) { strcpy(text, "Effect"); return true; }
-bool Effect::getVendorString(char* text) { strcpy(text, "Ciaramella"); return true; }
-bool Effect::getEffectName(char* name) { strcpy(name, "Effect"); return true; }
+bool Effect::getProductString(char* text) { vst_strncpy(text, "Effect", kVstMaxProductStrLen); return true; }
+bool Effect::getVendorString(char* text) { vst_strncpy(text, "Ciaramella", kVstMaxVendorStrLen); return true; }
+bool Effect::getEffectName(char* name) { vst_strncpy(name, "Effect", kVstMaxEffectNameLen); return true; }
 
-void Effect::setProgramName(char *name) { strcpy(programName, name); }
-void Effect::getProgramName(char *name) { strcpy(name, programName); }
+void Effect::setProgramName(char *name) { vst_strncpy(programName, name, kVstMaxProgNameLen); }
+void Effect::getProgramName(char *name) { vst_strncpy(name, programName, kVstMaxProgNameLen); }
 
 bool Effect::getProgramNameIndexed(VstInt32 category, VstInt32 index, char* name) {
 	if (index == 0) {
-		strcpy(name, programName);
+		getProgramName(name);
 		return true;
 	}
 	return false;
@@ -57,7 +50,7 @@ float Effect::getParameter(VstInt32 index) {
 
 void Effect::getParameterName(VstInt32 index, char *text) {
 	{{?it.control_inputs.length}}static const char *names[] = { {{=it.control_inputs.map(c => '"' + c + '"').join(', ')}} };
-	strcpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "");{{??}}text[0] = '\\0';{{?}}
+	vst_strncpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "", kVstMaxParamStrLen);{{??}}text[0] = '\\0';{{?}}
 }
 
 void Effect::getParameterDisplay(VstInt32 index, char *text) {
