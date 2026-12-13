@@ -1,5 +1,5 @@
-include "../../../lib/eq.crm"
-include "../../../lib/control.crm"
+include <eq.crm>
+include <control.crm>
 
 f = eq_frequency(hz) {
 	f = min(one_pole(max(hz, 20), 0.005), 0.499 * fs)

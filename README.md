@@ -68,6 +68,7 @@ The [DSP library](lib/README.md) includes wave digital elements and a free
 reimplementation of selected [Orastron Brickworks](https://github.com/Orastron/brickworks)
 modules in Ciaramella.
 
+- [Examples](examples/) — start with a [stereo amplifier](examples/basic/stereo_amp) or a [sawtooth oscillator](examples/synth/saw).
 - [Effects](examples/brickworks#effects) — phaser, cabinet, three-band EQ, compressor and noise gate.
 - [Synths](examples/brickworks#synths) — two monophonic instruments you can play in the browser.
 - [Wave digital filters](examples/wdf) — from an [RC highpass](examples/wdf/rc_highpass) to a [guitar pickup](examples/wdf/guitar_pickup).

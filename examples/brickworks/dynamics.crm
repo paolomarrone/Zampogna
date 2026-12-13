@@ -1,5 +1,5 @@
-include "../../lib/control.crm"
-include "../../lib/eq.crm"
+include <control.crm>
+include <eq.crm>
 
 env, level, slope = detector(key, threshold, ratio, attack, release) {
 	# Convert 10–90% times in ms to time constants in seconds.

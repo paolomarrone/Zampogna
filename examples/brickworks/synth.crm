@@ -1,7 +1,7 @@
-include "../../lib/control.crm"
-include "../../lib/filters.crm"
-include "../../lib/osc.crm"
-include "../../lib/env.crm"
+include <control.crm>
+include <filters.crm>
+include <osc.crm>
+include <env.crm>
 
 hz = synth_pitch(note, tune, portamento) {
 	target = tune * pow(2, (note - 69) / 12)

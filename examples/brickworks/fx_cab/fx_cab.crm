@@ -1,5 +1,5 @@
-include "../../../lib/filters.crm"
-include "../../../lib/control.crm"
+include <filters.crm>
+include <control.crm>
 
 f = cab_cutoff(percent, base) {
 	t = percent / 100

@@ -1,5 +1,5 @@
-include "../../../lib/filters.crm"
-include "../../../lib/osc.crm"
+include <filters.crm>
+include <osc.crm>
 
 y = fx_phaser(x, rate, amount, center) {
 	phase = phase_accum(rate / fs)

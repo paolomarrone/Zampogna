@@ -1,5 +1,5 @@
 include "../synth.crm"
-include "../../../lib/noise.crm"
+include <noise.crm>
 
 y = vco(note, tune, glide, coarse, fine, wave, pw, fm) {
 	hz = synth_pitch(note + 12 * coarse + 0.01 * fine, tune, glide)

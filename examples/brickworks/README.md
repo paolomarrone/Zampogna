@@ -20,8 +20,3 @@ Times are in ms, frequencies in Hz and levels in percent.
 [Phaser](fx_phaser) · [Cabinet](fx_cab) · [Three-band EQ](fx_eq_3band) · [Compressor](fx_comp) · [Noise gate](fx_noise_gate)
 
 Use `-V` to initialize the smoothed controls at their starting values.
-
-```sh
-node ../../src/zampogna-cli.js -t C -i fx_phaser -c rate,amount,center \
-    -V rate=1,amount=2,center=1000 fx_phaser/fx_phaser.crm
-```
