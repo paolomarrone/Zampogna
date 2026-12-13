@@ -1,10 +1,10 @@
-include "../../lib/control.crm"
-include "../../lib/eq.crm"
-include "../../lib/mix.crm"
+include <control.crm>
+include <eq.crm>
+include <mix.crm>
 
 y = eq3(x, bass, mid, treble, trim) {
 	low = ls1(x, 120, bass)
 	bell = peak(low, 1000, 1, mid)
-	high = hs1(bell, 8000, treble)
+	high = hs1(bell, min(8000, 0.499 * fs), treble)
 	y = gain(high, one_pole(db_to_lin(trim), 0.01))
 }

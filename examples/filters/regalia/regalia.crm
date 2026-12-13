@@ -1,0 +1,25 @@
+include <filters.crm>
+include <iir.crm>
+
+y = regalia_band(x, ap, control) {
+	level = pow(10, 2 * control - 1)
+	y = x + 0.5 * (level - 1) * (x + ap)
+}
+
+y = peak_allpass(x, center, bandwidth) {
+	g = prewarp(bandwidth)
+	a = (1 - g) / (1 + g)
+	b = -(1 + a) * cos(6.283185307179586 * center / fs)
+	y = iir2(x, a, b, 1, b, a)
+}
+
+y = regalia(x, low, high, peak) {
+	l = regalia_band(x, ap1(x, 200), low)
+	h = regalia_band(l, -ap1(l, min(5000, 0.499 * fs)), high)
+	y = regalia_band(h, -peak_allpass(h, 1000, 1789), peak)
+}
+
+yl, yr = regalia_stereo(xl, xr, low, high, peak) {
+	yl = regalia(xl, low, high, peak)
+	yr = regalia(xr, low, high, peak)
+}

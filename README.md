@@ -123,10 +123,10 @@ Zampogna maps these functions to the target's math library.
 - Two arguments — `atan2(y, x)`, `max(a, b)`, `min(a, b)`, `pow(x, y)`.
 
 Use `-B` to bind a function to a target symbol with the same signature.
-This [three-band EQ](examples/eq3) uses Brickworks for `tan` and the C library for `pow`.
+This [three-band EQ](examples/filters/eq3) uses Brickworks for `tan` and the C library for `pow`.
 
 ```sh
-zampogna -t C -i eq3 -c bass,mid,treble,trim -B tan=bw_tanf -H bw_math.h examples/eq3/eq3.crm
+zampogna -t C -i eq3 -c bass,mid,treble,trim -B tan=bw_tanf -H bw_math.h examples/filters/eq3/eq3.crm
 ```
 
 `-H` adds `#include <bw_math.h>` to the implementation. Pass the Brickworks

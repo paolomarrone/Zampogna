@@ -57,15 +57,8 @@ function comparison(name, initial = {}, externals = {}) {
 	}
 }
 
-const eq3 = {
-	name: 'eq3',
-	file: 'examples/eq3/eq3.crm',
-	entry: 'eq3',
-	controls: ['bass', 'mid', 'treble', 'trim'],
-	sampleRate,
-	initial: { bass: 6, mid: -3, treble: 3, trim: 0 },
-	outputs: ['y']
-}
+const eq3 = example('filters', 'eq3', { bass: 6, mid: -3, treble: 3, trim: 0 })
+const regalia = example('filters', 'regalia', { low: 0.5, high: 0.5, peak: 1 })
 const rc = example('wdf', 'rc_lowpass', { cutoff: 0.5 }, ['low'])
 const rl = example('wdf', 'rl_split', { cutoff: 0.5 }, ['low', 'high'])
 const seriesRLC = example('wdf', 'series_rlc', { frequency: 0.35, q: 0.5 }, ['low', 'band', 'high'])
@@ -83,7 +76,7 @@ const compressor = example('brickworks', 'fx_comp', { threshold: -26, ratio: 4, 
 const noiseGate = example('brickworks', 'fx_noise_gate', { threshold: -28, ratio: 4, attack: 2, release: 90 })
 
 const impulseExamples = [
-	eq3, phaser, cabinet, equalizer, compressor, noiseGate,
+	eq3, regalia, phaser, cabinet, equalizer, compressor, noiseGate,
 	rc, rl, seriesRLC, parallelRLC, allpass,
 	example('wdf', 'rc_highpass', { cutoff: 0.5 }, ['high']),
 	example('wdf', 'lc_ladder', { cutoff: 0.35 }, ['low']),
@@ -875,7 +868,7 @@ test('an external without arguments is ready before control expressions use it',
 })
 
 test('examples generate every target', () => {
-	for (const example of impulseExamples) {
+	for (const example of [...impulseExamples, { ...regalia, entry: 'regalia_stereo' }]) {
 		for (const target of targets) {
 			const files = compile(example, target)
 			assert.ok(files.length > 0, `${example.name} generated no ${target} files`)
@@ -909,6 +902,18 @@ test('examples produce finite impulse responses', () => {
 			}
 			writeImpulsePlot(example, series)
 		}
+	}
+})
+
+test('Regalia stays flat at midpoint and peaks at 1 kHz across sample rates', () => {
+	const silence = new Float32Array(impulse.length)
+	for (const rate of [8000, 44100, 48000, 96000, 192000, 384000]) {
+		const p = createProcessor({ ...regalia, entry: 'regalia_stereo', sampleRate: rate })
+		const [peak, right] = renderBlock(p, [impulse, silence], 2)
+		near(magnitude(peak, 1000, rate), 10)
+		assert.deepEqual(right, silence)
+		p.instance.peak = 0.5
+		assert.deepEqual(renderBlock(p, [silence, impulse], 2), [silence, impulse])
 	}
 })
 
@@ -1000,16 +1005,20 @@ test('cabinet tone shifts the balance between the two resonances', () => {
 	assert.ok(magnitude(dark, 4000) < magnitude(bright, 4000))
 })
 
-test('smoothed cutoffs stay below Nyquist when the sample rate drops', () => {
+test('filter cutoffs stay below Nyquist when the sample rate drops', () => {
 	for (const [example, params, rate] of [
 		[cabinet, { cutoff_high: 100 }, 12000],
-		[equalizer, { hs_cutoff: 20000 }, 32000]
+		[equalizer, { hs_cutoff: 20000 }, 32000],
+		[eq3, { treble: 6 }, 12000],
+		[regalia, { high: 1 }, 8000]
 	]) {
 		const p = effect(example, params)
 		renderBlock(p, [[0]])
 		p.instance.setSampleRate(rate)
 		const fresh = effect({ ...example, sampleRate: rate }, params)
-		assert.deepEqual(renderBlock(p, [impulse]), renderBlock(fresh, [impulse]), example.name)
+		const [y] = renderBlock(p, [impulse])
+		assert.ok(y.every(Number.isFinite), example.name)
+		assert.deepEqual(y, renderBlock(fresh, [impulse])[0], example.name)
 	}
 })
 
