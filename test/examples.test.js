@@ -57,6 +57,10 @@ function comparison(name, initial = {}, externals = {}) {
 	}
 }
 
+const amp = example('basic', 'amp', { level: 0.5 })
+const stereo = example('basic', 'stereo_amp', { level: 0.5, position: 0.5 })
+const hold = example('basic', 'sample_hold', { bypass: 0 })
+const saw = example('synth', 'saw', { enable: 1, frequency: 0.5, antialias: 1 })
 const eq3 = example('filters', 'eq3', { bass: 6, mid: -3, treble: 3, trim: 0 })
 const regalia = example('filters', 'regalia', { low: 0.5, high: 0.5, peak: 1 })
 const rc = example('wdf', 'rc_lowpass', { cutoff: 0.5 }, ['low'])
@@ -665,25 +669,27 @@ test('a local if output can be named i without shadowing the loop index', () => 
 })
 
 test('normalized feedback takes the matching value from each branch', () => {
-	const processor = createProcessor({
-		file: 'examples/ifelseNormalize/ifelse.crm',
-		entry: 'test',
-		controls: [],
-		parameters: {},
-		sampleRate: 48000
-	})
+	const processor = compileProcessor('feedback', `y1 = feedback(x) {
+		previous1 = delay1(t1)
+		previous2 = delay1(t2)
+		y1, y2 = if (x > 0.5) {
+			y1 = previous1
+			y2 = t2
+		} else {
+			y1 = t1
+			y2 = previous2
+		}
+		t1 = y2 + x
+		t2 = y1
+		@t1 = 0
+		@t2 = 0
+	}`)
 	const input = Float32Array.of(1, 2, -1, -2, 3, 4)
 	assert.deepEqual(render(processor, input, [3, 3]), Float32Array.of(0, 1, 0, -2, -2, 1))
 })
 
-test('decimator keeps its outer state across bypass and inner branches', () => {
-	const processor = createProcessor({
-		file: 'examples/decimator/decimator.crm',
-		entry: 'decimator',
-		controls: ['bypass'],
-		parameters: { bypass: 1 },
-		sampleRate: 48000
-	})
+test('sample and hold freezes its state during bypass', () => {
+	const processor = createProcessor(hold)
 	function run(bypass, ...samples) {
 		processor.instance.bypass = bypass
 		return Array.from(render(processor, Float32Array.from(samples), [samples.length]))
@@ -868,7 +874,7 @@ test('an external without arguments is ready before control expressions use it',
 })
 
 test('examples generate every target', () => {
-	for (const example of [...impulseExamples, { ...regalia, entry: 'regalia_stereo' }]) {
+	for (const example of [amp, stereo, hold, saw, ...impulseExamples, { ...regalia, entry: 'regalia_stereo' }]) {
 		for (const target of targets) {
 			const files = compile(example, target)
 			assert.ok(files.length > 0, `${example.name} generated no ${target} files`)
@@ -903,6 +909,29 @@ test('examples produce finite impulse responses', () => {
 			writeImpulsePlot(example, series)
 		}
 	}
+})
+
+test('amplifiers start at unity and stereo balance moves smoothly', () => {
+	const x = Float32Array.of(1, -0.5)
+	assert.deepEqual(renderBlock(createProcessor(amp), [x])[0], x)
+	const p = createProcessor(stereo)
+	const y = Float32Array.of(0, 1)
+	assert.deepEqual(renderBlock(p, [x, y], 2), [x, y])
+	p.instance.position = 1
+	const [l, r] = renderBlock(p, [[1], [1]], 2)
+	near(l[0], 1 - 1 / (1 + 0.01 * sampleRate))
+	assert.equal(r[0], 1)
+})
+
+test('saw antialiasing reduces the folded third harmonic', () => {
+	const frequency = Math.cbrt((9000 - 20) / 10000)
+	function folded(antialias) {
+		const p = createProcessor({ ...saw, parameters: { frequency, antialias } })
+		const y = new Float32Array(480)
+		p.process([], [[y]], {})
+		return magnitude(y, 21000)
+	}
+	assert.ok(folded(1) < 0.1 * folded(0))
 })
 
 test('Regalia stays flat at midpoint and peaks at 1 kHz across sample rates', () => {

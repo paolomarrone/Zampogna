@@ -1,14 +1,14 @@
-y = decimator(x, bypass) {
+y = sample_hold(x, bypass) {
 	y = if (bypass < 0.5) {
 		previous = delay1(y)
-		y, s = if (delay1(s)) {
+		y, take = if (delay1(take)) {
 			y = x
-			s = 0
+			take = 0
 		} else {
 			y = previous
-			s = 1
+			take = 1
 		}
-		@s = 1
+		@take = 1
 		@y = 0
 	} else {
 		y = x

@@ -1,0 +1,15 @@
+include <osc.crm>
+
+y = saw(enable, frequency, antialias) {
+	y = if (enable > 0.5) {
+		hz = 20 + 10000 * frequency * frequency * frequency
+		phase, step = phase_gen(hz)
+		y = if (antialias > 0.5) {
+			y = osc_saw(phase, step)
+		} else {
+			y = 2 * phase - 1
+		}
+	} else {
+		y = 0
+	}
+}

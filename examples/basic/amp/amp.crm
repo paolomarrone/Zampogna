@@ -1,0 +1,3 @@
+y = amp(x, level) {
+	y = x * (2 * level)
+}
