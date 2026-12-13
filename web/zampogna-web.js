@@ -93,6 +93,83 @@ var zampogna = (() => {
     }
   });
 
+  // src/functions.js
+  var require_functions = __commonJS({
+    "src/functions.js"(exports, module) {
+      "use strict";
+      var arity = /* @__PURE__ */ new Map([
+        ["sin", 1],
+        ["cos", 1],
+        ["tan", 1],
+        ["atan", 1],
+        ["atan2", 2],
+        ["tanh", 1],
+        ["exp", 1],
+        ["log", 1],
+        ["log2", 1],
+        ["log10", 1],
+        ["pow", 2],
+        ["sqrt", 1],
+        ["abs", 1],
+        ["floor", 1],
+        ["ceil", 1],
+        ["min", 2],
+        ["max", 2]
+      ]);
+      var identifier = /^[a-zA-Z_]\w*$/;
+      var qualified = /^(::)?[a-zA-Z_]\w*(::[a-zA-Z_]\w*)*$/;
+      var dotted = /^[a-zA-Z_]\w*(\.[a-zA-Z_]\w*)*$/;
+      function floatName(id) {
+        return id === "min" || id === "max" ? "f" + id : id;
+      }
+      var c = { symbol: identifier, header: "math.h", math: (id) => id === "abs" ? "fabsf" : floatName(id) + "f" };
+      var cpp = { symbol: qualified, header: "cmath", math: (id) => "std::" + floatName(id) };
+      var targets = {
+        C: c,
+        yaaaeapa: c,
+        cpp,
+        VST2: cpp,
+        d: { symbol: dotted, math: (id) => "std.math." + floatName(id) },
+        js: { symbol: dotted, math: (id) => "Math." + id },
+        MATLAB: { symbol: dotted, math: (id) => id === "pow" ? "power" : id }
+      };
+      function checkOptions(target, { bindings = {}, headers = [] } = {}) {
+        if (!Object.hasOwn(targets, target))
+          throw new Error("Unsupported target: " + target);
+        const { symbol, header } = targets[target];
+        if (!bindings || typeof bindings !== "object" || Array.isArray(bindings))
+          throw new Error("Expected bindings to be an object");
+        for (const [key, name] of Object.entries(bindings))
+          if (!identifier.test(key) || typeof name !== "string" || !symbol.test(name))
+            throw new Error("Invalid function binding: " + key + "=" + name);
+        if (!Array.isArray(headers) || headers.some((h) => typeof h !== "string" || !h.trim() || /[<>"\r\n\0]/.test(h)))
+          throw new Error("Invalid header list");
+        if (headers.length && !header)
+          throw new Error("Headers require a C or C++ target");
+      }
+      function resolve(target, blocks, { bindings = {}, headers = [] } = {}) {
+        const { math: mathName, header } = targets[target];
+        const symbols = /* @__PURE__ */ new Map();
+        let math = false;
+        for (const { operation, id } of blocks) {
+          if (operation !== "EXTERNAL_FUNC_CALL" || symbols.has(id))
+            continue;
+          if (Object.hasOwn(bindings, id))
+            symbols.set(id, bindings[id]);
+          else if (arity.has(id)) {
+            symbols.set(id, mathName(id));
+            math = true;
+          } else
+            symbols.set(id, id);
+        }
+        if (math && header)
+          headers = [header, ...headers];
+        return { symbols, headers: [...new Set(headers)], math };
+      }
+      module.exports = { arity, checkOptions, resolve };
+    }
+  });
+
   // src/grammar.js
   var require_grammar = __commonJS({
     "src/grammar.js"(exports, module) {
@@ -883,6 +960,7 @@ var zampogna = (() => {
     "src/extended_syntax.js"(exports) {
       (function() {
         "use strict";
+        const { arity } = require_functions();
         class Scope {
           constructor(id, parent) {
             this.id = id;
@@ -910,7 +988,7 @@ var zampogna = (() => {
             return text + "]\n";
           }
         }
-        function validate(root) {
+        function validate(root, bindings = {}) {
           const reserved = new Scope("_reserved_");
           reserved.add("delay1", { kind: "builtin", inputsN: 1, outputsN: 1 });
           const program = new Scope("_program_", reserved);
@@ -935,10 +1013,10 @@ var zampogna = (() => {
                   for (const output of stmt.outputs)
                     if (output.init)
                       checkInitializer(scope, output.val);
-                  checkExpression(scope, stmt.expr, stmt.outputs.length);
+                  checkExpression(scope, stmt.expr, bindings, stmt.outputs.length);
                   break;
                 case "IF_THEN_ELSE":
-                  checkExpression(scope, stmt.condition);
+                  checkExpression(scope, stmt.condition, bindings);
                   checkBlock(scope, stmt.if);
                   checkBlock(scope, stmt.else);
                   break;
@@ -1011,9 +1089,9 @@ var zampogna = (() => {
             err("Cannot set initial value of variables more than once: " + id);
           item.hasInit = true;
         }
-        function checkExpression(scope, expr, outputs = 1) {
+        function checkExpression(scope, expr, bindings, outputs = 1) {
           if (expr.name === "CALL_EXPR")
-            checkCall(scope, expr, outputs);
+            checkCall(scope, expr, bindings, outputs);
           else if (outputs !== 1)
             err("Expression has one output but assignment expects " + outputs);
           else if (expr.name === "ID") {
@@ -1025,26 +1103,28 @@ var zampogna = (() => {
             item.used = true;
           }
           for (const arg of expr.args || [])
-            checkExpression(scope, arg);
+            checkExpression(scope, arg, bindings);
         }
-        function checkCall(scope, expr, outputs) {
+        function checkCall(scope, expr, bindings, outputs) {
           const id = expr.id.val;
           const item = scope.elements[id];
+          const inputs = item ? item.inputsN : arity.get(id);
           if (!item) {
             if (outputs !== 1)
               err("External function " + id + " has one output but assignment expects " + outputs);
-            warn("Using unknown external function " + id);
+            if (inputs === void 0 && !Object.hasOwn(bindings, id))
+              warn("Using unknown external function " + id);
             expr.kind = "FUNC_CALL";
-            return;
+          } else {
+            if (item.kind !== "block" && item.kind !== "builtin")
+              err(id + " is not callable");
+            if (item.outputsN !== outputs)
+              err(id + " requires " + item.outputsN + " outputs while " + outputs + " were provided");
+            item.used = true;
+            expr.kind = item.kind === "builtin" ? "DELAY1_EXPR" : "BLOCK_CALL";
           }
-          if (item.kind !== "block" && item.kind !== "builtin")
-            err(id + " is not callable");
-          if (item.outputsN !== outputs)
-            err(id + " requires " + item.outputsN + " outputs while " + outputs + " were provided");
-          if (item.inputsN !== expr.args.length)
-            err(id + " requires " + item.inputsN + " inputs while " + expr.args.length + " were provided");
-          item.used = true;
-          expr.kind = item.kind === "builtin" ? "DELAY1_EXPR" : "BLOCK_CALL";
+          if (inputs !== void 0 && inputs !== expr.args.length)
+            err(id + " requires " + inputs + (inputs === 1 ? " input" : " inputs") + ", got " + expr.args.length);
         }
         function warn(message) {
           console.warn("***Warning*** ", message);
@@ -1719,12 +1799,86 @@ var zampogna = (() => {
     }
   });
 
+  // src/identifiers.js
+  var require_identifiers = __commonJS({
+    "src/identifiers.js"(exports) {
+      "use strict";
+      var cKeywords = `auto break case char const continue default do double else enum extern float
+	for goto if inline int long register restrict return short signed sizeof static struct
+	switch typedef union unsigned void volatile while _Bool _Complex _Imaginary`.split(/\s+/);
+      var cppKeywords = `alignas alignof and and_eq asm bitand bitor bool catch char16_t char32_t
+	class compl concept consteval constexpr constinit const_cast co_await co_return co_yield
+	decltype delete dynamic_cast explicit export false friend mutable namespace new noexcept
+	not not_eq nullptr operator or or_eq private protected public reinterpret_cast requires
+	static_assert static_cast template this thread_local throw true try typeid typename using
+	virtual wchar_t xor xor_eq`.split(/\s+/);
+      var jsKeywords = `arguments await break case catch class const continue debugger default delete
+	do else enum eval export extends false finally for function if implements import in
+	instanceof interface let new null package private protected public return static super
+	switch this throw true try typeof var void while with yield`.split(/\s+/);
+      var dKeywords = `abstract alias align asm assert auto body bool break byte case cast catch
+	cdouble cent cfloat char class const continue creal dchar debug default delegate delete
+	deprecated do double else enum export extern false final finally float for foreach
+	foreach_reverse function goto idouble if ifloat immutable import in inout int interface
+	invariant ireal is lazy long macro mixin module new nothrow null out override package
+	pragma private protected public pure real ref return scope shared short static struct
+	super switch synchronized template this throw true try typeid typeof ubyte ucent uint
+	ulong union unittest ushort version void wchar while with`.split(/\s+/);
+      var matlabNames = `break case catch classdef continue else elseif end for function global
+	if otherwise parfor persistent return spmd switch try while length zeros`.split(/\s+/);
+      var methods = ["reset", "setSampleRate", "process"];
+      var jsMembers = [...methods, "init", "__proto__"];
+      var cNames = [...cKeywords, ...cppKeywords];
+      var c = { reserved: cNames, fields: cNames };
+      var cpp = { reserved: [...cNames, ...methods] };
+      var targets = {
+        C: c,
+        yaaaeapa: c,
+        cpp,
+        VST2: cpp,
+        d: { reserved: [...dKeywords, ...methods] },
+        js: {
+          reserved: [...jsKeywords, ...jsMembers, "Map", "Object", "Number", "Plugin", "PluginProcessor"],
+          fields: jsMembers
+        },
+        MATLAB: { reserved: matlabNames }
+      };
+      function identifiers(target, entry, controls, symbols) {
+        const { reserved, fields } = targets[target];
+        const names = /* @__PURE__ */ new Set([entry, "fs", "instance", "sample_rate", "sampleRate", "value", ...reserved]);
+        for (const name of symbols.values())
+          names.add(name.split(/[.:]/, 1)[0]);
+        function unique(name) {
+          if (target === "MATLAB" && name.startsWith("_"))
+            name = "z" + name;
+          while (names.has(name))
+            name += "_";
+          names.add(name);
+          return name;
+        }
+        const control = /* @__PURE__ */ Object.create(null);
+        for (const c2 of controls) {
+          if (fields && !fields.includes(c2)) {
+            control[c2] = c2;
+            names.add(c2);
+          }
+        }
+        for (const c2 of controls)
+          control[c2] ??= unique(c2);
+        return { unique, control };
+      }
+      exports.identifiers = identifiers;
+    }
+  });
+
   // src/output_generation.js
   var require_output_generation = __commonJS({
     "src/output_generation.js"(exports) {
       (function() {
         "use strict";
         const { Rate } = require_graph();
+        const functions = require_functions();
+        const { identifiers } = require_identifiers();
         function getNumber(target, n) {
           if (!Number.isFinite(n))
             throw new Error("Invalid number: " + n);
@@ -1748,7 +1902,7 @@ var zampogna = (() => {
           GREATEREQUAL_EXPR: ">="
         };
         const maxInlineDepth = 64;
-        function convert(doT, templates, target, graph, initGraph, schedule, initSchedule) {
+        function convert(doT, templates, target, graph, initGraph, schedule, initSchedule, options) {
           const matlab = target === "MATLAB";
           const js = target === "js";
           const constType = matlab ? "" : js ? "const " : "const float ";
@@ -1764,19 +1918,19 @@ var zampogna = (() => {
           for (const port of initGraph.output_ports)
             initUses.set(port, (initUses.get(port) || 0) + 1);
           const controls = graph.input_ports.filter((p) => p.update_rate === Rate.control).map((p) => p.block.label());
-          const names = /* @__PURE__ */ new Set([graph.id, "fs", "instance", "sample_rate", "sampleRate", ...controls]);
-          function unique(name) {
-            while (names.has(name))
-              name += "_";
-            names.add(name);
-            return name;
-          }
+          const blocks = schedule.concat(initSchedule);
+          const { symbols, headers, math } = functions.resolve(target, blocks, options);
+          const { unique, control } = identifiers(target, graph.id, controls, symbols);
           const audio = /* @__PURE__ */ new Map();
           for (const port of graph.input_ports)
             if (port.update_rate === Rate.audio)
               audio.set(port.block, unique(port.block.label()));
           const program = {
             statement,
+            control,
+            defaults: /* @__PURE__ */ Object.create(null),
+            headers,
+            math,
             index: unique("i"),
             nSamples: unique("nSamples"),
             firstRun: unique("firstRun"),
@@ -1800,7 +1954,7 @@ var zampogna = (() => {
           const index = matlab ? "(" + program.index + ")" : "[" + program.index + "]";
           let serial = 0;
           const resetCalls = /* @__PURE__ */ new Map();
-          for (const block of schedule.concat(initSchedule)) {
+          for (const block of blocks) {
             if (block.operation === "DELAY1_EXPR")
               readsDelay.add(block.output_ports[0]);
             if (block.resetCall) {
@@ -1821,7 +1975,7 @@ var zampogna = (() => {
           }
           for (const port of graph.input_ports) {
             const block = port.block;
-            const input = port.update_rate === Rate.audio ? audio.get(block) + index : prefix + block.label();
+            const input = port.update_rate === Rate.audio ? audio.get(block) + index : prefix + control[block.label()];
             code.set(block.output_ports[0], input);
           }
           for (const calls of resetCalls.values())
@@ -1843,7 +1997,9 @@ var zampogna = (() => {
             if (input.update_rate !== Rate.control)
               continue;
             const output = input.block.output_ports[0];
-            program.init.push(expressionFor(output) + " = " + expressionFor(output.initial));
+            const value = expressionFor(output.initial);
+            program.defaults[input.block.label()] = value;
+            program.init.push(expressionFor(output) + " = " + value);
           }
           program.controls_rate.sort((a, b) => a.set.size - b.set.size);
           return render(doT, templates, target, program);
@@ -1883,7 +2039,7 @@ var zampogna = (() => {
             if (!group) {
               const flags = Array.from(set, (name) => prefix + program.changed[name]);
               const condition = flags.join(" || ") || prefix + program.firstRun;
-              group = { set, condition, label: Array.from(set).join("_"), stmts: [] };
+              group = { set, condition, stmts: [] };
               program.controls_rate.push(group);
             }
             group.stmts.push(stmt);
@@ -1896,7 +2052,7 @@ var zampogna = (() => {
               code.set(block.output_ports[0], value);
               sites.add(branchBody(block, Rate.control));
             }
-            const assign = value + " = " + calls[0].id + "()";
+            const assign = value + " = " + formatExpression(calls[0], []);
             if (sites.has(void 0)) {
               emitControl(/* @__PURE__ */ new Set(), assign);
               return;
@@ -1962,14 +2118,17 @@ var zampogna = (() => {
             if (!stmt.arms)
               return stmt + ";";
             const pad = indent.repeat(depth);
-            let text = "if (" + stmt.condition + (matlab ? ")" : ") {");
+            const test = stmt.condition;
+            let text = "if " + (test.startsWith("(") ? test : "(" + test + ")");
+            if (!matlab)
+              text += " {";
             for (const [i, arm] of stmt.arms.entries()) {
               if (i === 1)
                 text += "\n" + pad + (matlab ? "else" : "} else {");
               for (const child of arm)
                 text += "\n" + pad + indent + statement(child, depth + 1);
             }
-            return text + "\n" + pad + (matlab ? "endif" : "}");
+            return text + "\n" + pad + (matlab ? "end" : "}");
           }
           function planBlock(g, block) {
             if (block.operation === "IF_THEN_ELSE")
@@ -2029,11 +2188,11 @@ var zampogna = (() => {
               case "UMINUS_EXPR":
                 return "-(" + args[0] + ")";
               case "NOT_EXPR":
-                return "!(" + args[0] + ")";
+                return (matlab ? "~(" : "!(") + args[0] + ")";
               case "EXTERNAL_FUNC_CALL":
-                return block.id + "(" + args.join(", ") + ")";
+                return symbols.get(block.id) + "(" + args.join(", ") + ")";
             }
-            const op = binaryOperators[block.operation];
+            const op = matlab && block.operation === "NOTEQUAL_EXPR" ? "~=" : binaryOperators[block.operation];
             if (!op)
               throw new Error("Unexpected block operation: " + block.operation);
             const expr = "(" + args[0] + " " + op + " " + args[1] + ")";
@@ -2221,59 +2380,26 @@ var zampogna = (() => {
   // src/templates/matlab_template.js
   var require_matlab_template = __commonJS({
     "src/templates/matlab_template.js"(exports, module) {
-      module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}{{=it.nSamples}},{{?}} fs{{?it.control_inputs.length > 0}},{{?}} {{=it.control_inputs.join(', ')}})
+      module.exports = `function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.join(', ')}}{{?it.audio_inputs.length > 0}},{{??}}{{=it.nSamples}},{{?}} fs{{~it.control_inputs:c}}, {{=it.control[c]}}{{~}})
 
-  % constants
+  {{?it.audio_inputs.length}}{{=it.nSamples}} = length({{=it.audio_inputs[0]}});
+  {{?}}{{~it.outputs:y}}{{=y}} = zeros(1, {{=it.nSamples}});
+  {{~}}
 
   {{~it.constant_rate:c}}{{=c}};
+  {{~}}{{~it.state:d}}{{=d}} = 0;
+  {{~}}{{~it.sampling_rate:s}}{{=it.statement(s, 1)}}
+  {{~}}{{~it.controls_rate:c}}{{~c.stmts:s}}{{=it.statement(s, 1)}}
+  {{~}}{{~}}{{~it.reset:r}}{{=r}};
   {{~}}
 
-  % declarations
-  {{~it.state:d}}
-  {{=d}} = 0;{{~}}
-
-  % fs
-
-  {{~it.sampling_rate:s}}{{=it.statement(s, 1)}}
-  {{~}}
-
-
-  % control coefficients
-
-  {{~it.controls_rate:c}} 
-  % {{=c.label}}
-  {{~c.stmts: s}}
-  {{=it.statement(s, 1)}}{{~}}
-  {{~}}
-  
-
-  
-  % init delay
-
-  {{~it.reset:r}}{{=r}};
-  {{~}}
-  
-  
-  for {{=it.index}} = 1:{{?it.audio_inputs.length > 0}}length({{=it.audio_inputs[0]}}){{??}}{{=it.nSamples}}{{?}}
-
-    % audio rate
-
-    {{~it.audio_rate: a}}
-    {{=it.statement(a, 2)}}{{~}}
-
-    % delay updates
-    
-    {{~it.delay_updates:u}}{{=u}};
+  for {{=it.index}} = 1:{{=it.nSamples}}
+    {{~it.audio_rate:a}}{{=it.statement(a, 2)}}
+    {{~}}{{~it.delay_updates:u}}{{=u}};
+    {{~}}{{~it.output_updates:u}}{{=u}};
     {{~}}
-
-    % output
-
-    {{~it.output_updates:u}}
-    {{=u}};{{~}}
-    
-  endfor
-
-endfunction
+  end
+end
 `;
     }
   });
@@ -2291,7 +2417,7 @@ enum {
 };
 {{?}}
 
-struct _{{=it.class_name}} {{{~it.state.concat(it.control_inputs):name}}
+struct _{{=it.class_name}} {{{~it.state.concat(Object.values(it.control)):name}}
 	float {{=name}};{{~}}
 	{{~it.control_inputs:c}}
 	float {{=it.previous[c]}};
@@ -2328,6 +2454,8 @@ void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, f
   var require_C_c_template = __commonJS({
     "src/templates/C_c_template.js"(exports, module) {
       module.exports = `#include "{{=it.class_name}}.h"
+{{~it.headers:h}}#include <{{=h}}>
+{{~}}
 
 {{~it.constant_rate:c}}static const float {{=c}};
 {{~}}
@@ -2351,7 +2479,7 @@ void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float samp
 }
 
 void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs:x}}const float *{{=x}}, {{~}}{{~it.outputs:y}}float *{{=y}}, {{~}}int {{=it.nSamples}}) {{{~it.control_inputs:c}}
-	if (instance->{{=it.firstRun}} || instance->{{=c}} != instance->{{=it.previous[c]}})
+	if (instance->{{=it.firstRun}} || instance->{{=it.control[c]}} != instance->{{=it.previous[c]}})
 		instance->{{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
 	if ({{=c.condition}}) {{{~c.stmts: s}}
 		{{=it.statement(s, 2)}}{{~}}
@@ -2366,14 +2494,14 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 		{{=u}};{{~}}{{~it.output_updates:u}}
 		{{=u}};{{~}}
 	}{{~it.control_inputs:c}}
-	instance->{{=it.previous[c]}} = instance->{{=c}};{{~}}
+	instance->{{=it.previous[c]}} = instance->{{=it.control[c]}};{{~}}
 	instance->{{=it.firstRun}} = 0;
 }
 
 float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) {
 	switch (index) {
 		{{~it.control_inputs:c}}case p_{{=c}}:
-			return instance->{{=c}};
+			return instance->{{=it.control[c]}};
 		{{~}}
 		default:
 			(void)instance;
@@ -2384,7 +2512,7 @@ float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) 
 void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, float value) {
 	switch (index) {
 		{{~it.control_inputs:c}}case p_{{=c}}:
-			instance->{{=c}} = value;
+			instance->{{=it.control[c]}} = value;
 			break;
 		{{~}}
 		default:
@@ -2430,7 +2558,8 @@ private:{{~it.init:d}}
   var require_cpp_cpp_template = __commonJS({
     "src/templates/cpp_cpp_template.js"(exports, module) {
       module.exports = `#include "{{=it.class_name}}.h"
-
+{{~it.headers:h}}#include <{{=h}}>
+{{~}}
 
 {{~it.constant_rate:c}}static const float {{=c}};
 {{~}}
@@ -2451,7 +2580,7 @@ void {{=it.class_name}}::setSampleRate(float sampleRate)
 
 void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}})
 {{{~it.control_inputs:c}}
-	if ({{=it.firstRun}} || {{=c}} != {{=it.previous[c]}})
+	if ({{=it.firstRun}} || {{=it.control[c]}} != {{=it.previous[c]}})
 		{{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
 	if ({{=c.condition}}) {{{~c.stmts: s}}
 		{{=it.statement(s, 2)}}{{~}}
@@ -2466,16 +2595,16 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 		{{=u}};{{~}}{{~it.output_updates:u}}
 		{{=u}};{{~}}
 	}{{~it.control_inputs:c}}
-	{{=it.previous[c]}} = {{=c}};{{~}}
+	{{=it.previous[c]}} = {{=it.control[c]}};{{~}}
 	{{=it.firstRun}} = 0;
 }
 
 {{~it.control_inputs: c}}
 float {{=it.class_name}}::get{{=c}}() {
-	return {{=c}};
+	return {{=it.control[c]}};
 }
 void {{=it.class_name}}::set{{=c}}(float value) {
-	{{=c}} = value;
+	{{=it.control[c]}} = value;
 }
 {{~}}
 `;
@@ -2515,7 +2644,7 @@ public:
 	virtual VstInt32 getVendorVersion() { return 1000; }
 
 private:
-	char programName[32];
+	char programName[kVstMaxProgNameLen + 1];
 
 	{{=it.class_name}} instance;
 };
@@ -2530,11 +2659,6 @@ private:
     "src/templates/vst2_wrapper_cpp_template.js"(exports, module) {
       module.exports = `#include "{{=it.class_name}}_vst2_wrapper.h"
 
-#include <cstdlib>
-#include <cstdio>
-#include <cmath>
-#include <algorithm>
-
 AudioEffect *createEffectInstance(audioMasterCallback audioMaster) { return new Effect(audioMaster); }
 
 Effect::Effect(audioMasterCallback audioMaster) : AudioEffectX(audioMaster, 1, {{=it.control_inputs.length}}) {
@@ -2543,23 +2667,21 @@ Effect::Effect(audioMasterCallback audioMaster) : AudioEffectX(audioMaster, 1, {
 	setUniqueID('fxfx');
 	DECLARE_VST_DEPRECATED(canMono) ();
 	canProcessReplacing();
-	strcpy(programName, "Effect");
-
-	instance = {{=it.class_name}}();
+	vst_strncpy(programName, "Effect", kVstMaxProgNameLen);
 }
 
 Effect::~Effect() {}
 
-bool Effect::getProductString(char* text) { strcpy(text, "Effect"); return true; }
-bool Effect::getVendorString(char* text) { strcpy(text, "Ciaramella"); return true; }
-bool Effect::getEffectName(char* name) { strcpy(name, "Effect"); return true; }
+bool Effect::getProductString(char* text) { vst_strncpy(text, "Effect", kVstMaxProductStrLen); return true; }
+bool Effect::getVendorString(char* text) { vst_strncpy(text, "Ciaramella", kVstMaxVendorStrLen); return true; }
+bool Effect::getEffectName(char* name) { vst_strncpy(name, "Effect", kVstMaxEffectNameLen); return true; }
 
-void Effect::setProgramName(char *name) { strcpy(programName, name); }
-void Effect::getProgramName(char *name) { strcpy(name, programName); }
+void Effect::setProgramName(char *name) { vst_strncpy(programName, name, kVstMaxProgNameLen); }
+void Effect::getProgramName(char *name) { vst_strncpy(name, programName, kVstMaxProgNameLen); }
 
 bool Effect::getProgramNameIndexed(VstInt32 category, VstInt32 index, char* name) {
 	if (index == 0) {
-		strcpy(name, programName);
+		getProgramName(name);
 		return true;
 	}
 	return false;
@@ -2587,7 +2709,7 @@ float Effect::getParameter(VstInt32 index) {
 
 void Effect::getParameterName(VstInt32 index, char *text) {
 	{{?it.control_inputs.length}}static const char *names[] = { {{=it.control_inputs.map(c => '"' + c + '"').join(', ')}} };
-	strcpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "");{{??}}text[0] = '\\0';{{?}}
+	vst_strncpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "", kVstMaxParamStrLen);{{??}}text[0] = '\\0';{{?}}
 }
 
 void Effect::getParameterDisplay(VstInt32 index, char *text) {
@@ -2621,7 +2743,7 @@ void Effect::processReplacing(float **inputs, float **outputs, VstInt32 sampleFr
 
 // Implementing the yaaaeapa interface
 
-{{=it.class_name}} instance;
+static {{=it.class_name}} instance;
 
 void yaaaeapa_init(void) {
 	{{=it.class_name}}_init(&instance);
@@ -2634,8 +2756,9 @@ void yaaaeapa_set_sample_rate(float sample_rate) {
 void yaaaeapa_reset(void) {
 	{{=it.class_name}}_reset(&instance);
 }
-void yaaaeapa_process(const float** x, float** y, int n_samples) {
-	{{=it.class_name}}_process(&instance, {{~it.audio_inputs:a:i}}x[{{=i}}], {{~}}{{~it.outputs:o:i}}y[{{=i}}], {{~}} n_samples);
+void yaaaeapa_process(const float** x, float** y, int n_samples) {{{?!it.audio_inputs.length}}
+	(void)x;{{?}}
+	{{=it.class_name}}_process(&instance, {{~it.audio_inputs:a:i}}x[{{=i}}], {{~}}{{~it.outputs:o:i}}y[{{=i}}], {{~}}n_samples);
 }
 void yaaaeapa_set_parameter(int index, float value) {
 	{{=it.class_name}}_set_parameter(&instance, index, value);
@@ -2658,11 +2781,10 @@ void yaaaeapa_mod_wheel(char wheel) {
 }
 
 int yaaaeapa_parameters_n 	= {{=it.control_inputs.length}};
-int yaaaeapa_buses_in_n 	= 1;
+int yaaaeapa_buses_in_n 	= {{=it.audio_inputs.length ? 1 : 0}};
 int yaaaeapa_buses_out_n 	= 1;
 int yaaaeapa_channels_in_n 	= {{=it.audio_inputs.length}};
 int yaaaeapa_channels_out_n	= {{=it.outputs.length}};
-//void* yaaaeapa_data 		= NULL;
 
 void yaaaeapa_get_parameter_info (int index, char** name, char** shortName, char** units, char* out, char* bypass, int* steps, float* defaultValueUnmapped) {
 	if (index < 0 || index >= {{=it.control_inputs.length}}) return;
@@ -2675,7 +2797,7 @@ void yaaaeapa_get_parameter_info (int index, char** name, char** shortName, char
 			if (out) *out = 0;
 			if (bypass) *bypass = 0;
 			if (steps) *steps = 0;
-			if (defaultValueUnmapped) *defaultValueUnmapped = 0.f; // Fix
+			if (defaultValueUnmapped) *defaultValueUnmapped = {{=it.defaults[c]}};
 			break;
 	{{~}}
 	}
@@ -2725,7 +2847,7 @@ function handleInput(e) {
   
   {{~it.control_inputs:c}}
   <label for="{{=c}}">{{=c}}</label>
-  <input type="range" id="{{=c}}" name="{{=c}}" min="0" max="1" value="0.5" step="any"><br>{{~}}
+  <input type="range" id="{{=c}}" name="{{=c}}" min="0" max="1" value="{{=it.defaults[c]}}" step="any"><br>{{~}}
 
   <button onclick="begin()">Start</button>
 </body>
@@ -2745,7 +2867,9 @@ const Plugin = {
 		this.fs = 0;
 		this.{{=it.firstRun}} = 1;
 
-		this.{{=it.params}} = [{{=it.control_inputs.map(c => '"' + c + '"').join(", ")}}];
+		this.{{=it.params}} = new Map([{{~it.control_inputs:c}}
+			["{{=c}}", "{{=it.control[c]}}"],{{~}}
+		]);
 
 		{{~it.init:d}}
 		{{=d}};{{~}}{{~it.control_inputs:c}}
@@ -2767,7 +2891,7 @@ const Plugin = {
 	},
 
 	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {{{~it.control_inputs:c}}
-		if (this.{{=it.firstRun}} || this.{{=c}} !== this.{{=it.previous[c]}})
+		if (this.{{=it.firstRun}} || this.{{=it.control[c]}} !== this.{{=it.previous[c]}})
 			this.{{=it.changed[c]}} = true;{{~}}{{~it.controls_rate:c}}
 		if ({{=c.condition}}) {{{~c.stmts: s}}
 			{{=it.statement(s, 3)}}{{~}}
@@ -2782,7 +2906,7 @@ const Plugin = {
 			{{=u}};{{~}}{{~it.output_updates:u}}
 			{{=u}};{{~}}
 		}{{~it.control_inputs:c}}
-		this.{{=it.previous[c]}} = this.{{=c}};{{~}}
+		this.{{=it.previous[c]}} = this.{{=it.control[c]}};{{~}}
 		this.{{=it.firstRun}} = 0;
 	}
 }
@@ -2806,9 +2930,10 @@ class PluginProcessor extends AudioWorkletProcessor {
 				this.instance.reset();
 			}
 			else if (e.data.type === "paramChange") {
+				const key = this.instance.{{=it.params}}.get(e.data.id);
 				const value = Number(e.data.value);
-				if (this.instance.{{=it.params}}.includes(e.data.id) && Number.isFinite(value))
-					this.instance[e.data.id] = value;
+				if (key && Number.isFinite(value))
+					this.instance[key] = value;
 			}
 		}
 	}
@@ -2834,7 +2959,9 @@ registerProcessor("PluginProcessor", PluginProcessor);
   // src/templates/d_processor_template.js
   var require_d_processor_template = __commonJS({
     "src/templates/d_processor_template.js"(exports, module) {
-      module.exports = `struct {{=it.class_name}}
+      module.exports = `{{?it.math}}static import std.math;
+
+{{?}}struct {{=it.class_name}}
 {
 nothrow:
 public:
@@ -2859,7 +2986,7 @@ public:
 
     void process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}})
     {{{~it.control_inputs:c}}
-        if ({{=it.firstRun}} || {{=c}} != {{=it.previous[c]}})
+        if ({{=it.firstRun}} || {{=it.control[c]}} != {{=it.previous[c]}})
             {{=it.changed[c]}} = 1;{{~}}{{~it.controls_rate:c}}
         if ({{=c.condition}}) {{{~c.stmts: s}}
             {{=it.statement(s, 3)}}{{~}}
@@ -2874,18 +3001,18 @@ public:
             {{=u}};{{~}}{{~it.output_updates:u}}
             {{=u}};{{~}}
         }{{~it.control_inputs:c}}
-        {{=it.previous[c]}} = {{=c}};{{~}}
+        {{=it.previous[c]}} = {{=it.control[c]}};{{~}}
         {{=it.firstRun}} = 0;
     }
 
     {{~it.control_inputs:c}}
     float get{{=c}}()
     {
-        return {{=c}};
+        return {{=it.control[c]}};
     }
     void set{{=c}}(float value)
     {
-        {{=c}} = value;
+        {{=it.control[c]}} = value;
     }
     {{~}}
 
@@ -2913,6 +3040,7 @@ private:
       (function() {
         "use strict";
         const { parseSource } = require_preprocessor();
+        const { checkOptions } = require_functions();
         function createDefaultEnv() {
           return {
             "parser": require_grammar(),
@@ -2939,8 +3067,9 @@ private:
         function compile(env, debug, code, initial_block, control_inputs = [], initial_values = {}, target_lang, options) {
           if (!env)
             env = createDefaultEnv();
+          checkOptions(target_lang, options);
           const tree = parseSource(env.parser, code, options);
-          const scopes = env.extended_syntax.validate(tree);
+          const scopes = env.extended_syntax.validate(tree, options?.bindings);
           if (debug) {
             console.log(tree);
             console.log(scopes.join(""));
@@ -2952,7 +3081,7 @@ private:
             console.log(String(graph), String(init));
             console.log(schedule.map(String), scheduleInit.map(String));
           }
-          return env.output_generation.convert(env.doT, env.templates, target_lang, graph, init, schedule, scheduleInit);
+          return env.output_generation.convert(env.doT, env.templates, target_lang, graph, init, schedule, scheduleInit, options);
         }
         exports.compile = compile;
       })();
