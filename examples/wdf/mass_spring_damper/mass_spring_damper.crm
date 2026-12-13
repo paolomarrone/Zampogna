@@ -1,0 +1,22 @@
+include <wdf.crm>
+
+position = mass_spring_damper(force, frequency, damping) {
+	f0 = (0.001 + 0.04 * frequency) * fs
+	ratio = 0.01 + 0.99 * damping
+	angular = 6.283185307179586 * f0
+	mass = 0.01
+	stiffness = angular * angular * mass
+	dashpot = 2 * ratio * mass * angular
+
+	# Force corresponds to voltage, velocity to current.
+	bD, RD = wdf_resistor(aD, dashpot)
+	bM, RM = wdf_inductor(aM, mass)
+	bK, RK = wdf_capacitor(aK, 1 / stiffness)
+	bF = wdf_voltage_source_root(aF, force)
+	aF, aD, aM, aK, _ = wdf_4port_series(bF, bD, bM, bK, RD, RM, RK)
+
+	@aM = 0
+	@aK = 0
+
+	position = -0.5 * (aK + bK) / stiffness
+}

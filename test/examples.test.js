@@ -36,149 +36,66 @@ const sampleRate = 48000
 const impulse = new Float32Array(4096)
 impulse[0] = 1
 
-function brickworks(name, initial) {
+function example(group, entry, initial, outputs = ['y']) {
 	return {
-		name,
-		file: `examples/brickworks/${name}/${name}.crm`,
-		entry: name,
+		name: group === 'wdf' ? 'wdf_' + entry : entry,
+		file: `examples/${group}/${entry}/${entry}.crm`,
+		entry,
 		controls: Object.keys(initial),
 		sampleRate,
 		initial,
-		outputs: ['y']
+		outputs
 	}
 }
 
-const phaser = brickworks('fx_phaser', { rate: 1, amount: 2, center: 1000 })
-const cabinet = brickworks('fx_cab', { cutoff_low: 50, cutoff_high: 50, tone: 50 })
-const equalizer = brickworks('fx_eq_3band', {
-	ls_cutoff: 120, ls_gain: 6, ls_q: 0.7,
-	peak_cutoff: 1000, peak_gain: -6, peak_bw: 1,
-	hs_cutoff: 8000, hs_gain: 3, hs_q: 0.7
-})
-const compressor = brickworks('fx_comp', { threshold: -26, ratio: 4, attack: 4, release: 120, gain: 3 })
-const noiseGate = brickworks('fx_noise_gate', { threshold: -28, ratio: 4, attack: 2, release: 90 })
+function comparison(name, initial = {}, externals = {}) {
+	return {
+		...example('wdf_comp/crm', name, initial),
+		name: 'wdf_comp_' + name,
+		entry: 'paper_' + name,
+		externals
+	}
+}
 
-const examples = [phaser, cabinet, equalizer, compressor, noiseGate, {
+const eq3 = {
 	name: 'eq3',
 	file: 'examples/eq3/eq3.crm',
 	entry: 'eq3',
 	controls: ['bass', 'mid', 'treble', 'trim'],
 	sampleRate,
-	parameters: { bass: 6, mid: -3, treble: 3, trim: 0 },
+	initial: { bass: 6, mid: -3, treble: 3, trim: 0 },
 	outputs: ['y']
-}, {
-	name: 'lp_wdf',
-	file: 'examples/lp_wdf/lp_wdf.crm',
-	entry: 'lp_filter',
-	controls: ['cutoff'],
-	sampleRate,
-	parameters: { cutoff: 0.5 },
-	outputs: ['low']
-}, {
-	name: 'wdf_rc_highpass',
-	file: 'examples/wdf_rc_highpass/rc_highpass.crm',
-	entry: 'rc_highpass',
-	controls: ['cutoff'],
-	sampleRate,
-	parameters: { cutoff: 0.5 },
-	outputs: ['high']
-}, {
-	name: 'wdf_rl_split',
-	file: 'examples/wdf_rl_split/rl_split.crm',
-	entry: 'rl_split',
-	controls: ['cutoff'],
-	sampleRate,
-	parameters: { cutoff: 0.5 },
-	outputs: ['low', 'high']
-}, {
-	name: 'wdf_series_rlc',
-	file: 'examples/wdf_series_rlc/series_rlc.crm',
-	entry: 'series_rlc',
-	controls: ['frequency', 'q'],
-	sampleRate,
-	parameters: { frequency: 0.35, q: 0.5 },
-	outputs: ['low', 'band', 'high']
-}, {
-	name: 'wdf_parallel_rlc',
-	file: 'examples/wdf_parallel_rlc/parallel_rlc.crm',
-	entry: 'parallel_rlc',
-	controls: ['frequency', 'q'],
-	sampleRate,
-	parameters: { frequency: 0.35, q: 0.5 },
-	outputs: ['band', 'notch']
-}, {
-	name: 'wdf_allpass',
-	file: 'examples/wdf_allpass/allpass.crm',
-	entry: 'wdf_allpass',
-	controls: ['cutoff'],
-	sampleRate,
-	parameters: { cutoff: 0.5 },
-	outputs: ['allpass']
-}, {
-	name: 'wdf_lc_ladder',
-	file: 'examples/wdf_lc_ladder/lc_ladder.crm',
-	entry: 'lc_ladder',
-	controls: ['cutoff'],
-	sampleRate,
-	parameters: { cutoff: 0.35 },
-	outputs: ['low']
-}, {
-	name: 'wdf_guitar_pickup',
-	file: 'examples/wdf_guitar_pickup/guitar_pickup.crm',
-	entry: 'guitar_pickup',
-	controls: ['tone'],
-	sampleRate,
-	parameters: { tone: 0.5 },
-	outputs: ['output']
-}, {
-	name: 'wdf_mass_spring_damper',
-	file: 'examples/wdf_mass_spring_damper/mass_spring_damper.crm',
-	entry: 'mass_spring_damper',
-	controls: ['frequency', 'damping'],
-	sampleRate,
-	parameters: { frequency: 0.2, damping: 0.3 },
-	outputs: ['position']
-}, {
-	name: 'wdf_comp_rc_lowpass',
-	file: 'examples/wdf_comp/crm/rc_lowpass/rc_lowpass.crm',
-	entry: 'paper_rc_lowpass',
-	controls: [],
-	sampleRate,
-	parameters: {},
-	outputs: ['low']
-}, {
-	name: 'wdf_comp_preamp_eq',
-	file: 'examples/wdf_comp/crm/preamp_eq/preamp_eq.crm',
-	entry: 'paper_preamp_eq',
-	controls: [],
-	sampleRate,
-	parameters: {},
-	outputs: ['output']
-}, {
-	name: 'wdf_comp_diode_clipper',
-	file: 'examples/wdf_comp/crm/diode_clipper/diode_clipper.crm',
-	entry: 'paper_diode_clipper',
-	controls: [],
-	sampleRate,
-	parameters: {},
-	externals: {
-		wdf_log: Math.log,
-		wdf_sign: Math.sign,
-		wdf_omega4: omega4
-	},
-	outputs: ['output']
-}, {
-	name: 'wdf_comp_baxandall_eq',
-	file: 'examples/wdf_comp/crm/baxandall_eq/baxandall_eq.crm',
-	entry: 'paper_baxandall_eq',
-	controls: ['bass', 'treble'],
-	sampleRate,
-	parameters: { bass: 0.5, treble: 0.5 },
-	externals: {
+}
+const rc = example('wdf', 'rc_lowpass', { cutoff: 0.5 }, ['low'])
+const rl = example('wdf', 'rl_split', { cutoff: 0.5 }, ['low', 'high'])
+const seriesRLC = example('wdf', 'series_rlc', { frequency: 0.35, q: 0.5 }, ['low', 'band', 'high'])
+const parallelRLC = example('wdf', 'parallel_rlc', { frequency: 0.35, q: 0.5 }, ['band', 'notch'])
+const allpass = example('wdf', 'allpass', { cutoff: 0.5 }, ['allpass'])
+
+const phaser = example('brickworks', 'fx_phaser', { rate: 1, amount: 2, center: 1000 })
+const cabinet = example('brickworks', 'fx_cab', { cutoff_low: 50, cutoff_high: 50, tone: 50 })
+const equalizer = example('brickworks', 'fx_eq_3band', {
+	ls_cutoff: 120, ls_gain: 6, ls_q: 0.7,
+	peak_cutoff: 1000, peak_gain: -6, peak_bw: 1,
+	hs_cutoff: 8000, hs_gain: 3, hs_q: 0.7
+})
+const compressor = example('brickworks', 'fx_comp', { threshold: -26, ratio: 4, attack: 4, release: 120, gain: 3 })
+const noiseGate = example('brickworks', 'fx_noise_gate', { threshold: -28, ratio: 4, attack: 2, release: 90 })
+
+const impulseExamples = [
+	eq3, phaser, cabinet, equalizer, compressor, noiseGate,
+	rc, rl, seriesRLC, parallelRLC, allpass,
+	example('wdf', 'rc_highpass', { cutoff: 0.5 }, ['high']),
+	example('wdf', 'lc_ladder', { cutoff: 0.35 }, ['low']),
+	example('wdf', 'guitar_pickup', { tone: 0.5 }),
+	example('wdf', 'mass_spring_damper', { frequency: 0.2, damping: 0.3 }, ['position']),
+	comparison('rc_lowpass'),
+	comparison('preamp_eq'),
+	comparison('diode_clipper', {}, { wdf_log: Math.log, wdf_sign: Math.sign, wdf_omega4: omega4 }),
+	comparison('baxandall_eq', { bass: 0.5, treble: 0.5 }, {
 		baxandall_scattering: index => baxandallMidpointMatrix48k[index]
-	},
-	outputs: ['output']
-}]
+	})
+]
 
 function compileProcessor(entry, source, externals = {}) {
 	const files = compile({ entry, source, controls: [] }, 'js')
@@ -536,7 +453,7 @@ function writeImpulsePlot(example, series) {
 	const width = 800
 	const height = 320
 	const padding = 50
-	const parameters = Object.entries(example.parameters ?? example.initial ?? {})
+	const parameters = Object.entries(example.initial)
 	const labels = []
 	for (let i = 0; i < parameters.length; i += 5) {
 		const line = parameters.slice(i, i + 5).map(([name, value]) => `${name} ${value}`).join(', ')
@@ -958,7 +875,7 @@ test('an external without arguments is ready before control expressions use it',
 })
 
 test('examples generate every target', () => {
-	for (const example of examples) {
+	for (const example of impulseExamples) {
 		for (const target of targets) {
 			const files = compile(example, target)
 			assert.ok(files.length > 0, `${example.name} generated no ${target} files`)
@@ -968,7 +885,7 @@ test('examples generate every target', () => {
 })
 
 test('examples produce finite impulse responses', () => {
-	for (const example of examples) {
+	for (const example of impulseExamples) {
 		const outputs = renderOutputs(createProcessor(example), impulse, example.outputs.length)
 
 		for (const output of outputs) {
@@ -982,10 +899,10 @@ test('examples produce finite impulse responses', () => {
 				label: example.outputs[index],
 				data: data.subarray(0, plotLength)
 			}))
-			if (example.name === 'lp_wdf') {
+			if (example === rc) {
 				series.push({
 					label: 'reference',
-					data: referenceImpulse(plotLength, example.sampleRate, example.parameters.cutoff),
+					data: referenceImpulse(plotLength, example.sampleRate, example.initial.cutoff),
 					color: '#e07a1f',
 					reference: true
 				})
@@ -996,25 +913,56 @@ test('examples produce finite impulse responses', () => {
 })
 
 test('eq3 starts flat and smooths changes in linear output gain', () => {
-	const example = examples.find(e => e.name === 'eq3')
-	const processor = createProcessor({ ...example, parameters: {} })
+	const processor = createProcessor({ ...eq3, initial: {} })
 	const input = Float32Array.of(1, -0.5, 0.25)
 	assert.deepEqual(render(processor, input, [3]), input)
 	processor.instance.trim = 20 * Math.log10(2)
 	const step = render(processor, Float32Array.of(1, 1), [1, 1])
-	const a = 1 / (1 + 0.01 * example.sampleRate)
+	const a = 1 / (1 + 0.01 * sampleRate)
 	assert.equal(step[0], Math.fround(1 + a))
 	assert.equal(step[1], Math.fround(1 + a + a * (1 - a)))
 })
 
-test('lp_wdf has a stable and deterministic impulse response', () => {
-	const example = examples.find(e => e.name === 'lp_wdf')
+test('RL and parallel RLC outputs sum to the input', () => {
+	for (const circuit of [rl, parallelRLC]) {
+		const [a, b] = renderBlock(createProcessor(circuit), [impulse], 2)
+		for (let i = 0; i < impulse.length; i++)
+			near(a[i] + b[i], impulse[i])
+	}
+})
+
+test('the WDF allpass preserves magnitude as cutoff changes', () => {
+	for (const cutoff of [0, 0.5, 1]) {
+		const [h] = renderBlock(createProcessor({ ...allpass, initial: { cutoff } }), [impulse])
+		for (const hz of [0, 100, 1000, 10000, sampleRate / 2])
+			near(magnitude(h, hz), 1)
+	}
+})
+
+test('series RLC matches the three state-variable filter outputs', () => {
+	const { frequency, q } = seriesRLC.initial
+	const g = Math.PI * (0.005 + 0.195 * frequency)
+	const k = 1 / (0.5 + 9.5 * q)
+	const svf = createProcessor({
+		file: 'lib/filters.crm', entry: 'svf_g', sampleRate,
+		controls: ['g', 'k'], initial: { g, k }
+	})
+	const [lp, bp, hp] = renderBlock(svf, [impulse], 3)
+	const [low, band, high] = renderBlock(createProcessor(seriesRLC), [impulse], 3)
+	for (let i = 0; i < impulse.length; i++) {
+		near(low[i], lp[i])
+		near(band[i], k * bp[i])
+		near(high[i], hp[i])
+	}
+})
+
+test('RC lowpass has a stable and deterministic impulse response', () => {
 	const input = new Float32Array(64)
 	input[0] = 1
 
-	const processor = createProcessor(example)
+	const processor = createProcessor(rc)
 	const complete = render(processor, input, [input.length])
-	const expected = referenceImpulse(input.length, example.sampleRate, example.parameters.cutoff)
+	const expected = referenceImpulse(input.length, rc.sampleRate, rc.initial.cutoff)
 
 	for (let i = 0; i < complete.length; i++) {
 		assert.ok(Number.isFinite(complete[i]))
@@ -1024,7 +972,7 @@ test('lp_wdf has a stable and deterministic impulse response', () => {
 	processor.instance.reset()
 	assert.deepEqual(render(processor, input, [input.length]), complete)
 
-	const split = render(createProcessor(example), input, [7, 13, 44])
+	const split = render(createProcessor(rc), input, [7, 13, 44])
 	assert.deepEqual(split, complete)
 })
 

@@ -1,0 +1,22 @@
+include <wdf.crm>
+
+low, band, high = series_rlc(x, frequency, q) {
+	f0 = (0.005 + 0.195 * frequency) * fs
+	quality = 0.5 + 9.5 * q
+	angular = 6.283185307179586 * f0
+	C = 1e-7
+	L = 1 / (angular * angular * C)
+	R = angular * L / quality
+
+	bR, RR = wdf_resistor(aR, R)
+	bL, RL = wdf_inductor(aL, L)
+	bC, RC = wdf_capacitor(aC, C)
+	bV = wdf_voltage_source_root(aV, x)
+	aV, aR, aL, aC, _ = wdf_4port_series(bV, bR, bL, bC, RR, RL, RC)
+	@aL = 0
+	@aC = 0
+
+	low = -0.5 * (aC + bC)
+	band = -0.5 * (aR + bR)
+	high = -0.5 * (aL + bL)
+}

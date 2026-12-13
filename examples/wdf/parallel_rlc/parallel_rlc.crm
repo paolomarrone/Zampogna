@@ -1,0 +1,24 @@
+include <wdf.crm>
+
+band, notch = parallel_rlc(x, frequency, q) {
+	f0 = (0.005 + 0.195 * frequency) * fs
+	quality = 0.5 + 9.5 * q
+	angular = 6.283185307179586 * f0
+	C = 1e-8
+	L = 1 / (angular * angular * C)
+	R = quality / (angular * C)
+	sourceR = 1000
+
+	bS, RS = wdf_resistor(aS, sourceR)
+	bR, RR = wdf_resistor(aR, R)
+	bL, RL = wdf_inductor(aL, L)
+	bC, RC = wdf_capacitor(aC, C)
+	bP, aR, aL, aC, RP = wdf_4port_parallel(aP, bR, bL, bC, RR, RL, RC)
+	bV = wdf_voltage_source_root(aV, x)
+	aV, aS, aP, _ = wdf_3port_series(bV, bS, bP, RS, RP)
+	@aL = 0
+	@aC = 0
+
+	band = -0.5 * (aP + bP)
+	notch = -0.5 * (aS + bS)
+}

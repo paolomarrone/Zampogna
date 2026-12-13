@@ -64,13 +64,13 @@ The CLI defaults to C++. Use `-t` to select `C`, `cpp`, `js`, `d`, `MATLAB`,
 
 ## DSP library and examples
 
-The [DSP library](lib/README.md) is a free reimplementation of selected
-[Orastron Brickworks](https://github.com/Orastron/brickworks) modules in Ciaramella.
-It includes filters, EQs, oscillators, envelopes, noise generators and mixers.
+The [DSP library](lib/README.md) includes wave digital elements and a free
+reimplementation of selected [Orastron Brickworks](https://github.com/Orastron/brickworks)
+modules in Ciaramella.
 
 - [Effects](examples/brickworks#effects) — phaser, cabinet, three-band EQ, compressor and noise gate.
 - [Synths](examples/brickworks#synths) — two monophonic instruments you can play in the browser.
-- [Wave digital filters](examples/) — from an [RC highpass](examples/wdf_rc_highpass) to a [guitar pickup](examples/wdf_guitar_pickup).
+- [Wave digital filters](examples/wdf) — from an [RC highpass](examples/wdf/rc_highpass) to a [guitar pickup](examples/wdf/guitar_pickup).
 - [wdf_compiler comparison](examples/wdf_comp) — four circuits, output checks and benchmarks.
 
 ### Using the library
@@ -104,11 +104,11 @@ own line outside blocks. Files share one global scope and load once per compilat
 
 ### Running the examples
 
-To try the [WDF lowpass](examples/lp_wdf) with a microphone, start a local server.
+To try the [WDF lowpass](examples/wdf/rc_lowpass) with a microphone, start a local server.
 
 ```sh
-./examples/lp_wdf/build.sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory examples/lp_wdf/build/js
+node src/zampogna-cli.js -t js -i rc_lowpass -c cutoff -V cutoff=0.5 examples/wdf/rc_lowpass/rc_lowpass.crm
+python3 -m http.server 8000 --bind 127.0.0.1 --directory build/js
 ```
 
 Open [main.html](http://127.0.0.1:8000/main.html) and click **Start**.

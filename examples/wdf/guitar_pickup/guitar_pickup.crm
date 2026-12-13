@@ -1,0 +1,29 @@
+include <wdf.crm>
+
+y = guitar_pickup(x, tone) {
+	coilR = 6000
+	coilL = 2.5
+	cableC = 570e-12
+	loadR = 333333
+	toneC = 22e-9
+	toneR = 1000 + 249000 * tone
+
+	bToneR, RToneR = wdf_resistor(aToneR, toneR)
+	bToneC, RToneC = wdf_capacitor(aToneC, toneC)
+	bTone, aToneR, aToneC, RTone = wdf_3port_series(aTone, bToneR, bToneC, RToneR, RToneC)
+
+	bLoad, RLoad = wdf_resistor(aLoad, loadR)
+	bCable, RCable = wdf_capacitor(aCable, cableC)
+	bOutput, aLoad, aCable, aTone, ROutput = wdf_4port_parallel(aOutput, bLoad, bCable, bTone, RLoad, RCable, RTone)
+
+	bCoilR, RCoilR = wdf_resistor(aCoilR, coilR)
+	bCoilL, RCoilL = wdf_inductor(aCoilL, coilL)
+	bV = wdf_voltage_source_root(aV, x)
+	aV, aCoilR, aCoilL, aOutput, _ = wdf_4port_series(bV, bCoilR, bCoilL, bOutput, RCoilR, RCoilL, ROutput)
+
+	@aToneC = 0
+	@aCable = 0
+	@aCoilL = 0
+
+	y = -0.5 * (aOutput + bOutput)
+}

@@ -1,0 +1,12 @@
+include <wdf.crm>
+
+y = allpass(x, cutoff) {
+	frequency = (0.001 + 0.249 * cutoff) * fs
+	R = 1000
+	C = 1 / (6.283185307179586 * frequency * R)
+	b, RC = wdf_capacitor(x, C)
+	rho = (RC - R) / (RC + R)
+
+	y = rho * x + b - rho * delay1(y)
+	@y = 0
+}

@@ -1,8 +1,9 @@
 # Ciaramella DSP library
 
-A free reimplementation of selected modules from [Orastron's Brickworks](https://github.com/Orastron/brickworks).
+Wave digital elements and a free reimplementation of selected modules from
+[Orastron's Brickworks](https://github.com/Orastron/brickworks).
 
-[Filters](#filters) · [EQ](#eq) · [IIR](#iir) · [Oscillators](#oscillators) · [Noise](#noise) · [Envelope](#envelope) · [Control](#control) · [Mixing](#mixing)
+[Filters](#filters) · [EQ](#eq) · [IIR](#iir) · [WDF](#wdf) · [Oscillators](#oscillators) · [Noise](#noise) · [Envelope](#envelope) · [Control](#control) · [Mixing](#mixing)
 
 From the repository root, compile the state variable filter into `build/C/`.
 
@@ -72,6 +73,32 @@ See the [three-band EQ](https://github.com/paolomarrone/Zampogna/blob/main/examp
 iir1(x, b0, b1, a1)
 iir2(x, b0, b1, b2, a1, a2)
 ```
+
+## WDF
+
+[wdf.crm](wdf.crm) uses voltage waves. `a` is the incident wave, `b` the
+reflected wave and `R0` the port resistance. The port voltage is `(a + b) / 2`.
+
+| Element | Parameter |
+| --- | --- |
+| `b, R0 = wdf_resistor(a, R)` | Resistance in Ω |
+| `b, R0 = wdf_capacitor(a, C)` | Capacitance in F |
+| `b, R0 = wdf_inductor(a, L)` | Inductance in H |
+| `b = wdf_voltage_source_root(a, voltage)` | Source voltage in V |
+
+Adaptors take the parent wave first, then the child waves and their port
+resistances. They return the outgoing waves in the same order and the
+resistance seen by the parent.
+
+```text
+bu, bl, br, R0 = wdf_3port_series(au, al, ar, Rl, Rr)
+bu, bl, br, R0 = wdf_3port_parallel(au, al, ar, Rl, Rr)
+bu, b1, b2, b3, R0 = wdf_4port_series(au, a1, a2, a3, R1, R2, R3)
+bu, b1, b2, b3, R0 = wdf_4port_parallel(au, a1, a2, a3, R1, R2, R3)
+```
+
+See the [RC lowpass](https://github.com/paolomarrone/Zampogna/blob/main/examples/wdf/rc_lowpass/rc_lowpass.crm)
+for a complete circuit.
 
 ## Oscillators
 

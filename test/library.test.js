@@ -83,6 +83,21 @@ test('IIR feedback uses normalized denominator coefficients', () => {
 	assert.deepEqual(renderBlock(second, x)[0], Float32Array.of(1, 0.75, -0.5625, -0.328125))
 })
 
+test('WDF adaptors conserve power across unequal port resistances', () => {
+	for (const [entry, params, a] of [
+		['wdf_3port', { Rl: 2, Rr: 3 }, [1, 0.5, -1]],
+		['wdf_4port', { R1: 2, R2: 3, R3: 5 }, [1, 0.5, -1, 0.25]]
+	]) {
+		for (const kind of ['series', 'parallel']) {
+			const adaptor = block('wdf', entry + '_' + kind, params)
+			const b = renderBlock(adaptor, a.map(x => [x]), a.length + 1).map(ch => ch[0])
+			const resistance = [b.pop(), ...Object.values(params)]
+			const power = waves => waves.reduce((sum, v, i) => sum + v * v / resistance[i], 0)
+			near(power(a), power(b))
+		}
+	}
+})
+
 test('first-order filters are complementary at the prewarped cutoff', () => {
 	const run = (entry, params = {}) => renderBlock(block('filters', entry, { fc, ...params }), [impulse])[0]
 	const lp = run('lp1')
