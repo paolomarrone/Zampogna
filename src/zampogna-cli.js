@@ -33,6 +33,7 @@
 		"  -i, --initial-block <name>    Initial block name (required)",
 		"  -c, --controls <ids>          Control inputs, comma-separated",
 		"  -V, --initial-values <pairs>  Initial values, comma-separated key=value pairs",
+		"  -I, --include-path <dir>      Search directory for <file.crm> (repeatable)",
 		"  -B, --bindings <pairs>        Function bindings, comma-separated name=symbol pairs",
 		"  -H, --headers <files>         C or C++ headers, comma-separated",
 		"  -t, --target <lang>           Target language (default: cpp)",
@@ -47,10 +48,11 @@
 	let options = {
 		"-i": "",
 		"-t": "cpp",
-		"-o": "build", 
+		"-o": "build",
 		"-d": "false",
 		"-c": "",
 		"-V": "",
+		"-I": [],
 		"-B": "",
 		"-H": ""
 	}
@@ -58,6 +60,7 @@
 		"--initial-block": "-i",
 		"--controls": "-c",
 		"--initial-values": "-V",
+		"--include-path": "-I",
 		"--bindings": "-B",
 		"--headers": "-H",
 		"--target": "-t",
@@ -81,13 +84,19 @@
 
 	for (let a = 0; a < args.length; a++) {
 		const arg = args[a]
+		if (arg.startsWith('-I') && arg.length > 2) {
+			options['-I'].push(arg.slice(2))
+			continue
+		}
 		const option = long_options[arg] || arg
 		if (options.hasOwnProperty(option)) {
 			const value = args[a + 1]
 			const next_option = long_options[value] || value
-			if (value === undefined || options.hasOwnProperty(next_option))
+			if (value === undefined || value.startsWith('-I') || options.hasOwnProperty(next_option))
 				throw new Error("Bad syntax. " + usage);
-			if ((option === '-B' || option === '-H') && options[option])
+			if (option === '-I')
+				options[option].push(value)
+			else if ((option === '-B' || option === '-H') && options[option])
 				options[option] += ',' + value
 			else
 				options[option] = value
@@ -127,7 +136,9 @@
 	const bindings = pairs(options['-B'], 'binding')
 	const headers = options['-H'] ? options['-H'].split(',') : []
 	const code = fs.readFileSync(filename, 'utf8')
-	const files = zampogna.compile(null, debug, code, options["-i"], control_inputs, initial_values, options["-t"], { filename, bindings, headers })
+	const files = zampogna.compile(null, debug, code, options["-i"], control_inputs, initial_values, options["-t"], {
+		filename, bindings, headers, includePaths: options['-I']
+	})
 
 	const output_dir = path.normalize(path.join(options['-o'], options["-t"]))
 	fs.mkdirSync(output_dir, { recursive: true })

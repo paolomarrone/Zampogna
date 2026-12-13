@@ -6,9 +6,13 @@ const os = require('node:os')
 const path = require('node:path')
 const vm = require('node:vm')
 const zampogna = require('../src/zampogna')
+const bundle = require('../scripts/gen-web')
 
-function compile(code, options) {
-	return zampogna.compile(null, false, code, 'main', [], {}, 'C', options)
+const browser = {}
+vm.runInNewContext(bundle(), browser)
+
+function compile(code, options, compiler = zampogna) {
+	return compiler.compile(null, false, code, 'main', [], {}, 'C', options)
 }
 
 function tempDir(t) {
@@ -61,16 +65,93 @@ test('Node recognizes an include of the entry file through a symlink', t => {
 	assert.throws(() => compile('include "main.crm"', { filename }), /Circular include/)
 })
 
+test('CLI searches -I directories in order, then the standard library', t => {
+	const dir = tempDir(t)
+	for (const name of ['src', 'first dir', 'second'])
+		fs.mkdirSync(path.join(dir, name))
+	const main = 'y = main(x) { y = gain(x, factor); }'
+	const wrong = 'factor = 0'
+	fs.writeFileSync(path.join(dir, 'src/main.crm'), 'include <mix.crm>\n' + main)
+	fs.writeFileSync(path.join(dir, 'src/mix.crm'), wrong)
+	fs.writeFileSync(path.join(dir, 'first dir/mix.crm'), 'include "level.crm"\ninclude <gain.crm>')
+	fs.writeFileSync(path.join(dir, 'first dir/level.crm'), 'factor = 3')
+	fs.writeFileSync(path.join(dir, 'second/mix.crm'), wrong)
+	fs.writeFileSync(path.join(dir, 'second/gain.crm'), 'include <control.crm>\ny = gain(x, g) { y = x * g; }')
+
+	const cli = require.resolve('../src/zampogna-cli')
+	execFileSync(process.execPath, [cli, '-i', 'main', '-t', 'C', '-I', 'first dir', '-Isecond', 'src/main.crm'], { cwd: dir })
+	const expected = compile('factor = 3\ny = gain(x, g) { y = x * g; }\n' + main)
+	for (const file of expected)
+		assert.equal(fs.readFileSync(path.join(dir, 'build/C', file.name), 'utf8'), file.str)
+})
+
+test('CLI rejects a missing directory before -Idir', () => {
+	const cli = require.resolve('../src/zampogna-cli')
+	assert.throws(() => execFileSync(process.execPath, [cli, '-I', '-Isecond'], { stdio: 'pipe' }), /Bad syntax/)
+})
+
+test('quoted includes stay local and share file identity with angle includes', t => {
+	const dir = tempDir(t)
+	const filename = path.join(dir, 'main.crm')
+	const main = 'y = main(x) { y = x * k; }'
+	fs.writeFileSync(path.join(dir, 'mix.crm'), 'k = 2')
+	const both = 'include <mix.crm>\ninclude "./mix.crm"\n' + main
+	assert.deepEqual(compile(both, { filename, includePaths: [dir] }), compile('k = 2\n' + main))
+	assert.throws(() => compile('include "filters.crm"', { filename }), /include "filters.crm"/)
+	assert.throws(() => compile('include <mix.crm>\n' + main, { filename }), /ID not found: k/)
+	fs.writeFileSync(filename, 'include <main.crm>')
+	assert.throws(() => compile('include <main.crm>', { filename, includePaths: [dir] }), /Circular include/)
+})
+
+test('standard includes work without a filename in Node and the browser', () => {
+	const code = [
+		'include <eq.crm>; # also includes filters',
+		'include <filters.crm>',
+		'y = main(x) { y = peak(x, 1000, 1, 3); }'
+	].join('\n')
+	const run = options => compile(code, options, browser.zampogna)
+	const expected = compile(code)
+	assert.match(expected[1].str, /tanf\(/)
+	assert.equal(run()[1].str, expected[1].str)
+
+	const filters = fs.readFileSync(path.join(__dirname, '../lib/filters.crm'), 'utf8')
+	const options = sources({
+		'/custom/filters.crm': 'include "custom.crm"',
+		'/custom/custom.crm': filters.replace('tan(', 'sin(')
+	})
+	options.includePaths = ['/absent', '/custom']
+	const custom = compile(code, options)
+	assert.match(custom[1].str, /sinf\(/)
+	assert.equal(run(options)[1].str, custom[1].str)
+})
+
+test('an async reader cannot silently fall back to the standard library', () => {
+	const options = sources({})
+	options.includePaths = ['/custom']
+	options.readFile = async () => ''
+	assert.throws(() => compile('include <mix.crm>\ny = main(x) { y = gain(x, 2); }', options),
+		/readFile.*synchronously/)
+})
+
+test('invalid include paths and library errors are reported at the source', t => {
+	for (const includePaths of ['dir', [1], ['']])
+		assert.throws(() => compile('y = main(x) { y = x; }', { includePaths }), /includePaths/)
+	assert.throws(() => compile('# test\ninclude <missing.crm>'), /<input>:2: include <missing.crm>/)
+	assert.throws(() => compile('include <>'), /expected include/)
+	const dir = tempDir(t)
+	fs.writeFileSync(path.join(dir, 'mix.crm'), 'y = ;')
+	assert.throws(() => compile('include <mix.crm>', { includePaths: [dir] }), /mix\.crm:1: Parse error/)
+})
+
 test('browser loads each source once per compilation', () => {
-	const browser = {}
-	vm.runInNewContext(fs.readFileSync(require.resolve('../web/zampogna-web'), 'utf8'), browser)
-	const code = 'include "lib.crm"\ninclude "./lib.crm"\ny = main(x) { y = twice(x); }'
-	const run = (source, options) => browser.zampogna.compile(null, false, source, 'main', [], {}, 'C', options)
+	const code = 'include "lib.crm"\ninclude "./lib.crm"\ninclude <lib.crm>\ny = main(x) { y = twice(x); }'
+	const run = (source, options) => compile(source, options, browser.zampogna)
 	const filename = '/main.crm'
 	run('include = 2\ny = main(x) { y = include * x; }', { filename })
 	assert.throws(() => run(code, { filename }), /provide resolve and readFile/)
 
 	const options = sources({})
+	options.includePaths = ['/']
 	let reads = 0
 	options.readFile = name => {
 		assert.equal(name, '/lib.crm')
@@ -119,4 +200,14 @@ test('includes share file scope and reject duplicate definitions', () => {
 test('include remains a valid identifier and comments are ignored', () => {
 	const code = 'include = 2\ny = main(x) { y = x * include; }'
 	assert.deepEqual(compile('# include "missing.crm"\n' + code), compile(code))
+	const comparison = 'include = 2\ny = main(x) { y = include < x; }'
+	assert.deepEqual(compile(comparison.replace('= include', '= ...\n include')), compile(comparison))
+})
+
+test('dots in a library filename do not continue the next line', () => {
+	const options = sources({ '/lib/a...crm': 'a = 1', '/lib/b.crm': 'b = 2' })
+	options.includePaths = ['/lib']
+	const main = 'y = main(x) { y = a + b + x; }'
+	assert.deepEqual(compile('include <a...crm>\ninclude <b.crm>\n' + main, options),
+		compile('a = 1\nb = 2\n' + main))
 })

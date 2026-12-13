@@ -14,14 +14,14 @@ The three outputs of `svf` share two integrators. Use `_` to discard the
 bandpass output.
 
 ```text
-include "lib/filters.crm"
+include <filters.crm>
 
 low, high = split(x, fc, q) {
     low, _, high = svf(x, fc, q)
 }
 ```
 
-With a local npm install, use `node_modules/zampogna/lib/filters.crm`.
+Use [`-I`](../README.md#using-the-library) to search your own modules first.
 
 ## Filters
 
@@ -89,7 +89,7 @@ iir2(x, b0, b1, b2, a1, a2)
 Pass both outputs of `phase_gen` to the oscillator for antialiasing.
 
 ```text
-include "lib/osc.crm"
+include <osc.crm>
 
 y = pulse(hz, width) {
     phase, step = phase_gen(hz)

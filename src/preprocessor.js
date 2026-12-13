@@ -15,70 +15,123 @@
 
 'use strict'
 
-const directive = /^[ \t]*include[ \t]*["']/m
-const node = typeof process !== 'undefined' && process.versions?.node
+const directive = /^[ \t]*include[ \t]*["'<]/m
+const includeLine = /^\s*include\s+("([^"]+)"|<([^<>]+)>)\s*;?\s*(?:#.*)?$/
+const continuation = /^[^#]*\.\.\./
 const EOF = 1 // Jison
 
-function parseSource(parser, code, { filename, resolve, readFile } = {}) {
+const library = typeof ZAMPOGNA_LIB === 'undefined' ? null : ZAMPOGNA_LIB
+const node = !library && typeof process !== 'undefined' && process.versions?.node
+
+function sourceFiles({ filename, resolve, readFile, includePaths = [] }) {
+	const fs = node && require('fs')
+	const path = node && require('path')
+	const disk = node && !resolve && !readFile
+	if (disk && filename)
+		filename = fs.existsSync(filename) ? fs.realpathSync(filename) : path.resolve(filename)
+
+	const seen = new Set([filename])
+	return { filename, local, search }
+
+	function load(file, read) {
+		if (file == null)
+			return
+		if (seen.has(file))
+			return { file }
+		const source = read(file)
+		if (source == null)
+			return
+		if (typeof source !== 'string')
+			throw new TypeError('readFile must return source text synchronously')
+		seen.add(file)
+		return { file, source }
+	}
+
+	function diskFile(dir, name) {
+		const file = fs.realpathSync(path.resolve(dir, name))
+		return load(file, () => fs.readFileSync(file, 'utf8'))
+	}
+
+	function local(from, name) {
+		if (!from)
+			throw new Error('include requires a source filename')
+		if (disk)
+			return diskFile(path.dirname(from), name)
+		if (!resolve || !readFile)
+			throw new Error('provide resolve and readFile to load includes')
+		return load(resolve(from, name), readFile)
+	}
+
+	function search(name) {
+		for (const dir of includePaths) {
+			try {
+				// A virtual resolver expects a filename inside the search directory.
+				const found = disk ? diskFile(dir, name) : local(dir + '/.', name)
+				if (found)
+					return found
+			} catch (err) {
+				if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR')
+					throw err
+			}
+		}
+
+		// The package and browser bundle both ship lib/*.crm.
+		name = name.replace(/^(\.\/)+/, '')
+		if (!/^[^/\\]+\.crm$/.test(name))
+			return
+		if (node)
+			return diskFile(path.join(__dirname, '..', 'lib'), name)
+		return load('<' + name + '>', () => library?.[name])
+	}
+}
+
+function parseSource(parser, code, options = {}) {
+	const { includePaths = [] } = options
+	if (!Array.isArray(includePaths) || includePaths.some(dir => typeof dir !== 'string' || !dir.trim() || dir.includes('\0')))
+		throw new Error('Expected includePaths to be an array of directories')
 	if (!directive.test(code))
 		return parser.parse(code)
 
-	if (node && filename && !resolve && !readFile) {
-		const path = require('path')
-		const fs = require('fs')
-		filename = fs.existsSync(filename) ? fs.realpathSync(filename) : path.resolve(filename)
-		resolve = (from, name) => fs.realpathSync(path.resolve(path.dirname(from), name))
-		readFile = file => fs.readFileSync(file, 'utf8')
-	}
-
 	const active = new Set()
-	const done = new Set()
 	const stmts = []
+	const files = sourceFiles(options)
 
-	visit(filename || '<input>', code)
+	visit(files.filename, code)
 	return { name: 'PROGRAM', stmts }
 
 	function visit(file, source) {
-		active.add(file)
+		const label = file || '<input>'
+		active.add(label)
 		const lines = source.split(/\r\n?|\n/)
 		let start = 0
 		for (const [i, line] of lines.entries()) {
-			if (!directive.test(line))
+			if (!directive.test(line) || (i > start && continuation.test(lines[i - 1])))
 				continue
-			parse(file, lines, start, i)
-			include(file, line, i + 1)
+			parse(label, lines, start, i)
+			const next = include(file, line, label + ':' + (i + 1))
+			if (next.source !== undefined)
+				visit(next.file, next.source)
 			start = i + 1
 		}
-		parse(file, lines, start, lines.length)
-		active.delete(file)
-		done.add(file)
+		parse(label, lines, start, lines.length)
+		active.delete(label)
 	}
 
-	function include(from, line, number) {
-		const where = from + ':' + number
-		const match = /^\s*include\s+"([^"]+)"\s*;?\s*(?:#.*)?$/.exec(line)
+	function include(from, line, where) {
+		const match = includeLine.exec(line)
 		if (!match)
-			throw new Error(where + ': expected include "file.crm" on its own line')
-		if (!filename)
-			throw new Error(where + ': include requires a source filename')
-		if (!resolve || !readFile)
-			throw new Error(where + ': provide resolve and readFile to load includes')
-
-		const name = match[1]
-		let file, source
+			throw new Error(where + ': expected include "file.crm" or include <file.crm> on its own line')
+		const [, target, local, name] = match
 		try {
-			file = resolve(from, name)
-			if (active.has(file))
-				throw new Error('Circular include: ' + [...active, file].join(' -> '))
-			if (done.has(file))
-				return
-			source = readFile(file)
-			if (typeof source !== 'string')
+			const found = local ? files.local(from, local) : files.search(name)
+			if (!found)
 				throw new Error('Source file not found')
+			if (active.has(found.file))
+				throw new Error('Circular include: ' + [...active, found.file].join(' -> '))
+			return found
 		} catch (err) {
-			throw new Error(where + ': include "' + name + '": ' + err.message)
+			throw new Error(where + ': include ' + target + ': ' + err.message)
 		}
-		visit(file, source)
 	}
 
 	// Each include separates complete top-level statements.

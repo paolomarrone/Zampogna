@@ -1,4 +1,4 @@
-include "iir.crm"
+include <iir.crm>
 
 # Wichmann-Hill (1982). The products are exact in float32.
 y = white_noise() {

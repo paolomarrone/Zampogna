@@ -42,7 +42,7 @@
     "plot:impulse": "ZAMPOGNA_PLOT=1 node --test test/examples.test.js",
     "plot:library": "node scripts/plot-library.js",
     "gen-grammar": "jison src/grammar.jison src/lex.jisonflex -o src/grammar.js",
-    "gen-web": "esbuild src/zampogna.js --bundle --format=iife --global-name=zampogna --platform=browser --external:fs --external:path --outfile=web/zampogna-web.js"
+    "gen-web": "node scripts/gen-web.js"
   },
   "dependencies": {
     "dot": "1.1.3"

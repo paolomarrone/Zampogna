@@ -1,6 +1,6 @@
 # Reimplemented from Orastron's Brickworks.
 
-include "filters.crm"
+include <filters.crm>
 
 level = db_to_lin(db) {
 	level = pow(10, db / 20)

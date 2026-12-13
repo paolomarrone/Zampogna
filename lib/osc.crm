@@ -1,6 +1,6 @@
 # Reimplemented from Orastron's Brickworks.
 
-include "iir.crm"
+include <iir.crm>
 
 # Carry roundoff so small phase increments accumulate.
 phase = phase_accum(step) {

@@ -75,11 +75,11 @@ It includes filters, EQs, oscillators, envelopes, noise generators and mixers.
 
 ### Using the library
 
-For a gain control with 10 ms smoothing, save this as `main.crm` in the repository root.
+For a gain control with 10 ms smoothing, save this as `main.crm`.
 
 ```text
-include "lib/control.crm"
-include "lib/mix.crm"
+include <control.crm>
+include <mix.crm>
 
 y = main(x, level) {
     y = gain(x, one_pole(level, 0.01))
@@ -90,9 +90,17 @@ y = main(x, level) {
 zampogna -i main -c level -V level=1 main.crm
 ```
 
-Put each `include` on its own line outside blocks. Paths are relative to the
-including file. With a local npm install, use `node_modules/zampogna/lib/control.crm`.
-Zampogna reads each file once, puts all definitions in one global scope and rejects cycles.
+- `include "voice.crm"` reads a file relative to the including file.
+- `include <mix.crm>` searches the `-I` directories in order, then the standard library.
+
+To search `custom/` before `shared/`, run
+
+```sh
+zampogna -I custom -I shared -i main -c level -V level=1 main.crm
+```
+
+Relative `-I` paths start at the working directory. Put each include on its
+own line outside blocks. Files share one global scope and load once per compilation.
 
 ### Running the examples
 
@@ -145,11 +153,15 @@ for (const { name, str } of files)
 
 The first two arguments select the compiler environment (`null` for the default)
 and debug logging. The last argument accepts `filename` for relative includes,
-`bindings` such as `{ tan: 'bw_tanf' }` and `headers` such as `['bw_math.h']`.
+`includePaths` such as `['custom', 'shared']`, `bindings` such as
+`{ tan: 'bw_tanf' }` and `headers` such as `['bw_math.h']`.
 
 The browser bundle `web/zampogna-web.js` exposes the same API as `window.zampogna`.
-For in-memory files or browser includes, also provide `resolve(from, name)` to
-return a unique path and `readFile(path)` to return the source text synchronously.
+The checked-in bundle tracks the last release. Run `npm run gen-web` to embed
+the current `lib/*.crm`. Standard includes work without a filename or callbacks.
+For virtual files, supply `resolve(from, name)` to return a unique path and
+`readFile(path)` to return the source text synchronously. Return `undefined`
+for a missing file so the search can continue.
 
 ## Execution model
 
