@@ -1,3 +1,15 @@
+0.4.0
+-----
+* Require Node.js 18 or later
+* Add relative includes and a DSP library inspired by Orastron's Brickworks
+* Map math functions to each target and support custom bindings and headers
+* Share common expressions after block expansion within each branch and rate
+* Fix chained delays and freeze delay state in inactive branches
+* Preserve delay state across sample rate changes and cache zero-argument calls per reset
+* Validate declarations, calls and compiler inputs
+* Support generators in AudioWorklet and VST2 and fix MATLAB code generation
+* Add WDF comparisons, effects, synths, regression tests and impulse plots
+
 0.3.2
 -----
 * Switched web bundle generation to esbuild

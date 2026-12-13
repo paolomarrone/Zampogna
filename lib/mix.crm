@@ -1,4 +1,4 @@
-# Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
+# Reimplemented from Orastron's Brickworks.
 
 y = gain(x, level) {
 	y = x * level
@@ -13,7 +13,7 @@ y = dry_wet(dry, wet, mix) {
 }
 
 l, r = pan(x, position) {
-	# Quadratic interpolation through hard left, -3 dB center and hard right.
+	# Quadratic pan law, -3 dB at center.
 	center = 0.7071067811865476
 	mid = center + (0.5 - center) * position * position
 	l = x * (mid - 0.5 * position)

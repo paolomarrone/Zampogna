@@ -16,7 +16,7 @@ y = vco(note, tune, glide, coarse, fine, wave, pw, fm) {
 	}
 }
 
-# Sample the envelope and modulation every millisecond, across buffer boundaries.
+# Update cutoff every 1 ms, independent of buffer size.
 f = vcf_frequency(note, tracking, cutoff, contour, env, depth, mod) {
 	k = if (tracking <= 1) {
 		k = 0

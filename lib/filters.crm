@@ -1,4 +1,4 @@
-# Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
+# Reimplemented from Orastron's Brickworks.
 
 g = prewarp(fc) {
 	g = tan(3.141592653589793 * fc / fs)

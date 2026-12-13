@@ -1,9 +1,9 @@
-# Independent Ciaramella reimplementation of selected blocks from Orastron's Brickworks.
+# Reimplemented from Orastron's Brickworks.
 
 y = one_pole(x, tau) {
 	a = 1 / (1 + fs * tau)
 	z = delay1(y)
-	# At zero time, even a very small x must pass through unchanged.
+	# z + (x - z) can lose a small x to rounding.
 	y = if (a == 1) {
 		y = x
 	} else {

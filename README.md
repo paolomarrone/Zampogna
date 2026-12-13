@@ -1,76 +1,81 @@
 # Zampogna
 
-Zampogna is a compiler for the Ciaramella audio DSP language.
+Zampogna is a compiler for the [Ciaramella](https://ciaramella.dev) audio DSP language.
 
-Ciaramella is designed around a small declarative, synchronous data-flow model for audio processing. Zampogna parses Ciaramella source files and generates code for multiple targets.
+**Key traits**
 
-Key traits:
 - Declarative
-- Synchronous Data flow
+- Synchronous data flow
 - Minimalistic
 - Modular
 
-References:
-- Getting started and syntax: https://ciaramella.dev
-- Technical paper: https://zenodo.org/record/6573430
+Here's a one-pole lowpass filter.
+
+```text
+y = lowpass(x, a) {
+    y = a * x + (1 - a) * delay1(y)
+    @y = 0
+}
+```
+
+`delay1(y)` reads the previous output. `@y = 0` sets its initial value.
+
+Zampogna determines the execution order at compile time, shares common
+subexpressions and separates control updates from per-sample processing.
+
+It generates C, C++, JavaScript (AudioWorklet), D and MATLAB code, with
+wrappers for VST2 and yaaaeapa.
+
+[Web IDE](https://ciaramella.dev/webide.html) · [Examples](examples/) · [DSP library](lib/README.md) · [Paper](https://zenodo.org/record/6573430)
 
 ## Installation
 
-Install from npm:
+Requires Node.js 18 or later.
 
-```bash
+```sh
 npm install -g zampogna
 ```
 
-Or work from source:
+You can also run Zampogna from a clone.
 
-```bash
+```sh
 git clone https://github.com/paolomarrone/Zampogna.git
 cd Zampogna
-npm install
+npm ci
+npm test
 ```
 
-## CLI Usage
+In that case, use `node src/zampogna-cli.js` in place of `zampogna`.
 
-If installed globally, use:
+## Quick start
 
-```text
-Usage: zampogna [options] input_file
+Save the filter above as `lowpass.crm` and compile it to C.
 
-Options:
-  -i, --initial-block <name>    Initial block name (required)
-  -c, --controls <ids>          Control inputs, comma-separated
-  -V, --initial-values <pairs>  Initial values, comma-separated key=value pairs
-  -B, --bindings <pairs>        Function bindings, comma-separated name=symbol pairs
-  -H, --headers <files>         C or C++ headers, comma-separated
-  -t, --target <lang>           Target language (default: cpp)
-  -o, --output <folder>         Output folder (default: build)
-  -d, --debug <bool>            Debug mode: true/false (default: false)
-  -h, --help                    Show this help
-  -v, --version                 Show version
+```sh
+zampogna -i lowpass -c a -V a=0.25 -t C lowpass.crm
 ```
 
-Supported targets: `C`, `cpp`, `VST2`, `yaaaeapa`, `MATLAB`, `js`, `d`.
+`-c a` makes `a` a control. Look in `build/C/lowpass.c` and you'll find
+`1 - a` outside the sample loop. `-V a=0.25` sets the initial coefficient.
+The first three samples of the impulse response are `0.25, 0.1875, 0.140625`.
 
-Example:
+The CLI defaults to C++. Use `-t` to select `C`, `cpp`, `js`, `d`, `MATLAB`,
+`VST2` or `yaaaeapa`. Run `zampogna --help` for all options.
 
-```bash
-zampogna -i test -t cpp examples/ifelseNormalize/ifelse.crm
-```
+## DSP library and examples
 
-If you are running from a local clone instead of a global install:
+The [DSP library](lib/README.md) is a free reimplementation of selected
+[Orastron Brickworks](https://github.com/Orastron/brickworks) modules in Ciaramella.
+It includes filters, EQs, oscillators, envelopes, noise generators and mixers.
 
-```bash
-node src/zampogna-cli.js -i test examples/ifelseNormalize/ifelse.crm
-```
+- [Effects](examples/brickworks#effects) — phaser, cabinet, three-band EQ, compressor and noise gate.
+- [Synths](examples/brickworks#synths) — two monophonic instruments you can play in the browser.
+- [Wave digital filters](examples/) — from an [RC highpass](examples/wdf_rc_highpass) to a [guitar pickup](examples/wdf_guitar_pickup).
+- [wdf_compiler comparison](examples/wdf_comp) — four circuits, output checks and benchmarks.
 
-Generated files are written under `build/<target>/` by default.
+### Using the library
 
-## Including Ciaramella files
-
-The [DSP library](lib/README.md) is a free reimplementation of selected blocks
-from [Orastron's Brickworks](https://github.com/Orastron/brickworks) in Ciaramella.
-For example, save this as `main.crm` in the repository root.
+For a gain control with 10 ms smoothing, save this as `main.crm` in the repository root.
 
 ```text
 include "lib/control.crm"
@@ -81,19 +86,26 @@ y = main(x, level) {
 }
 ```
 
-Run `zampogna -i main -c level -V level=1 main.crm`.
-Each `include` goes on its own line outside blocks.
-Paths are relative to the file containing the directive. Each file is included once
-per compilation. All files share one global scope. Include cycles are errors.
-With a local npm install, use paths such as `node_modules/zampogna/lib/eq.crm`.
+```sh
+zampogna -i main -c level -V level=1 main.crm
+```
 
-The [three-band EQ](examples/eq3) combines three library files.
-The [Brickworks examples](examples/brickworks) include five effects and two
-monophonic synthesizers with browser presets.
+Put each `include` on its own line outside blocks. Paths are relative to the
+including file. With a local npm install, use `node_modules/zampogna/lib/control.crm`.
+Zampogna reads each file once, puts all definitions in one global scope and rejects cycles.
 
-In Node.js, pass `{ filename }` after the target in `zampogna.compile`.
-For in-memory files or browser use, also provide `resolve(from, name)` to return
-a unique path and `readFile(path)` to return the source text synchronously.
+### Running the examples
+
+To try the [WDF lowpass](examples/lp_wdf) with a microphone, start a local server.
+
+```sh
+./examples/lp_wdf/build.sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory examples/lp_wdf/build/js
+```
+
+Open [main.html](http://127.0.0.1:8000/main.html) and click **Start**.
+
+`npm run plot:impulse` writes SVG impulse responses to `build/plots/`.
 
 ## Math and external functions
 
@@ -102,8 +114,8 @@ Zampogna maps these functions to the target's math library.
 - One argument — `abs`, `atan`, `ceil`, `cos`, `exp`, `floor`, `log`, `log2`, `log10`, `sin`, `sqrt`, `tan`, `tanh`.
 - Two arguments — `atan2(y, x)`, `max(a, b)`, `min(a, b)`, `pow(x, y)`.
 
-Use `-B` to replace any external function with a target symbol of the same
-signature. This example uses Brickworks for `tan` and the C library for `pow`.
+Use `-B` to bind a function to a target symbol with the same signature.
+This [three-band EQ](examples/eq3) uses Brickworks for `tan` and the C library for `pow`.
 
 ```sh
 zampogna -t C -i eq3 -c bass,mid,treble,trim -B tan=bw_tanf -H bw_math.h examples/eq3/eq3.crm
@@ -111,29 +123,47 @@ zampogna -t C -i eq3 -c bass,mid,treble,trim -B tan=bw_tanf -H bw_math.h example
 
 `-H` adds `#include <bw_math.h>` to the implementation. Pass the Brickworks
 include directory to the C compiler with `-I`. Both options work independently.
-In the JavaScript API, pass `{ filename, bindings: { tan: 'bw_tanf' }, headers: ['bw_math.h'] }`
-as the last argument to `zampogna.compile`.
 
 Ciaramella blocks take precedence over bindings. Unbound calls outside the
 standard set keep their original name and produce a warning.
 
-## Running generated code
+## JavaScript API
 
-In C, call `<block>_init` once per instance. C++ initializes the instance on construction.
-Set the sample rate before processing the first buffer. Changing it refreshes the coefficients
-and preserves delay state. Call `reset` to restore the initial state on the next buffer.
+Run `npm install zampogna` in the directory containing `lowpass.crm`.
+This script writes `lowpass.c` and `lowpass.h` there.
 
-External functions with arguments must be pure. After expanding blocks, Zampogna
-can share identical expressions within the same branch and update rate.
+```js
+const fs = require('node:fs')
+const zampogna = require('zampogna')
 
-Each zero-argument external call runs at most once per reset. In `s = seed()`,
-`s` and the initial value of `delay1(s)` share the same result unless `@s` overrides it.
+const filename = 'lowpass.crm'
+const source = fs.readFileSync(filename, 'utf8')
+const files = zampogna.compile(null, false, source, 'lowpass', ['a'], { a: 0.25 }, 'C', { filename })
+for (const { name, str } of files)
+    fs.writeFileSync(name, str)
+```
 
-## Delays inside branches
+The first two arguments select the compiler environment (`null` for the default)
+and debug logging. The last argument accepts `filename` for relative includes,
+`bindings` such as `{ tan: 'bw_tanf' }` and `headers` such as `['bw_math.h']`.
 
-Reset initializes every live `delay1`, including those in inactive branches.
-Each delay has its own memory. Inside an `if`, it advances only when its branch runs,
-even if its input is defined outside. In nested conditionals, every enclosing branch must be active.
+The browser bundle `web/zampogna-web.js` exposes the same API as `window.zampogna`.
+For in-memory files or browser includes, also provide `resolve(from, name)` to
+return a unique path and `readFile(path)` to return the source text synchronously.
+
+## Execution model
+
+In C, call `<block>_init` once per instance. C++ initializes the instance on
+construction. Set the sample rate before processing the first buffer.
+Changing it refreshes the coefficients and preserves delay state.
+A reset initializes all live delays on the next buffer, including those in
+inactive branches.
+
+### Delays inside branches
+
+Each `delay1` has its own memory. Inside an `if`, it advances only when its
+branch runs, even if its input comes from outside. In nested conditionals,
+every enclosing branch must be active.
 
 ```text
 y = gatedDelay(x, enabled) {
@@ -149,23 +179,17 @@ y = gatedDelay(x, enabled) {
 With zero initialization, `x = [10, 20, 30, 40]` and `enabled = [1, 0, 1, 1]` give
 `y = [0, 10, 10, 30]`. The inner delay skips the second sample.
 
-## Browser Usage
+### External calls
 
-The web IDE is available at:
+External functions with arguments must be pure. After expanding blocks,
+Zampogna can share identical expressions within the same branch and update rate.
 
-https://ciaramella.dev/webide.html
+Each zero-argument external call runs at most once per reset. In `s = seed()`,
+`s` and the initial value of `delay1(s)` share the same result unless `@s` overrides it.
 
-## Examples
+## References and credits
 
-Sample projects are available under `examples/`.
+[Language reference](https://ciaramella.dev) · [Technical paper](https://zenodo.org/record/6573430) · [ChangeLog](ChangeLog)
 
-For example:
-
-```bash
-cd examples/lp_wdf
-./build.sh
-```
-
-## Credits
-
-Ciaramella and Zampogna are developed by [Orastron](http://orastron.com) in collaboration with the University of Udine.
+Ciaramella and Zampogna are developed by [Orastron](https://www.orastron.com)
+in collaboration with the University of Udine.

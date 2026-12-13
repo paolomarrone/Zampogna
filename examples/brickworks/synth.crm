@@ -5,7 +5,7 @@ include "../../lib/env.crm"
 
 hz = synth_pitch(note, tune, portamento) {
 	target = tune * pow(2, (note - 69) / 12)
-	# Portamento is the time to cover 90% of a pitch change, in ms.
+	# Portamento is the 0–90% glide time in ms.
 	hz = one_pole(target, 0.001 * portamento / log(10))
 }
 

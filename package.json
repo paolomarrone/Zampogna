@@ -1,6 +1,6 @@
 {
   "name": "zampogna",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "A compiler for the Ciaramella audio DSP programming language",
   "homepage": "https://ciaramella.dev",
   "bugs": {
@@ -14,6 +14,7 @@
   "files": [
     "lib/*.crm",
     "lib/README.md",
+    "lib/plots/*.svg",
     "src/*.js",
     "src/templates/*.js",
     "web/zampogna-web.js",
@@ -39,6 +40,7 @@
   "scripts": {
     "test": "node --test",
     "plot:impulse": "ZAMPOGNA_PLOT=1 node --test test/examples.test.js",
+    "plot:library": "node scripts/plot-library.js",
     "gen-grammar": "jison src/grammar.jison src/lex.jisonflex -o src/grammar.js",
     "gen-web": "esbuild src/zampogna.js --bundle --format=iife --global-name=zampogna --platform=browser --external:fs --external:path --outfile=web/zampogna-web.js"
   },

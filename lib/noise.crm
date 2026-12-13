@@ -1,6 +1,6 @@
 include "iir.crm"
 
-# Wichmann-Hill (1982). All three integer products fit in a float's significand.
+# Wichmann-Hill (1982). The products are exact in float32.
 y = white_noise() {
 	x1 = 171 * delay1(s1)
 	x2 = 172 * delay1(s2)
@@ -15,7 +15,7 @@ y = white_noise() {
 	y = 2 * (u - floor(u)) - 1
 }
 
-# Independent Ciaramella reimplementation of Orastron's Brickworks pink filter.
+# Pink filter reimplemented from Orastron's Brickworks.
 y = pink_filt(x) {
 	a = iir1(x, 0.320696754235142, -0.3204568993518913, -0.999760145116749)
 	b = iir1(a, 0.2870206617007935, -0.2844341824374191, -0.9974135207366259)

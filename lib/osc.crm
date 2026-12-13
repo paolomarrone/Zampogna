@@ -1,7 +1,8 @@
-# Independent Ciaramella reimplementation of Orastron's Brickworks oscillators.
+# Reimplemented from Orastron's Brickworks.
+
 include "iir.crm"
 
-# Carry the rounding error across samples, especially at slow rates.
+# Carry roundoff so small phase increments accumulate.
 phase = phase_accum(step) {
 	prev = delay1(phase)
 	inc = step - delay1(error)
@@ -17,7 +18,7 @@ phase, step = phase_gen(hz) {
 	phase = phase_accum(step)
 }
 
-# One-sided PolyBLEP and PolyBLAMP residuals of the cubic B-spline.
+# One-sided PolyBLEP and PolyBLAMP (cubic B-spline).
 y = blep(distance, step) {
 	y = if (distance < 2 * step) {
 		t = distance / step
