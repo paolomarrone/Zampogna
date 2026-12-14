@@ -18,6 +18,7 @@
 'use strict'
 
 const zampogna = require('./zampogna')
+const { passes } = require('./optimize')
 const package_info = require('../package.json')
 
 const fs = require('fs')
@@ -34,13 +35,15 @@ const usage = [
 	"  -I, --include-path <dir>      Search directory for <file.crm> (repeatable)",
 	"  -B, --bindings <pairs>        Function bindings, comma-separated name=symbol pairs",
 	"  -H, --headers <files>         C or C++ headers, comma-separated",
+	"  -O, --optimizations <list>    Comma-separated passes, all (default) or none",
 	"  -t, --target <lang>           Target language (default: cpp)",
 	"  -o, --output <folder>         Output folder (default: build)",
 	"  -d, --debug <bool>            Debug mode: true/false (default: false)",
 	"  -h, --help                    Show this help",
 	"  -v, --version                 Show version",
 	"",
-	"Supported targets: " + supported_target_languages.join(", ")
+	"Supported targets: " + supported_target_languages.join(", "),
+	"Optimization passes: " + passes.join(", ")
 ].join("\n")
 
 let options = {
@@ -51,6 +54,7 @@ let options = {
 	"-c": "",
 	"-V": "",
 	"-I": [],
+	"-O": "all",
 	"-B": "",
 	"-H": ""
 }
@@ -61,6 +65,7 @@ const long_options = {
 	"--include-path": "-I",
 	"--bindings": "-B",
 	"--headers": "-H",
+	"--optimizations": "-O",
 	"--target": "-t",
 	"--output": "-o",
 	"--debug": "-d"
@@ -133,9 +138,11 @@ const controls = options['-c'] ? options['-c'].split(',') : []
 const initial = pairs(options['-V'], 'initial value')
 const bindings = pairs(options['-B'], 'binding')
 const headers = options['-H'] ? options['-H'].split(',') : []
+const optimizations = options['-O'] === 'all' ? undefined
+	: options['-O'] === 'none' ? [] : options['-O'].split(',')
 const code = fs.readFileSync(filename, 'utf8')
 const files = zampogna.compile(code, options['-i'], options['-t'], {
-	filename, controls, initial, bindings, headers, includePaths: options['-I'], debug
+	filename, controls, initial, bindings, headers, optimizations, includePaths: options['-I'], debug
 })
 
 const output_dir = path.normalize(path.join(options['-o'], options["-t"]))

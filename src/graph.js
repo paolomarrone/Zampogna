@@ -184,12 +184,12 @@ function routeDelayUpdates(nodes, ids) {
 
 // Follow only the two arms of each live if output. A surviving output
 // keeps its signal ID even if its position in the list changes.
-function prune(graph) {
+function prune(graph, keep = []) {
 	const source = producers(graph)
 	const seen = new Set()
 	const live = new Set()
 	const nodes = []
-	const pending = graph.outputs.map(signal => ({ signal })).reverse()
+	const pending = graph.outputs.concat(keep).map(signal => ({ signal })).reverse()
 	while (pending.length) {
 		const { signal, exit } = pending.pop()
 		const node = source[signal]

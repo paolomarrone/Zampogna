@@ -109,9 +109,11 @@ test('a signal can read fs on reset and an audio input during processing', () =>
 	const variable = flat.nodes.find(n => n.name === 's')
 	assert.equal(variable.initial, 0)
 	const signal = variable.outputs[0]
-	const { process, init } = inspect(flat).optimized
-	assert.equal(init.rates[signal], 'sampleRate')
-	assert.equal(process.rates[signal], 'audio')
+	const { prepared, optimized } = inspect(flat)
+	assert.equal(prepared.init.rates[signal], 'sampleRate')
+	assert.equal(prepared.process.rates[signal], 'audio')
+	assert.equal(optimized.init.rates[signal], 'sampleRate')
+	assert.equal(optimized.process.rates[flat.inputs[0]], 'audio')
 	const processor = loadProcessor(compileGraph(flat, 'js'), 48000)
 	const [out] = renderBlock(processor, [Float32Array.of(3, 5)])
 	assert.deepEqual(out, Float32Array.of(48000, 3))

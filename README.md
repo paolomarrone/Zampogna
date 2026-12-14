@@ -188,11 +188,33 @@ Reuse the flat graph with different controls, initial values or targets.
 Each node produces the signal IDs in `outputs` and reads those in `inputs`.
 Removing an output leaves the other IDs unchanged.
 
-`inspect` returns the graphs before and after common subexpression elimination.
+`inspect` returns the graphs before and after the selected optimizations.
 In both stages, `init.outputs[i]` initializes signal `state[i]` in `process`.
 Look up a signal's rate in `rates[signalId]`. The optimized graphs also list
 control dependencies in `controls[nodeId]` and execution order in `schedule`
 (node IDs).
+
+### Graph optimizations
+
+All passes are enabled by default. Select a subset with `-O`, or use
+`-O none` to compare with the prepared graph.
+
+```sh
+zampogna -i lowpass -c a -O foldConstants,cse lowpass.crm
+```
+
+| Pass | Effect |
+|---|---|
+| `foldConstants` | Evaluate constant expressions when float and double results agree at float precision |
+| `simplifyAlgebra` | Simplify `-(-x)`, `1 * x`, `x * 1`, `x / 1` and `x - 0` |
+| `copyPropagation` | Remove private aliases such as `t = x` |
+| `constantBranches` | Select the live arm of an `if` with a known condition |
+| `cse` | Share common expressions within a branch and rate |
+
+In the JavaScript API, use `optimizations: ['foldConstants', 'cse']` to select
+passes, `optimizations: { cse: false }` to override a default, or
+`optimizations: false` to disable all passes. Preparation always removes
+unreachable nodes and resolves feedback before scheduling.
 
 ## Execution model
 

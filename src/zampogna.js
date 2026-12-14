@@ -21,7 +21,7 @@ const { build, flatten } = require('./program')
 const { prepare } = require('./graph')
 const { schedule } = require('./scheduler')
 const { updateRates, controlDependencies } = require('./rates')
-const { eliminateCommonExpressions } = require('./optimize')
+const { enabledPasses, simplify, eliminateCommonExpressions } = require('./optimize')
 const bindings = require('./bindings')
 const { generate } = require('./codegen')
 
@@ -36,11 +36,21 @@ function buildGraph(source, options = {}) {
 	return build(tree)
 }
 
-function plan(graph, phase, state = []) {
-	const order = schedule(graph, phase)
-	const rates = updateRates(graph, order, state)
-	const prepared = { ...graph, rates }
-	const optimized = eliminateCommonExpressions(prepared, order)
+function plan(graph, phase, enabled, state = []) {
+	let order = schedule(graph, phase)
+	const prepared = { ...graph, rates: updateRates(graph, order, state) }
+	let optimized = prepared
+
+	// Keep the processor interface and the reset of inactive delays intact.
+	const keep = graph.inputs.concat(state)
+	const simplified = simplify(graph, order, enabled, keep)
+	if (simplified !== graph) {
+		const nodes = new Map(simplified.nodes.map(n => [n.id, n]))
+		order = order.map(n => nodes.get(n.id)).filter(Boolean)
+		optimized = { ...simplified, rates: updateRates(simplified, order, state) }
+	}
+	if (enabled.cse)
+		optimized = eliminateCommonExpressions(optimized, order, keep)
 
 	// Each common expression precedes its copies in the original order.
 	const live = new Set(optimized.nodes.map(n => n.id))
@@ -52,10 +62,11 @@ function plan(graph, phase, state = []) {
 }
 
 function inspect(flat, options = {}) {
+	const enabled = enabledPasses(options.optimizations)
 	const graphs = prepare(flat, options)
 	const { state } = graphs
-	const process = plan(graphs.process, 'process', state)
-	const init = plan(graphs.init, 'init')
+	const process = plan(graphs.process, 'process', enabled, state)
+	const init = plan(graphs.init, 'init', enabled)
 	return {
 		prepared: { process: process.prepared, init: init.prepared, state },
 		optimized: { process: process.optimized, init: init.optimized, state }
