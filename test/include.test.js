@@ -9,10 +9,12 @@ const zampogna = require('../src/zampogna')
 const bundle = require('../scripts/gen-web')
 
 const browser = {}
-vm.runInNewContext(bundle(), browser)
+test.before(async () => {
+	vm.runInNewContext(await bundle(), browser)
+})
 
 function compile(code, options, compiler = zampogna) {
-	return compiler.compile(null, false, code, 'main', [], {}, 'C', options)
+	return compiler.compile(code, 'main', 'C', options)
 }
 
 function tempDir(t) {

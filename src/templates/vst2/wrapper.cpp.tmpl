@@ -1,4 +1,4 @@
-module.exports = `#include "{{=it.class_name}}_vst2_wrapper.h"
+#include "{{=it.class_name}}_vst2_wrapper.h"
 
 AudioEffect *createEffectInstance(audioMasterCallback audioMaster) { return new Effect(audioMaster); }
 
@@ -30,35 +30,43 @@ bool Effect::getProgramNameIndexed(VstInt32 category, VstInt32 index, char* name
 
 void Effect::setParameter(VstInt32 index, float value) {
 	switch (index) {
-	{{~it.control_inputs:c}}
-	case {{=it.control_inputs.indexOf(c)}}:
+
+	{{~it.control_inputs:c:i}}
+	case {{=i}}:
 		instance.set{{=c}}(value);
-		break;{{~}}
+		break;
+	{{~}}
 	}
 }
 
 float Effect::getParameter(VstInt32 index) {
 	float v = 0.f;
 	switch (index) {
-	{{~it.control_inputs:c}}
-	case {{=it.control_inputs.indexOf(c)}}:
+
+	{{~it.control_inputs:c:i}}
+	case {{=i}}:
 		v = instance.get{{=c}}();
-		break;{{~}}
+		break;
+	{{~}}
 	}
 	return v;
 }
 
 void Effect::getParameterName(VstInt32 index, char *text) {
-	{{?it.control_inputs.length}}static const char *names[] = { {{=it.control_inputs.map(c => '"' + c + '"').join(', ')}} };
-	vst_strncpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "", kVstMaxParamStrLen);{{??}}text[0] = '\\0';{{?}}
+	{{?it.control_inputs.length}}
+	static const char *names[] = { {{=it.control_inputs.map(c => '"' + c + '"').join(', ')}} };
+	vst_strncpy(text, index >= 0 && index < {{=it.control_inputs.length}} ? names[index] : "", kVstMaxParamStrLen);
+	{{??}}
+	text[0] = '\0';
+	{{?}}
 }
 
 void Effect::getParameterDisplay(VstInt32 index, char *text) {
-	text[0] = '\\0';
+	text[0] = '\0';
 }
 
 void Effect::getParameterLabel(VstInt32 index, char *text)  {
-	text[0] = '\\0';
+	text[0] = '\0';
 }
 
 void Effect::setSampleRate(float sampleRate) {
@@ -73,4 +81,3 @@ void Effect::process(float **inputs, float **outputs, VstInt32 sampleFrames) {
 void Effect::processReplacing(float **inputs, float **outputs, VstInt32 sampleFrames) {
 	process(inputs, outputs, sampleFrames);
 }
-`

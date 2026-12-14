@@ -1,16 +1,21 @@
-module.exports = `#ifndef _{{=it.class_name.toUpperCase()}}_H
+#ifndef _{{=it.class_name.toUpperCase()}}_H
 #define _{{=it.class_name.toUpperCase()}}_H
 
 {{?it.control_inputs.length > 0}}
 enum {
+
 	{{~it.control_inputs:c}}
-	p_{{=c}},{{~}}
+	p_{{=c}},
+	{{~}}
 };
 {{?}}
 
-struct _{{=it.class_name}} {{{~it.state.concat(Object.values(it.control)):name}}
-	float {{=name}};{{~}}
+struct _{{=it.class_name}} {
+	{{~it.state.concat(Object.values(it.control)):name}}
+	float {{=name}};
+	{{~}}
 	{{~it.control_inputs:c}}
+
 	float {{=it.previous[c]}};
 	char {{=it.changed[c]}};
 	{{~}}
@@ -19,7 +24,6 @@ struct _{{=it.class_name}} {{{~it.state.concat(Object.values(it.control)):name}}
 	char {{=it.firstRun}};
 };
 typedef struct _{{=it.class_name}} {{=it.class_name}};
-
 
 #ifdef __cplusplus
 extern "C" {
@@ -37,4 +41,3 @@ void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, f
 #endif
 
 #endif
-`

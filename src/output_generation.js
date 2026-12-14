@@ -19,6 +19,7 @@
 	const { Rate } = require('./graph')
 	const functions = require('./functions')
 	const { identifiers } = require('./identifiers')
+	const templates = require('./templates')
 
 	function getNumber(target, n) {
 		if (!Number.isFinite(n))
@@ -38,7 +39,7 @@
 	// Bound nesting in the generated source for C compilers and JS engines.
 	const maxInlineDepth = 64
 
-	function convert(doT, templates, target, graph, initGraph, schedule, initSchedule, options) {
+	function generate(target, graph, initGraph, schedule, initSchedule, options) {
 		const matlab = target === 'MATLAB'
 		const js = target === 'js'
 		const constType = matlab ? '' : js ? 'const ' : 'const float '
@@ -147,7 +148,7 @@
 		}
 
 		program.controls_rate.sort((a, b) => a.set.size - b.set.size)
-		return render(doT, templates, target, program)
+		return renderFiles(target, program)
 
 		function expressionFor(port) {
 			if (!code.has(port))
@@ -375,41 +376,40 @@
 		}
 	}
 
-	function render(doT, templates, target, program) {
-		const settings = { ...doT.templateSettings, strip: false }
+	function renderFiles(target, program) {
+		const name = program.class_name
 		const files = []
-		function file(name, template) {
-			const text = doT.template(templates[template], settings)(program)
-			files.push({ name, str: text.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim() + '\n' })
+		function file(filename, render) {
+			const text = render(program).replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n')
+			files.push({ name: filename, str: text.trim() + '\n' })
 		}
 
-		const name = program.class_name
 		switch (target) {
 			case 'C':
 			case 'yaaaeapa':
-				file(name + '.h', 'C_h')
-				file(name + '.c', 'C_c')
+				file(name + '.h', templates.C_h)
+				file(name + '.c', templates.C_c)
 				if (target === 'yaaaeapa')
-					file(name + '_yaaaeapa_wrapper.c', 'yaaaeapa_wrapper_c')
+					file(name + '_yaaaeapa_wrapper.c', templates.yaaaeapa_wrapper_c)
 				break
 			case 'cpp':
 			case 'VST2':
-				file(name + '.h', 'cpp_h')
-				file(name + '.cpp', 'cpp_cpp')
+				file(name + '.h', templates.cpp_h)
+				file(name + '.cpp', templates.cpp_cpp)
 				if (target === 'VST2') {
-					file(name + '_vst2_wrapper.h', 'vst2_wrapper_h')
-					file(name + '_vst2_wrapper.cpp', 'vst2_wrapper_cpp')
+					file(name + '_vst2_wrapper.h', templates.vst2_wrapper_h)
+					file(name + '_vst2_wrapper.cpp', templates.vst2_wrapper_cpp)
 				}
 				break
 			case 'MATLAB':
-				file(name + '.m', 'matlab')
+				file(name + '.m', templates.matlab)
 				break
 			case 'js':
-				file('main.html', 'js_html')
-				file('processor.js', 'js_processor')
+				file('main.html', templates.js_html)
+				file('processor.js', templates.js_processor)
 				break
 			case 'd':
-				file('d_processor.d', 'd_processor')
+				file('d_processor.d', templates.d_processor)
 				break
 			default:
 				throw new Error("Unsupported target: " + target)
@@ -426,5 +426,5 @@
 		return true
 	}
 
-	exports.convert = convert
+	exports.generate = generate
 }())

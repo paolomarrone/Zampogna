@@ -1,4 +1,4 @@
-module.exports = `#include "{{=it.class_name}}.h"
+#include "{{=it.class_name}}.h"
 
 // Implementing the yaaaeapa interface
 
@@ -15,8 +15,10 @@ void yaaaeapa_set_sample_rate(float sample_rate) {
 void yaaaeapa_reset(void) {
 	{{=it.class_name}}_reset(&instance);
 }
-void yaaaeapa_process(const float** x, float** y, int n_samples) {{{?!it.audio_inputs.length}}
-	(void)x;{{?}}
+void yaaaeapa_process(const float** x, float** y, int n_samples) {
+	{{?!it.audio_inputs.length}}
+	(void)x;
+	{{?}}
 	{{=it.class_name}}_process(&instance, {{~it.audio_inputs:a:i}}x[{{=i}}], {{~}}{{~it.outputs:o:i}}y[{{=i}}], {{~}}n_samples);
 }
 void yaaaeapa_set_parameter(int index, float value) {
@@ -48,7 +50,8 @@ int yaaaeapa_channels_out_n	= {{=it.outputs.length}};
 void yaaaeapa_get_parameter_info (int index, char** name, char** shortName, char** units, char* out, char* bypass, int* steps, float* defaultValueUnmapped) {
 	if (index < 0 || index >= {{=it.control_inputs.length}}) return;
 	switch (index) {
-	{{~it.control_inputs:c:i}}
+
+		{{~it.control_inputs:c:i}}
 		case {{=i}}:
 			if (name) *name = (char*) "{{=c}}";
 			if (shortName) *shortName = (char*) "{{=c}}";
@@ -58,7 +61,7 @@ void yaaaeapa_get_parameter_info (int index, char** name, char** shortName, char
 			if (steps) *steps = 0;
 			if (defaultValueUnmapped) *defaultValueUnmapped = {{=it.defaults[c]}};
 			break;
-	{{~}}
+
+		{{~}}
 	}
 }
-`

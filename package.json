@@ -16,7 +16,7 @@
     "lib/README.md",
     "lib/plots/*.svg",
     "src/*.js",
-    "src/templates/*.js",
+    "src/templates/*/*.tmpl",
     "web/zampogna-web.js",
     "README.md",
     "LICENSE",

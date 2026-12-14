@@ -15,6 +15,8 @@
 
 'use strict'
 
+const parser = require('./grammar')
+
 const directive = /^[ \t]*include[ \t]*["'<]/m
 const includeLine = /^\s*include\s+("([^"]+)"|<([^<>]+)>)\s*;?\s*(?:#.*)?$/
 const continuation = /^[^#]*\.\.\./
@@ -85,7 +87,7 @@ function sourceFiles({ filename, resolve, readFile, includePaths = [] }) {
 	}
 }
 
-function parseSource(parser, code, options = {}) {
+function parseSource(code, options = {}) {
 	const { includePaths = [] } = options
 	if (!Array.isArray(includePaths) || includePaths.some(dir => typeof dir !== 'string' || !dir.trim() || dir.includes('\0')))
 		throw new Error('Expected includePaths to be an array of directories')

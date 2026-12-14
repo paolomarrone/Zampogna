@@ -1,4 +1,5 @@
-module.exports = `{{~it.constant_rate:c}}const {{=c}};
+{{~it.constant_rate:c}}
+const {{=c}};
 {{~}}
 
 const Plugin = {
@@ -6,14 +7,19 @@ const Plugin = {
 		this.fs = 0;
 		this.{{=it.firstRun}} = 1;
 
-		this.{{=it.params}} = new Map([{{~it.control_inputs:c}}
-			["{{=c}}", "{{=it.control[c]}}"],{{~}}
+		this.{{=it.params}} = new Map([
+			{{~it.control_inputs:c}}
+			["{{=c}}", "{{=it.control[c]}}"],
+			{{~}}
 		]);
 
 		{{~it.init:d}}
-		{{=d}};{{~}}{{~it.control_inputs:c}}
+		{{=d}};
+		{{~}}
+		{{~it.control_inputs:c}}
 		this.{{=it.previous[c]}} = 0;
 		this.{{=it.changed[c]}} = true;
+
 		{{~}}
 	},
 
@@ -22,30 +28,56 @@ const Plugin = {
 	},
 
 	setSampleRate: function (sampleRate) {
-		{{?it.control_inputs.length}}if (this.fs !== sampleRate) {{{~it.control_inputs:c}}
-			this.{{=it.changed[c]}} = true;{{~}}
+		{{?it.control_inputs.length}}
+		if (this.fs !== sampleRate) {
+			{{~it.control_inputs:c}}
+			this.{{=it.changed[c]}} = true;
+			{{~}}
 		}
-		{{?}}this.fs = sampleRate;{{~it.sampling_rate:s}}
-		{{=it.statement(s, 2)}}{{~}}
+		{{?}}
+		this.fs = sampleRate;
+		{{~it.sampling_rate:s}}
+		{{=it.statement(s, 2)}}
+		{{~}}
 	},
 
-	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {{{~it.control_inputs:c}}
+	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {
+		{{~it.control_inputs:c}}
 		if (this.{{=it.firstRun}} || this.{{=it.control[c]}} !== this.{{=it.previous[c]}})
-			this.{{=it.changed[c]}} = true;{{~}}{{~it.controls_rate:c}}
-		if ({{=c.condition}}) {{{~c.stmts: s}}
-			{{=it.statement(s, 3)}}{{~}}
-		}{{~}}{{~it.control_inputs:c}}
-		this.{{=it.changed[c]}} = false;{{~}}{{?it.reset.length}}
-		if (this.{{=it.firstRun}}) {{{~it.reset:r}}
-			{{=r}};{{~}}
-		}{{?}}
-		for (let {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {{{~it.audio_rate:a}}
-			{{=it.statement(a, 3)}}{{~}}
+			this.{{=it.changed[c]}} = true;
+		{{~}}
+		{{~it.controls_rate:c}}
+		if ({{=c.condition}}) {
+			{{~c.stmts:s}}
+			{{=it.statement(s, 3)}}
+			{{~}}
+		}
+		{{~}}
+		{{~it.control_inputs:c}}
+		this.{{=it.changed[c]}} = false;
+		{{~}}
+		{{?it.reset.length}}
+		if (this.{{=it.firstRun}}) {
+			{{~it.reset:r}}
+			{{=r}};
+			{{~}}
+		}
+		{{?}}
+		for (let {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {
+			{{~it.audio_rate:a}}
+			{{=it.statement(a, 3)}}
+			{{~}}
+
 			{{~it.delay_updates:u}}
-			{{=u}};{{~}}{{~it.output_updates:u}}
-			{{=u}};{{~}}
-		}{{~it.control_inputs:c}}
-		this.{{=it.previous[c]}} = this.{{=it.control[c]}};{{~}}
+			{{=u}};
+			{{~}}
+			{{~it.output_updates:u}}
+			{{=u}};
+			{{~}}
+		}
+		{{~it.control_inputs:c}}
+		this.{{=it.previous[c]}} = this.{{=it.control[c]}};
+		{{~}}
 		this.{{=it.firstRun}} = 0;
 	}
 }
@@ -77,10 +109,12 @@ class PluginProcessor extends AudioWorkletProcessor {
 		}
 	}
 	process (inputs, outputs) {
-		const output = outputs[0];{{?it.audio_inputs.length}}
+		const output = outputs[0];
+		{{?it.audio_inputs.length}}
 		const input = inputs[0];
 		if (!input || input.length < {{=it.audio_inputs.length}})
-			return true;{{?}}
+			return true;
+		{{?}}
 		this.instance.process({{~it.audio_inputs:a:i}}input[{{=i}}], {{~}}{{~it.outputs:o:i}}output[{{=i}}], {{~}}output[0].length);
 		return true;
 	}
@@ -91,4 +125,3 @@ class PluginProcessor extends AudioWorkletProcessor {
 }
 
 registerProcessor("PluginProcessor", PluginProcessor);
-`

@@ -17,7 +17,6 @@
 
 (function() {
 	'use strict'
-	// Node env
 
 	const zampogna = require('./zampogna')
 	const package_info = require('../package.json')
@@ -131,13 +130,13 @@
 	}
 
 	const debug = options["-d"].toLowerCase() === "true"
-	const control_inputs = options['-c'] ? options['-c'].split(',') : []
-	const initial_values = pairs(options['-V'], 'initial value')
+	const controls = options['-c'] ? options['-c'].split(',') : []
+	const initial = pairs(options['-V'], 'initial value')
 	const bindings = pairs(options['-B'], 'binding')
 	const headers = options['-H'] ? options['-H'].split(',') : []
 	const code = fs.readFileSync(filename, 'utf8')
-	const files = zampogna.compile(null, debug, code, options["-i"], control_inputs, initial_values, options["-t"], {
-		filename, bindings, headers, includePaths: options['-I']
+	const files = zampogna.compile(code, options['-i'], options['-t'], {
+		filename, controls, initial, bindings, headers, includePaths: options['-I'], debug
 	})
 
 	const output_dir = path.normalize(path.join(options['-o'], options["-t"]))

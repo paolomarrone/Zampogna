@@ -138,8 +138,8 @@ standard set keep their original name and produce a warning.
 
 ## JavaScript API
 
-Run `npm install zampogna` in the directory containing `lowpass.crm`.
-This script writes `lowpass.c` and `lowpass.h` there.
+`compile(source, entry, target, options)` returns an array of generated files.
+Use `require('.')` when running this example from the repository root.
 
 ```js
 const fs = require('node:fs')
@@ -147,19 +147,25 @@ const zampogna = require('zampogna')
 
 const filename = 'lowpass.crm'
 const source = fs.readFileSync(filename, 'utf8')
-const files = zampogna.compile(null, false, source, 'lowpass', ['a'], { a: 0.25 }, 'C', { filename })
+const files = zampogna.compile(source, 'lowpass', 'C', {
+    filename,
+    controls: ['a'],
+    initial: { a: 0.25 }
+})
 for (const { name, str } of files)
     fs.writeFileSync(name, str)
 ```
 
-The first two arguments select the compiler environment (`null` for the default)
-and debug logging. The last argument accepts `filename` for relative includes,
-`includePaths` such as `['custom', 'shared']`, `bindings` such as
-`{ tan: 'bw_tanf' }` and `headers` such as `['bw_math.h']`.
+The fourth argument is optional. Use `filename` for relative includes and
+`includePaths` for additional search directories. For external functions,
+pass `bindings` such as `{ tan: 'bw_tanf' }` and `headers` such as `['bw_math.h']`.
+Set `debug: true` to print the syntax tree, scopes, graphs and schedules.
 
-The browser bundle `web/zampogna-web.js` exposes the same API as `window.zampogna`.
-The checked-in bundle tracks the last release. Run `npm run gen-web` to embed
-the current `lib/*.crm`. Standard includes work without a filename or callbacks.
+Run `npm run gen-web` to build `web/zampogna-web.js` for the current source.
+It exposes `window.zampogna` and embeds `lib/*.crm` and the precompiled templates.
+The checked-in bundle tracks the last release.
+
+Standard includes work without a filename or callbacks.
 For virtual files, supply `resolve(from, name)` to return a unique path and
 `readFile(path)` to return the source text synchronously. Return `undefined`
 for a missing file so the search can continue.

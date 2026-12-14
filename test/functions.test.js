@@ -8,7 +8,7 @@ const zampogna = require('../src/zampogna')
 const { loadProcessor, renderBlock } = require('./processor')
 
 function compile(source, target, options) {
-	return zampogna.compile(null, false, source, 'filter', [], {}, target, options)
+	return zampogna.compile(source, 'filter', target, options)
 }
 
 test('standard functions run in an AudioWorklet without injected symbols', () => {
@@ -80,8 +80,8 @@ test('math and binding names cannot be hidden by generated locals', () => {
 
 test('a control can share a name with a target function', () => {
 	const source = 'y = filter(x, fast) { y = tan(x) + fast; }'
-	const options = { bindings: { tan: 'fast' } }
-	const run = target => zampogna.compile(null, false, source, 'filter', ['fast'], {}, target, options)
+	const options = { controls: ['fast'], bindings: { tan: 'fast' } }
+	const run = target => compile(source, target, options)
 	for (const target of ['cpp', 'VST2', 'd']) {
 		const code = run(target).find(f => f.name.endsWith('.cpp') || f.name.endsWith('.d')).str
 		assert.match(code, /fast\(x\[i\]\) \+ fast_/)
