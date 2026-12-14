@@ -1,0 +1,72 @@
+{
+	"product": {
+		"name": "Three-band EQ",
+		"bundleName": "eq3",
+		"version": "1.0.0",
+		"buildVersion": "1",
+		"buses": [
+			{
+				"id": "input",
+				"name": "Input",
+				"shortName": "Input",
+				"type": "audio",
+				"direction": "input",
+				"channels": "mono"
+			},
+			{
+				"id": "output",
+				"name": "Output",
+				"shortName": "Output",
+				"type": "audio",
+				"direction": "output",
+				"channels": "mono"
+			}
+		],
+		"parameters": [
+			{
+				"id": "bass",
+				"name": "Bass",
+				"shortName": "Bass",
+				"direction": "input",
+				"minimum": -12,
+				"maximum": 12,
+				"map": "linear",
+				"unit": "db",
+				"defaultValue": 0
+			},
+			{
+				"id": "mid",
+				"name": "Mid",
+				"shortName": "Mid",
+				"direction": "input",
+				"minimum": -12,
+				"maximum": 12,
+				"map": "linear",
+				"unit": "db",
+				"defaultValue": 0
+			},
+			{
+				"id": "treble",
+				"name": "Treble",
+				"shortName": "Treble",
+				"direction": "input",
+				"minimum": -12,
+				"maximum": 12,
+				"map": "linear",
+				"unit": "db",
+				"defaultValue": 0
+			},
+			{
+				"id": "trim",
+				"name": "Trim",
+				"shortName": "Trim",
+				"direction": "input",
+				"minimum": -24,
+				"maximum": 12,
+				"map": "linear",
+				"unit": "db",
+				"defaultValue": 0
+			}
+		]
+	}
+}

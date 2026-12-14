@@ -127,8 +127,9 @@ Zampogna writes the C processor, `plugin.h` and a starter `product.json` to
 `build/tibia/`. The wrapper includes the processor's `.c` file directly.
 
 Use the generated JSON to try the effect. To customize labels, ranges and units,
-keep your own `product.json` outside `build/`
+keep your own [product.json](examples/filters/eq3/product.json) outside `build/`
 and pass it directly to Tibia. Keep controls in block order.
+See the [Tibia examples](examples/tibia) for plugins, apps and firmware.
 
 ## Math and external functions
 

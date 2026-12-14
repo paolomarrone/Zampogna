@@ -1,0 +1,15 @@
+{
+	"lv2": {
+		"uri": "https://ciaramella.dev/examples/regalia_stereo",
+		"types": ["@lv2:EQPlugin"],
+		"version": "1.0"
+	},
+	"vst3": {
+		"plugin": { "cid": "228b41b8a44c4a4ebbca167edb4d118c" },
+		"controller": { "cid": "372c65d2d6c34688a00957d9517a7572" },
+		"subCategory": "Fx|EQ"
+	},
+	"android": { "javaPackageName": "dev.ciaramella.examples.regalia_stereo", "androidVersion": "36" },
+	"ios": { "productBundleIdentifier": "dev.ciaramella.examples.regalia-stereo" },
+	"daisy_seed": { "parameterPins": [15, 16, 17] }
+}

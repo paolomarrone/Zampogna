@@ -1,0 +1,15 @@
+{
+	"lv2": {
+		"uri": "https://ciaramella.dev/examples/eq3",
+		"types": ["@lv2:EQPlugin"],
+		"version": "1.0"
+	},
+	"vst3": {
+		"plugin": { "cid": "7f4a035a1a014b1588bb063af6edb5b8" },
+		"controller": { "cid": "720f5c4f50a54dd0ab595907f35073ae" },
+		"subCategory": "Fx|EQ"
+	},
+	"android": { "javaPackageName": "dev.ciaramella.examples.eq3", "androidVersion": "36" },
+	"ios": { "productBundleIdentifier": "dev.ciaramella.examples.eq3" },
+	"daisy_seed": { "parameterPins": [15, 16, 17, 18] }
+}

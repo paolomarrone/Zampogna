@@ -1,0 +1,15 @@
+{
+	"lv2": {
+		"uri": "https://ciaramella.dev/examples/rc_lowpass",
+		"types": ["@lv2:LowpassPlugin"],
+		"version": "1.0"
+	},
+	"vst3": {
+		"plugin": { "cid": "dcf75fdd59d64a56b4773e70f4dc663a" },
+		"controller": { "cid": "ae244dc9d70247c4a59cb57056dca604" },
+		"subCategory": "Fx|Filter"
+	},
+	"android": { "javaPackageName": "dev.ciaramella.examples.rc_lowpass", "androidVersion": "36" },
+	"ios": { "productBundleIdentifier": "dev.ciaramella.examples.rc-lowpass" },
+	"daisy_seed": { "parameterPins": [15] }
+}

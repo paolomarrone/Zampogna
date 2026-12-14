@@ -943,6 +943,14 @@ test('Regalia stays flat at midpoint and peaks at 1 kHz across sample rates', ()
 	}
 })
 
+test('EQ3 product metadata follows the generated control order', () => {
+	const { product } = require('../examples/filters/eq3/product.json')
+	const json = compile({ ...eq3, initial: {} }, 'tibia').at(-1)
+	const generated = JSON.parse(json.str).product
+	const controls = p => p.parameters.map(param => [param.id, param.defaultValue])
+	assert.deepEqual(controls(product), controls(generated))
+})
+
 test('eq3 starts flat and smooths changes in linear output gain', () => {
 	const processor = createProcessor({ ...eq3, initial: {} })
 	const input = Float32Array.of(1, -0.5, 0.25)

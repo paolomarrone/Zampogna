@@ -1,0 +1,8 @@
+{
+	"company": {
+		"name": "Ciaramella examples",
+		"url": "https://ciaramella.dev/",
+		"email": "examples@example.org"
+	},
+	"ios_make": { "deploymentTarget": "16.6" }
+}

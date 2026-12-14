@@ -10,6 +10,7 @@ without a microphone.
 | Filters | [Three-band EQ](filters/eq3) · [Regalia EQ](filters/regalia) |
 | Synthesis | [Saw](synth/saw) · [Simple lead](brickworks/synth_simple) · [Mono bass](brickworks/synth_mono) |
 | Effects | [Phaser](brickworks/fx_phaser) · [Cabinet](brickworks/fx_cab) · [EQ](brickworks/fx_eq_3band) · [Compressor](brickworks/fx_comp) · [Noise gate](brickworks/fx_noise_gate) |
+| Plugins and apps | [Tibia](tibia) · Perone, LV2, VST3, WebAudio, CLI, Android, iOS and Daisy Seed |
 | Wave digital filters | [Nine circuits and physical models](wdf) · [wdf_compiler benchmarks](wdf_comp) |
 
 For a `js` build, serve `build/js` locally and open [main.html](http://127.0.0.1:8000/main.html).
