@@ -48,18 +48,26 @@ function ifVariable(users, signal) {
 	return targets[0]
 }
 
-function initializeInputs(inputs, initial) {
-	for (const node of inputs.values()) {
-		node.op = 'NUMBER'
-		node.value = 0
-	}
-	for (const [name, value] of Object.entries(initial)) {
-		const node = inputs.get(name)
-		if (!node)
+function initializeInputs(graph, inputs, initial, ids) {
+	for (const name of Object.keys(initial))
+		if (!inputs.has(name))
 			throw new Error("Unknown input for initial value: " + name)
-		node.value = Number(value)
-		if (!Number.isFinite(node.value) || String(value).trim() === '')
-			throw new Error("Invalid initial value for " + name + ": " + value)
+
+	for (const [name, node] of inputs) {
+		const raw = Object.hasOwn(initial, name) ? initial[name] : 0
+		const value = Number(raw)
+		if (!Number.isFinite(value) || String(raw).trim() === '')
+			throw new Error("Invalid initial value for " + name + ": " + raw)
+		if (Object.is(value, -0)) {
+			// JSON drops the sign of -0. Represent it as -(0), as in the source.
+			const zero = ids.signal++
+			graph.nodes.push({ id: ids.node++, op: 'NUMBER', inputs: [], outputs: [zero], value: 0 })
+			node.op = 'UMINUS_EXPR'
+			node.inputs = [zero]
+		} else {
+			node.op = 'NUMBER'
+			node.value = value
+		}
 	}
 }
 
@@ -92,10 +100,10 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 		const signal = node.outputs[0]
 		initializers.set(signal, signal)
 	}
-	initializeInputs(inputs, initial)
 
 	// Reserve IDs across both graphs before pruning either one.
 	const ids = { node: nextNode, signal: source.length }
+	initializeInputs(init, inputs, initial, ids)
 	routeDelayUpdates(process.nodes, ids)
 	process = normalize(process, ids)
 

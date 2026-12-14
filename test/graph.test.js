@@ -92,6 +92,17 @@ test('pruning a middle if output preserves signal IDs and independent rates', ()
 	assert.deepEqual(branch.outputs, [a, unused, b])
 })
 
+test('positive and negative zero stay distinct in serialized initializers', () => {
+	const source = 'a, b = gain(x, g, h) { a = x * g; b = x * h; }'
+	const flat = flatten(buildGraph(source), 'gain')
+	const options = { controls: ['g', 'h'], initial: { g: 0, h: -0 } }
+	roundTrip(inspect(flat, options))
+	const processor = loadProcessor(compileGraph(flat, 'js', options), 48000)
+	const [a, b] = renderBlock(processor, [[1]], 2)
+	assert.equal(a[0], 0)
+	assert.equal(b[0], -0)
+})
+
 test('a signal can read fs on reset and an audio input during processing', () => {
 	const source = 'y = previous(x) { s = x; @s = fs; y = delay1(s); }'
 	const flat = roundTrip(flatten(buildGraph(source), 'previous'))

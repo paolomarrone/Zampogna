@@ -22,12 +22,23 @@ const { identifiers } = require('./identifiers')
 const templates = require('./templates')
 
 function getNumber(target, n) {
-	if (!Number.isFinite(n))
+	const single = target !== 'MATLAB' && target !== 'js'
+	const value = single ? Math.fround(n) : n
+	if (!Number.isFinite(value))
 		throw new Error("Invalid number: " + n)
-	const value = String(n)
-	if (target === 'MATLAB' || target === 'js')
-		return value
-	return value + (/[.e]/.test(value) ? 'f' : '.0f')
+	if (Object.is(value, -0))
+		return single ? '-0.0f' : '-0'
+	if (!single)
+		return String(value)
+
+	// Round to float before printing, then keep just enough digits to read it back.
+	let digits = 1
+	let decimal
+	do {
+		decimal = Number(value.toPrecision(digits++))
+	} while (Math.fround(decimal) !== value)
+	const text = String(decimal)
+	return text + (/[.e]/.test(text) ? 'f' : '.0f')
 }
 
 const binaryOperators = {
