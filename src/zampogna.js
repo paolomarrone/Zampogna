@@ -22,7 +22,7 @@ const { prepare } = require('./graph')
 const { resolveFeedback } = require('./feedback')
 const { schedule } = require('./scheduler')
 const { updateRates, controlDependencies, rateGuards } = require('./rates')
-const { enabledPasses, simplify, eliminateCommonExpressions } = require('./optimize')
+const { enabledPasses, simplify, eliminateCommonExpressions, sink } = require('./optimize')
 const bindings = require('./bindings')
 const { generate } = require('./codegen')
 
@@ -61,7 +61,10 @@ function plan(input, phase, enabled, state = []) {
 		graph = shared
 	}
 
+	// Moving a node into a branch adds a dependency on its selector.
 	if (order.some(n => n.op === 'IF_THEN_ELSE')) {
+		if (enabled.sink && phase === 'process')
+			graph = sink(graph, order)
 		graph = rateGuards(graph)
 		order = schedule(graph, phase)
 	}

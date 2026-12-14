@@ -15,9 +15,9 @@
 
 'use strict'
 
-const { producers, valueNumbers, prune } = require('./graph')
+const { producers, valueNumbers, commonPrefix, prune } = require('./graph')
 
-const passes = ['foldConstants', 'simplifyAlgebra', 'copyPropagation', 'constantBranches', 'cse']
+const passes = ['foldConstants', 'simplifyAlgebra', 'copyPropagation', 'constantBranches', 'cse', 'sink']
 
 // A list selects passes. An object overrides the defaults.
 function enabledPasses(options = {}) {
@@ -197,4 +197,44 @@ function eliminateCommonExpressions(graph, order, keep) {
 	return result
 }
 
-module.exports = { passes, enabledPasses, simplify, eliminateCommonExpressions }
+// Work backwards from the outputs and state updates. A shared value can
+// move into a branch only if every use needs it there.
+function sink(graph, order) {
+	const need = []
+	const moved = new Map()
+	for (const s of graph.outputs)
+		need[s] = []
+
+	function use(s, path) {
+		const old = need[s]
+		need[s] = old ? old.slice(0, commonPrefix(old, path)) : path
+	}
+
+	for (let i = order.length - 1; i >= 0; i--) {
+		const node = order[i]
+		const { op, inputs, outputs: [out] } = node
+		const movable = graph.rates[out] === 'audio' && inputs.length && op !== 'DELAY1_EXPR'
+		const path = need[out]
+		let guards = node.guards || []
+		if (movable && path && path.length > guards.length && commonPrefix(guards, path) === guards.length) {
+			guards = path
+			moved.set(node, { ...node, guards })
+		}
+
+		if (op === 'IF_THEN_ELSE') {
+			const [test, left, right] = inputs
+			use(test, guards)
+			use(left, [...guards, [test, 0]])
+			use(right, [...guards, [test, 1]])
+		} else
+			for (const s of inputs)
+				use(s, guards)
+		guards.forEach(([s], j) => use(s, guards.slice(0, j)))
+	}
+
+	if (!moved.size)
+		return graph
+	return { ...graph, nodes: graph.nodes.map(n => moved.get(n) || n) }
+}
+
+module.exports = { passes, enabledPasses, simplify, eliminateCommonExpressions, sink }

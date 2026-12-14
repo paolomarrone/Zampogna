@@ -100,6 +100,86 @@ test('a cycle in a single reachable arm is still an error', () => {
 	assert.throws(() => inspect(flat), /loop in scheduling/)
 })
 
+test('a computation moved into a branch waits for its selector', () => {
+	const flat = graph(`y = example(x) {
+		t = f(x)
+		y = if (g) { y = t + t; } else { y = 0; }
+		g = x + delay1(x) > 0
+	}`, { f: 'f' })
+	const { process } = inspect(flat).optimized
+	const call = process.nodes.find(n => n.name === 'f')
+	const selector = process.nodes.find(n => n.name === 'g')
+	assert.deepEqual(call.guards, [[selector.outputs[0], 0]])
+	assert.ok(process.schedule.indexOf(selector.id) < process.schedule.indexOf(call.id))
+
+	const calls = []
+	const p = processor(flat, true, { f: x => { calls.push(x); return x } })
+	const [y] = renderBlock(p, [[-2, 1, 3, -1, -2]])
+	assert.deepEqual(y, Float32Array.of(0, 0, 6, -2, 0))
+	assert.deepEqual(calls, [3, -1])
+})
+
+test('sinking a filter also moves the choice of its previous sample', () => {
+	const flat = graph(`y = example(x, bypass) {
+		g = delay1(bypass)
+		n = delay1(m)
+		r = delay1(q)
+		@m = 0
+		@q = 0
+		u = if (g) { u = n; } else { u = r; }
+		v = lp1(x, u)
+		q = if (bypass) { q = r; } else { q = v; }
+		m = if (bypass) { m = x; } else { m = n; }
+		y = if (bypass) { y = x; } else { y = v; }
+	}`, { lp1: 'lp1' })
+	const x = Array.from({ length: 8 }, (_, i) => i + 1)
+	for (const opt of [false, ['sink'], { sink: false }, true]) {
+		let calls = 0
+		const p = processor(flat, opt, { lp1: (x, prev) => { calls++; return (x + 3 * prev) / 4 } })
+		for (let mask = 0; mask < 256; mask++) {
+			p.instance.reset()
+			const bypass = x.map((_, i) => (mask >> i) & 1)
+			let prev = 0
+			const expected = Float32Array.from(x, (v, i) => prev = bypass[i] ? v : (v + 3 * prev) / 4)
+			assert.deepEqual(renderBlock(p, [x, bypass])[0], expected)
+		}
+		const enabled = opt === true || Array.isArray(opt)
+		assert.equal(calls, enabled ? 1024 : 2048)
+		const { process } = inspect(flat, { optimizations: opt }).optimized
+		const previous = process.nodes.find(n => n.op === 'IF_THEN_ELSE' && n.inputs[0] !== flat.inputs[1])
+		assert.deepEqual(previous.guards || [], enabled ? [[flat.inputs[1], 1]] : [])
+	}
+})
+
+test('a value used to update an unconditional delay stays outside the branch', () => {
+	const flat = graph(`y = example(x, g) {
+		t = x * x
+		previous = delay1(t)
+		y = if (g) { y = t; } else { y = previous; }
+	}`)
+	const [y] = renderBlock(processor(flat, true), [[2, 3, 4, 5], [1, 0, 0, 1]])
+	assert.deepEqual(y, Float32Array.of(4, 4, 9, 25))
+})
+
+test('sinking preserves the update conditions of nested counters', () => {
+	const flat = graph(`y = example(a, b) {
+		y = if (a) {
+			p = delay1(p) + 1
+			@p = 0
+			y = if (b) {
+				q = delay1(q) + 1
+				@q = 0
+				y = 100 * p + q
+			} else { y = 0; }
+		} else { y = -1; }
+	}`)
+	for (const opt of [false, true]) {
+		const p = processor(flat, opt)
+		const [y] = renderBlock(p, [[1, 1, 1, 0, 1], [0, 0, 1, 1, 1]])
+		assert.deepEqual(y, Float32Array.of(0, 0, 301, -1, 402))
+	}
+})
+
 test('a repeated guard in an initializer still chooses a single reset call', () => {
 	const flat = graph(`y = example(g) {
 		y = if (g) {

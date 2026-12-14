@@ -214,6 +214,7 @@ zampogna -i lowpass -c a -O foldConstants,cse lowpass.crm
 | `copyPropagation` | Remove private aliases such as `t = x` |
 | `constantBranches` | Select the live arm of an `if` with a known condition |
 | `cse` | Share common expressions within a branch and rate |
+| `sink` | Move pure audio-rate computations into the branch that uses them |
 
 In the JavaScript API, use `optimizations: ['foldConstants', 'cse']` to select
 passes, `optimizations: { cse: false }` to override a default, or
