@@ -15,41 +15,46 @@
 
 'use strict'
 
-function order(graph, init) {
-	const roots = graph.output_ports.map(p => p.block)
+const { producers } = require('./graph')
+
+function schedule(graph, phase) {
+	const init = phase === 'init'
+	const source = producers(graph)
+	const roots = graph.outputs.map(s => source[s])
 	// During processing a delay reads the old state. Schedule its update separately.
 	if (!init)
-		for (const block of graph.blocks)
-			if (block.operation === 'DELAY1_EXPR')
-				roots.push(block)
+		for (const node of graph.nodes)
+			if (node.op === 'DELAY1_EXPR')
+				roots.push(node)
 
-	const result = []
+	const order = []
 	const done = new Set()
 	const active = new Set()
-	const stack = roots.reverse().map(block => ({ block }))
+	const stack = roots.reverse().map(node => ({ node }))
 	while (stack.length) {
-		const { block, exit } = stack.pop()
+		const { node, exit } = stack.pop()
 		if (exit) {
-			active.delete(block)
-			done.add(block)
-			result.push(block)
+			active.delete(node)
+			done.add(node)
+			order.push(node)
 			continue
 		}
-		if (done.has(block))
+		if (done.has(node))
 			continue
-		if (active.has(block)) {
-			const phase = init ? 'init scheduling' : 'scheduling'
-			throw new Error("Found loop in " + phase + " at block: " + block + ". Stack: \n" + [...active].join('\n'))
+		if (active.has(node)) {
+			const where = init ? 'init scheduling' : 'scheduling'
+			const path = [...active, node].map(n => n.name || n.op)
+			throw new Error("Found loop in " + where + ": " + path.join(' -> '))
 		}
-		active.add(block)
-		stack.push({ block, exit: true })
-		const inputs = graph.getInputBlocks(block)
-		for (let i = inputs.length - 1; i >= 0; i--)
-			if (init || inputs[i].operation !== 'DELAY1_EXPR')
-				stack.push({ block: inputs[i] })
+		active.add(node)
+		stack.push({ node, exit: true })
+		for (let i = node.inputs.length - 1; i >= 0; i--) {
+			const input = source[node.inputs[i]]
+			if (init || input.op !== 'DELAY1_EXPR')
+				stack.push({ node: input })
+		}
 	}
-	return result
+	return order
 }
 
-exports.schedule = graph => order(graph, false)
-exports.scheduleInit = graph => order(graph, true)
+module.exports = { schedule }

@@ -55,20 +55,20 @@ function checkOptions(target, { bindings = {}, headers = [] } = {}) {
 }
 
 // Only live calls need target symbols and standard library dependencies.
-function resolve(target, blocks, { bindings = {}, headers = [] } = {}) {
+function resolve(target, nodes, { bindings = {}, headers = [] } = {}) {
 	const { math: mathName, header } = targets[target]
 	const symbols = new Map()
 	let math = false
-	for (const { operation, id } of blocks) {
-		if (operation !== 'EXTERNAL_FUNC_CALL' || symbols.has(id))
+	for (const { op, name } of nodes) {
+		if (op !== 'EXTERNAL_FUNC_CALL' || symbols.has(name))
 			continue
-		if (Object.hasOwn(bindings, id))
-			symbols.set(id, bindings[id])
-		else if (arity.has(id)) {
-			symbols.set(id, mathName(id))
+		if (Object.hasOwn(bindings, name))
+			symbols.set(name, bindings[name])
+		else if (arity.has(name)) {
+			symbols.set(name, mathName(name))
 			math = true
 		} else
-			symbols.set(id, id)
+			symbols.set(name, name)
 	}
 	if (math && header)
 		headers = [header, ...headers]

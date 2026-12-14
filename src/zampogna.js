@@ -17,34 +17,62 @@
 
 const { parseSource, expandIncludes } = require('./includes')
 const { validate } = require('./semantics')
-const { ASTToGraph, optimize } = require('./graph')
-const scheduler = require('./scheduler')
+const { build, flatten } = require('./program')
+const { prepare } = require('./graph')
+const { schedule } = require('./scheduler')
+const { updateRates, controlDependencies } = require('./rates')
+const { eliminateCommonExpressions } = require('./optimize')
 const bindings = require('./bindings')
 const { generate } = require('./codegen')
 
-function compile(source, entry, target, options = {}) {
-	const { controls = [], initial = {}, debug } = options
-	bindings.checkOptions(target, options)
-
+function buildGraph(source, options = {}) {
 	const tree = parseSource(source, options.filename)
 	expandIncludes(tree, options)
-	const scopes = validate(tree, options.bindings)
-	if (debug) {
+	const scopes = validate(tree, options.bindings ?? {})
+	if (options.debug) {
 		console.log(tree)
 		console.log(scopes.join(''))
 	}
-
-	const [graph, init] = ASTToGraph(tree, entry, controls, initial)
-	const order = scheduler.schedule(graph)
-	const schedule = optimize(graph, order)
-	const initOrder = scheduler.scheduleInit(init)
-	const initSchedule = optimize(init, initOrder)
-	if (debug) {
-		console.log(String(graph), String(init))
-		console.log(schedule.map(String), initSchedule.map(String))
-	}
-
-	return generate(target, graph, init, schedule, initSchedule, options)
+	return build(tree)
 }
 
-exports.compile = compile
+function plan(graph, phase, state = []) {
+	const order = schedule(graph, phase)
+	const rates = updateRates(graph, order, state)
+	const prepared = { ...graph, rates }
+	const optimized = eliminateCommonExpressions(prepared, order)
+
+	// Each common expression precedes its copies in the original order.
+	const live = new Set(optimized.nodes.map(n => n.id))
+	const ids = order.map(n => n.id).filter(id => live.has(id))
+	return {
+		prepared,
+		optimized: { ...optimized, schedule: ids, controls: controlDependencies(optimized) }
+	}
+}
+
+function inspect(flat, options = {}) {
+	const graphs = prepare(flat, options)
+	const { state } = graphs
+	const process = plan(graphs.process, 'process', state)
+	const init = plan(graphs.init, 'init')
+	return {
+		prepared: { process: process.prepared, init: init.prepared, state },
+		optimized: { process: process.optimized, init: init.optimized, state }
+	}
+}
+
+function compileGraph(flat, target, options = {}) {
+	bindings.checkOptions(target, options)
+	const { optimized } = inspect(flat, options)
+	if (options.debug)
+		console.log(JSON.stringify(optimized, null, 2))
+	return generate(target, optimized, options)
+}
+
+function compile(source, entry, target, options = {}) {
+	const program = buildGraph(source, options)
+	return compileGraph(flatten(program, entry), target, options)
+}
+
+module.exports = { compile, buildGraph, flatten, inspect, compileGraph }

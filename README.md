@@ -171,6 +171,29 @@ For virtual files, supply `resolve(from, name)` to return a unique path and
 `readFile(path)` to return the source text synchronously. Return `undefined`
 for a missing file so the search can continue.
 
+### Graphs
+
+```js
+const program = zampogna.buildGraph(source, { filename })
+const flat = zampogna.flatten(program, 'lowpass')
+const options = { controls: ['a'], initial: { a: 0.25 } }
+const { prepared, optimized } = zampogna.inspect(flat, options)
+const files = zampogna.compileGraph(flat, 'C', options)
+```
+
+All stages are plain JSON data. `buildGraph` stores each definition once.
+`flatten` expands one entry, keeping each node's `origin` and `instance`.
+Reuse the flat graph with different controls, initial values or targets.
+
+Each node produces the signal IDs in `outputs` and reads those in `inputs`.
+Removing an output leaves the other IDs unchanged.
+
+`inspect` returns the graphs before and after common subexpression elimination.
+In both stages, `init.outputs[i]` initializes signal `state[i]` in `process`.
+Look up a signal's rate in `rates[signalId]`. The optimized graphs also list
+control dependencies in `controls[nodeId]` and execution order in `schedule`
+(node IDs).
+
 ## Execution model
 
 In C, call `<block>_init` once per instance. C++ initializes the instance on
