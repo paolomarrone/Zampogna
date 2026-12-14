@@ -7,8 +7,8 @@ const templates = require('../src/templates')
 const precompileTemplates = {
 	name: 'templates',
 	setup(build) {
-		const contents = Object.entries(templates)
-			.map(([name, render]) => `exports.${name} = ${render}`)
+		const contents = Object.keys(templates).sort()
+			.map(key => `exports[${JSON.stringify(key)}] = ${templates[key]}`)
 			.join('\n')
 
 		build.onLoad({ filter: /templates\.js$/ }, args => {

@@ -379,7 +379,10 @@
 	function renderFiles(target, program) {
 		const name = program.class_name
 		const files = []
-		function file(filename, render) {
+		function file(filename, key) {
+			const render = templates[key]
+			if (!render)
+				throw new Error('Missing template: ' + key + '.tmpl')
 			const text = render(program).replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n')
 			files.push({ name: filename, str: text.trim() + '\n' })
 		}
@@ -387,29 +390,29 @@
 		switch (target) {
 			case 'C':
 			case 'yaaaeapa':
-				file(name + '.h', templates.C_h)
-				file(name + '.c', templates.C_c)
+				file(name + '.h', 'c/processor.h')
+				file(name + '.c', 'c/processor.c')
 				if (target === 'yaaaeapa')
-					file(name + '_yaaaeapa_wrapper.c', templates.yaaaeapa_wrapper_c)
+					file(name + '_yaaaeapa_wrapper.c', 'yaaaeapa/wrapper.c')
 				break
 			case 'cpp':
 			case 'VST2':
-				file(name + '.h', templates.cpp_h)
-				file(name + '.cpp', templates.cpp_cpp)
+				file(name + '.h', 'cpp/processor.h')
+				file(name + '.cpp', 'cpp/processor.cpp')
 				if (target === 'VST2') {
-					file(name + '_vst2_wrapper.h', templates.vst2_wrapper_h)
-					file(name + '_vst2_wrapper.cpp', templates.vst2_wrapper_cpp)
+					file(name + '_vst2_wrapper.h', 'vst2/wrapper.h')
+					file(name + '_vst2_wrapper.cpp', 'vst2/wrapper.cpp')
 				}
 				break
 			case 'MATLAB':
-				file(name + '.m', templates.matlab)
+				file(name + '.m', 'matlab/processor.m')
 				break
 			case 'js':
-				file('main.html', templates.js_html)
-				file('processor.js', templates.js_processor)
+				file('main.html', 'js/main.html')
+				file('processor.js', 'js/processor.js')
 				break
 			case 'd':
-				file('d_processor.d', templates.d_processor)
+				file('d_processor.d', 'd/processor.d')
 				break
 			default:
 				throw new Error("Unsupported target: " + target)

@@ -19,25 +19,24 @@ const fs = require('node:fs')
 const path = require('node:path')
 const doT = require('dot')
 
-const files = {
-	C_h: 'c/processor.h',
-	C_c: 'c/processor.c',
-	cpp_h: 'cpp/processor.h',
-	cpp_cpp: 'cpp/processor.cpp',
-	vst2_wrapper_h: 'vst2/wrapper.h',
-	vst2_wrapper_cpp: 'vst2/wrapper.cpp',
-	yaaaeapa_wrapper_c: 'yaaaeapa/wrapper.c',
-	matlab: 'matlab/processor.m',
-	js_html: 'js/main.html',
-	js_processor: 'js/processor.js',
-	d_processor: 'd/processor.d'
-}
-
+const root = path.join(__dirname, 'templates')
 const settings = { ...doT.templateSettings, strip: false, selfcontained: true }
-for (const [key, file] of Object.entries(files)) {
-	const filename = path.join(__dirname, 'templates', file + '.tmpl')
+
+function compile(filename) {
 	const source = fs.readFileSync(filename, 'utf8').replace(/\r\n?/g, '\n')
 	// A line containing only a loop or conditional emits no whitespace.
 	const text = source.replace(/^[ \t]*(\{\{[?~][^{}\n]*\}\})[ \t]*\n/gm, '$1')
-	exports[key] = doT.template(text, settings)
+	return doT.template(text, settings)
+}
+
+for (const target of fs.readdirSync(root, { withFileTypes: true })) {
+	if (!target.isDirectory())
+		continue
+	const dir = path.join(root, target.name)
+	for (const file of fs.readdirSync(dir, { withFileTypes: true })) {
+		if (!file.isFile() || !file.name.endsWith('.tmpl'))
+			continue
+		const key = target.name + '/' + path.basename(file.name, '.tmpl')
+		exports[key] = compile(path.join(dir, file.name))
+	}
 }
