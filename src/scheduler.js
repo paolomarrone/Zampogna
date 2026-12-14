@@ -13,46 +13,43 @@
 	Author: Paolo Marrone
 */
 
-(function() {
-	'use strict'
+'use strict'
 
-	function order(graph, init) {
-		const roots = graph.output_ports.map(p => p.block)
-		// During processing a delay reads the old state. Schedule its update separately.
-		if (!init)
-			for (const block of graph.blocks)
-				if (block.operation === 'DELAY1_EXPR')
-					roots.push(block)
+function order(graph, init) {
+	const roots = graph.output_ports.map(p => p.block)
+	// During processing a delay reads the old state. Schedule its update separately.
+	if (!init)
+		for (const block of graph.blocks)
+			if (block.operation === 'DELAY1_EXPR')
+				roots.push(block)
 
-		const result = []
-		const done = new Set()
-		const active = new Set()
-		const stack = roots.reverse().map(block => ({ block }))
-		while (stack.length) {
-			const { block, exit } = stack.pop()
-			if (exit) {
-				active.delete(block)
-				done.add(block)
-				result.push(block)
-				continue
-			}
-			if (done.has(block))
-				continue
-			if (active.has(block)) {
-				const phase = init ? 'init scheduling' : 'scheduling'
-				throw new Error("Found loop in " + phase + " at block: " + block + ". Stack: \n" + [...active].join('\n'))
-			}
-			active.add(block)
-			stack.push({ block, exit: true })
-			const inputs = graph.getInputBlocks(block)
-			for (let i = inputs.length - 1; i >= 0; i--)
-				if (init || inputs[i].operation !== 'DELAY1_EXPR')
-					stack.push({ block: inputs[i] })
+	const result = []
+	const done = new Set()
+	const active = new Set()
+	const stack = roots.reverse().map(block => ({ block }))
+	while (stack.length) {
+		const { block, exit } = stack.pop()
+		if (exit) {
+			active.delete(block)
+			done.add(block)
+			result.push(block)
+			continue
 		}
-		return result
+		if (done.has(block))
+			continue
+		if (active.has(block)) {
+			const phase = init ? 'init scheduling' : 'scheduling'
+			throw new Error("Found loop in " + phase + " at block: " + block + ". Stack: \n" + [...active].join('\n'))
+		}
+		active.add(block)
+		stack.push({ block, exit: true })
+		const inputs = graph.getInputBlocks(block)
+		for (let i = inputs.length - 1; i >= 0; i--)
+			if (init || inputs[i].operation !== 'DELAY1_EXPR')
+				stack.push({ block: inputs[i] })
 	}
+	return result
+}
 
-	exports.schedule = graph => order(graph, false)
-	exports.scheduleInit = graph => order(graph, true)
-
-}())
+exports.schedule = graph => order(graph, false)
+exports.scheduleInit = graph => order(graph, true)
