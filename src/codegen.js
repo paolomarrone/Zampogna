@@ -21,6 +21,8 @@ const bindings = require('./bindings')
 const { identifiers } = require('./identifiers')
 const templates = require('./templates')
 
+const languages = { C: 'C', cpp: 'cpp', VST2: 'cpp', MATLAB: 'MATLAB', js: 'js', d: 'd' }
+
 function getNumber(target, n) {
 	const single = target !== 'MATLAB' && target !== 'js'
 	const value = single ? Math.fround(n) : n
@@ -87,9 +89,9 @@ function sameControls(a, b) {
 	return a.length === b.length && a.every((name, i) => name === b[i])
 }
 
-function generate(target, { process, init, state }, options) {
+function buildProgram(target, { process, init, state }, options) {
 	const c = target === 'C'
-	const cpp = target === 'cpp' || target === 'VST2'
+	const cpp = target === 'cpp'
 	const matlab = target === 'MATLAB'
 	const js = target === 'js'
 	const constType = matlab ? '' : js ? 'const ' : 'const float '
@@ -179,7 +181,7 @@ function generate(target, { process, init, state }, options) {
 		program.output_updates.push(program.outputs[i] + index + ' = ' + expressionFor(run, s))
 
 	program.controls_rate.sort((a, b) => a.controls.length - b.controls.length)
-	return renderFiles(target, program)
+	return program
 
 	function declare(name) {
 		program.state.push(name)
@@ -420,7 +422,11 @@ function generate(target, { process, init, state }, options) {
 	}
 }
 
-function renderFiles(target, program) {
+function generate(target, graph, options) {
+	if (!Object.hasOwn(languages, target))
+		throw new Error('Unsupported target: ' + target)
+	const language = languages[target]
+	const program = buildProgram(language, graph, options)
 	const name = program.class_name
 	const files = []
 	function file(filename, key) {
@@ -431,19 +437,14 @@ function renderFiles(target, program) {
 		files.push({ name: filename, str: text.trim() + '\n' })
 	}
 
-	switch (target) {
+	switch (language) {
 		case 'C':
 			file(name + '.h', 'c/processor.h')
 			file(name + '.c', 'c/processor.c')
 			break
 		case 'cpp':
-		case 'VST2':
 			file(name + '.h', 'cpp/processor.h')
 			file(name + '.cpp', 'cpp/processor.cpp')
-			if (target === 'VST2') {
-				file(name + '_vst2_wrapper.h', 'vst2/wrapper.h')
-				file(name + '_vst2_wrapper.cpp', 'vst2/wrapper.cpp')
-			}
 			break
 		case 'MATLAB':
 			file(name + '.m', 'matlab/processor.m')
@@ -455,10 +456,14 @@ function renderFiles(target, program) {
 		case 'd':
 			file('d_processor.d', 'd/processor.d')
 			break
-		default:
-			throw new Error("Unsupported target: " + target)
+	}
+
+	if (target === 'VST2') {
+		file(name + '_vst2_wrapper.h', 'vst2/wrapper.h')
+		file(name + '_vst2_wrapper.cpp', 'vst2/wrapper.cpp')
 	}
 	return files
 }
 
+exports.targets = Object.freeze(Object.keys(languages))
 exports.generate = generate

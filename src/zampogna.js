@@ -23,8 +23,7 @@ const { resolveFeedback } = require('./feedback')
 const { schedule } = require('./scheduler')
 const { updateRates, controlDependencies, rateGuards } = require('./rates')
 const { enabledPasses, simplify, eliminateCommonExpressions, sink } = require('./optimize')
-const bindings = require('./bindings')
-const { generate } = require('./codegen')
+const { generate, targets } = require('./codegen')
 
 function buildGraph(source, options = {}) {
 	const tree = parseSource(source, options.filename)
@@ -85,7 +84,6 @@ function inspect(flat, options = {}) {
 }
 
 function compileGraph(flat, target, options = {}) {
-	bindings.checkOptions(target, options)
 	const { optimized } = inspect(flat, options)
 	if (options.debug)
 		console.log(JSON.stringify(optimized, null, 2))
@@ -97,4 +95,4 @@ function compile(source, entry, target, options = {}) {
 	return compileGraph(flatten(program, entry), target, options)
 }
 
-module.exports = { compile, buildGraph, flatten, inspect, compileGraph }
+module.exports = { targets, compile, buildGraph, flatten, inspect, compileGraph }

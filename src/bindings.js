@@ -29,19 +29,15 @@ function floatName(id) {
 	return id === 'min' || id === 'max' ? 'f' + id : id
 }
 
-const c = { symbol: identifier, header: 'math.h', math: id => id === 'abs' ? 'fabsf' : floatName(id) + 'f' }
-const cpp = { symbol: qualified, header: 'cmath', math: id => 'std::' + floatName(id) }
 const targets = {
-	C: c,
-	cpp, VST2: cpp,
+	C: { symbol: identifier, header: 'math.h', math: id => id === 'abs' ? 'fabsf' : floatName(id) + 'f' },
+	cpp: { symbol: qualified, header: 'cmath', math: id => 'std::' + floatName(id) },
 	d: { symbol: dotted, math: id => 'std.math.' + floatName(id) },
 	js: { symbol: dotted, math: id => 'Math.' + id },
 	MATLAB: { symbol: dotted, math: id => id === 'pow' ? 'power' : id }
 }
 
-function checkOptions(target, { bindings = {}, headers = [] } = {}) {
-	if (!Object.hasOwn(targets, target))
-		throw new Error('Unsupported target: ' + target)
+function checkOptions(target, bindings, headers) {
 	const { symbol, header } = targets[target]
 	if (!bindings || typeof bindings !== 'object' || Array.isArray(bindings))
 		throw new Error('Expected bindings to be an object')
@@ -56,6 +52,7 @@ function checkOptions(target, { bindings = {}, headers = [] } = {}) {
 
 // Only live calls need target symbols and standard library dependencies.
 function resolve(target, nodes, { bindings = {}, headers = [] } = {}) {
+	checkOptions(target, bindings, headers)
 	const { math: mathName, header } = targets[target]
 	const symbols = new Map()
 	let math = false
@@ -75,4 +72,4 @@ function resolve(target, nodes, { bindings = {}, headers = [] } = {}) {
 	return { symbols, headers: [...new Set(headers)], math }
 }
 
-module.exports = { arity, checkOptions, resolve }
+module.exports = { arity, resolve }

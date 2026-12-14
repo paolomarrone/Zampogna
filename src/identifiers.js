@@ -43,10 +43,9 @@ const methods = ['reset', 'setSampleRate', 'process']
 const jsMembers = [...methods, 'init', '__proto__']
 // C headers are also included from C++.
 const cNames = [...cKeywords, ...cppKeywords]
-const c = { reserved: cNames, fields: cNames }
-const cpp = { reserved: [...cNames, ...methods] }
 const targets = {
-	C: c, cpp, VST2: cpp,
+	C: { reserved: cNames, fields: cNames },
+	cpp: { reserved: [...cNames, ...methods] },
 	d: { reserved: [...dKeywords, ...methods] },
 	js: {
 		reserved: [...jsKeywords, ...jsMembers, 'Map', 'Object', 'Number', 'Plugin', 'PluginProcessor'],

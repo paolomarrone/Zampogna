@@ -26,7 +26,7 @@ test('precompiled browser templates match Node without runtime code generation',
 	vm.runInContext(await bundle(), browser)
 	const source = 'y = amp(x, gain) { y = tanh(gain * delay1(x)); }'
 	const options = { controls: ['gain'], initial: { gain: 0.5 } }
-	for (const target of ['C', 'cpp', 'VST2', 'MATLAB', 'js', 'd']) {
+	for (const target of zampogna.targets) {
 		const files = browser.zampogna.compile(source, 'amp', target, options)
 		assert.deepEqual(structuredClone(files), zampogna.compile(source, 'amp', target, options), target)
 	}

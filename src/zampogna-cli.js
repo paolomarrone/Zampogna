@@ -24,7 +24,6 @@ const package_info = require('../package.json')
 const fs = require('fs')
 const path = require('path')
 
-const supported_target_languages = ["C", "cpp", "VST2", "MATLAB", "js", "d"]
 const usage = [
 	"Usage: zampogna [options] input_file",
 	"",
@@ -36,13 +35,13 @@ const usage = [
 	"  -B, --bindings <pairs>        Function bindings, comma-separated name=symbol pairs",
 	"  -H, --headers <files>         C or C++ headers, comma-separated",
 	"  -O, --optimizations <list>    Comma-separated passes, all (default) or none",
-	"  -t, --target <lang>           Target language (default: cpp)",
+	"  -t, --target <lang>           Output target (default: cpp)",
 	"  -o, --output <folder>         Output folder (default: build)",
 	"  -d, --debug <bool>            Debug mode: true/false (default: false)",
 	"  -h, --help                    Show this help",
 	"  -v, --version                 Show version",
 	"",
-	"Supported targets: " + supported_target_languages.join(", "),
+	"Supported targets: " + zampogna.targets.join(", "),
 	"Optimization passes: " + passes.join(", ")
 ].join("\n")
 
@@ -117,8 +116,8 @@ if (!filename)
 if (options["-i"] === "")
 	throw new Error("Specify the initial_block. " + usage);
 
-if (!supported_target_languages.includes(options["-t"]))
-	throw new Error(options["-t"] + " is not a supported target language. Choose among: " + supported_target_languages.join(", "))
+if (!zampogna.targets.includes(options["-t"]))
+	throw new Error("Unsupported target: " + options["-t"] + ". Choose among: " + zampogna.targets.join(", "))
 
 function pairs(value, label) {
 	const result = Object.create(null)

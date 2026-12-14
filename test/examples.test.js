@@ -2,9 +2,9 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
+const { targets } = require('../src/zampogna')
 const { compile, loadProcessor, createProcessor, renderBlock, near, magnitude } = require('./processor')
 
-const targets = ['C', 'cpp', 'VST2', 'MATLAB', 'js', 'd']
 const baxandallMidpointMatrix48k = [
 	-0.3541201353, -0.136194244, 0.1666767299, 0.03048247658, 0.479203105, -0.509685576,
 	-1.188094497, 0.6921623349, -1.503207684, 0.1889548153, 0.3151130378, -0.5040677786,

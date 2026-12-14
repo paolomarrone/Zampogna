@@ -1,5 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const { targets } = require('../src/zampogna')
 const { compile, createProcessor, renderBlock, near, magnitude } = require('./processor')
 
 const sampleRate = 48000
@@ -113,7 +114,7 @@ test('filter modulation samples the current envelope every millisecond', () => {
 
 for (const synth of synths) {
 	test(synth.entry + ' generates every target and follows note and gate', () => {
-		for (const target of ['C', 'cpp', 'VST2', 'MATLAB', 'js', 'd'])
+		for (const target of targets)
 			assert.ok(compile(synth, target).length)
 		const p = createProcessor(synth)
 		assert.ok(play(p, 128).every(x => x === 0))
