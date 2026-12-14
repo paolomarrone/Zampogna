@@ -16,15 +16,15 @@
 'use strict'
 
 const { parseSource, expandIncludes } = require('./includes')
-const { validate } = require('./extended_syntax')
+const { validate } = require('./semantics')
 const { ASTToGraph, optimize } = require('./graph')
 const scheduler = require('./scheduler')
-const functions = require('./functions')
-const { generate } = require('./output_generation')
+const bindings = require('./bindings')
+const { generate } = require('./codegen')
 
 function compile(source, entry, target, options = {}) {
 	const { controls = [], initial = {}, debug } = options
-	functions.checkOptions(target, options)
+	bindings.checkOptions(target, options)
 
 	const tree = parseSource(source, options.filename)
 	expandIncludes(tree, options)

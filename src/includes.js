@@ -15,7 +15,7 @@
 
 'use strict'
 
-const parser = require('./grammar')
+const parser = require('./parser')
 
 const library = typeof ZAMPOGNA_LIB === 'undefined' ? null : ZAMPOGNA_LIB
 const node = !library && typeof process !== 'undefined' && process.versions?.node

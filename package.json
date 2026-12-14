@@ -41,7 +41,7 @@
     "test": "node --test",
     "plot:impulse": "ZAMPOGNA_PLOT=1 node --test test/examples.test.js",
     "plot:library": "node scripts/plot-library.js",
-    "gen-grammar": "jison src/grammar.jison src/lex.jisonflex -o src/grammar.js",
+    "gen-grammar": "jison src/grammar.jison src/lexer.jisonflex -o src/parser.js",
     "gen-web": "node scripts/gen-web.js"
   },
   "dependencies": {

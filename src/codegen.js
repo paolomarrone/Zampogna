@@ -17,7 +17,7 @@
 	'use strict'
 
 	const { Rate } = require('./graph')
-	const functions = require('./functions')
+	const bindings = require('./bindings')
 	const { identifiers } = require('./identifiers')
 	const templates = require('./templates')
 
@@ -56,7 +56,7 @@
 			initUses.set(port, (initUses.get(port) || 0) + 1)
 		const controls = graph.input_ports.filter(p => p.update_rate === Rate.control).map(p => p.block.label())
 		const blocks = schedule.concat(initSchedule)
-		const { symbols, headers, math } = functions.resolve(target, blocks, options)
+		const { symbols, headers, math } = bindings.resolve(target, blocks, options)
 		const { unique, control } = identifiers(target, graph.id, controls, symbols)
 
 		const audio = new Map()

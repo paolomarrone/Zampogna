@@ -16,7 +16,7 @@
 (function() {
 	'use strict'
 
-	const { arity } = require('./functions')
+	const { arity } = require('./bindings')
 
 	class Scope {
 		constructor(id, parent) {

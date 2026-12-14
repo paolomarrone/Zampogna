@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const vm = require('node:vm')
-const parser = require('../src/grammar')
+const parser = require('../src/parser')
 const zampogna = require('../src/zampogna')
 const bundle = require('../scripts/gen-web')
 

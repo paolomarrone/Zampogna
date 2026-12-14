@@ -71,7 +71,7 @@
     recoverable: (boolean: TRUE when the parser has a error recovery rule available for this particular error)
   }
 */
-var grammar = (function(){
+var parser = (function(){
 var o=function(k,v,o,l){for(o=o||{},l=k.length;l--;o[k[l]]=v);return o},$V0=[1,7,28,29,55],$V1=[1,4],$V2=[1,10],$V3=[1,13],$V4=[1,14],$V5=[2,13],$V6=[1,34],$V7=[1,30],$V8=[1,29],$V9=[1,31],$Va=[1,33],$Vb=[1,36],$Vc=[1,38],$Vd=[1,7,28,29,33,35,37,38,40,41,42,43,45,46,48,49,55],$Ve=[2,51],$Vf=[1,7,18,28,29,30,33,55],$Vg=[1,40],$Vh=[1,7,18,28,29,30,33,35,55],$Vi=[1,41],$Vj=[1,42],$Vk=[1,7,18,28,29,30,33,35,37,38,55],$Vl=[1,43],$Vm=[1,44],$Vn=[1,45],$Vo=[1,46],$Vp=[1,7,18,28,29,30,33,35,37,38,40,41,42,43,55],$Vq=[1,47],$Vr=[1,48],$Vs=[1,7,18,28,29,30,33,35,37,38,40,41,42,43,45,46,55],$Vt=[1,49],$Vu=[1,50],$Vv=[1,7,18,28,29,30,33,35,37,38,40,41,42,43,45,46,48,49,55],$Vw=[2,58],$Vx=[2,57],$Vy=[1,85],$Vz=[7,21,28,29,55],$VA=[7,28],$VB=[2,16],$VC=[19,27];
 var parser = {trace: function trace () { },
 yy: {},
@@ -908,9 +908,9 @@ return new Parser;
 
 
 if (typeof require !== 'undefined' && typeof exports !== 'undefined') {
-exports.parser = grammar;
-exports.Parser = grammar.Parser;
-exports.parse = function () { return grammar.parse.apply(grammar, arguments); };
+exports.parser = parser;
+exports.Parser = parser.Parser;
+exports.parse = function () { return parser.parse.apply(parser, arguments); };
 exports.main = function commonjsMain (args) {
     if (!args[1]) {
         console.log('Usage: '+args[0]+' FILE');
