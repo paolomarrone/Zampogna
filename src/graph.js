@@ -32,6 +32,32 @@ function consumers(graph) {
 	return index
 }
 
+// Number identical expressions by their first output signal.
+// Delays, reset calls and merges retain their own identity.
+function valueNumbers(order) {
+	const numbers = []
+	const expressions = new Map()
+	const value = s => numbers[s] ?? s
+
+	for (const node of order) {
+		const { op, inputs, outputs: [out] } = node
+		if (op === 'VAR') {
+			if (inputs.length)
+				numbers[out] = value(inputs[0])
+			continue
+		}
+		if (op === 'DELAY1_EXPR' || op === 'IF_THEN_ELSE' || node.resetCall !== undefined)
+			continue
+
+		const literal = op === 'EXTERNAL_FUNC_CALL' ? node.name : node.value
+		const key = [op, literal, ...inputs.map(value)].join(':')
+		if (!expressions.has(key))
+			expressions.set(key, out)
+		numbers[out] = expressions.get(key)
+	}
+	return value
+}
+
 // An if takes the condition, all then inputs and all else inputs.
 function arms(node, i) {
 	return [node.inputs[1 + i], node.inputs[1 + node.outputs.length + i]]
@@ -360,4 +386,4 @@ function normalizeIf(graph, ids, node, source, users) {
 	return true
 }
 
-module.exports = { prepare, producers, consumers, arms, armOutput, ifVariable, prune }
+module.exports = { prepare, producers, consumers, valueNumbers, arms, armOutput, ifVariable, prune }

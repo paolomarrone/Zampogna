@@ -47,6 +47,21 @@ test('a shared negation survives when only one use cancels it', () => {
 	assert.deepEqual(b, Float32Array.of(3, -0))
 })
 
+test('a repeated inner test cannot share a local across opposite outer arms', () => {
+	const flat = graph(`y = example(x, a, b) {
+		y = if (a) {
+			y = if (b) { y = abs(x) + abs(x); } else { y = 0; }
+		} else {
+			y = if (b) { y = abs(x) + 1; } else { y = 1; }
+		}
+	}`)
+	const { process } = inspect(flat).optimized
+	assert.equal(count(process, 'EXTERNAL_FUNC_CALL'), 2)
+	const p = loadProcessor(compileGraph(flat, 'js'), 48000)
+	const [y] = renderBlock(p, [[-2, -3, -4, -5], [1, 0, 1, 0], [1, 1, 0, 0]])
+	assert.deepEqual(y, Float32Array.of(4, 4, 0, 1))
+})
+
 test('folding preserves float rounding, signed zero and non-finite arithmetic', () => {
 	const flat = graph(`a, b, c, d, e, f = example(x) {
 		a = (16777216 + 1) - 16777216

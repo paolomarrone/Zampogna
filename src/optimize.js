@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { producers, arms, prune } = require('./graph')
+const { producers, valueNumbers, arms, prune } = require('./graph')
 
 const passes = ['foldConstants', 'simplifyAlgebra', 'copyPropagation', 'constantBranches', 'cse']
 
@@ -146,40 +146,22 @@ function simplify(graph, order, options, keep) {
 	return rewrite(graph, keep, { replacements, folded, removed })
 }
 
-// Compare expressions by value, but rewire them to the first matching signal.
+// Equal values can share storage only within the same branch and rate.
 function findDuplicates(graph, order) {
-	const values = new Map()
-	const expressions = new Map()
-	const replacements = new Map()
+	const value = valueNumbers(order)
 	const outputs = new Set(graph.outputs)
-	const value = s => values.get(s) ?? s
+	const first = new Map()
+	const replacements = new Map()
 
 	for (const node of order) {
-		const { op, inputs, name } = node
-		if (op === 'DELAY1_EXPR' || op === 'IF_THEN_ELSE' || node.resetCall !== undefined)
-			continue
-
 		const output = node.outputs[0]
-		const args = inputs.map(value)
-		if (op === 'VAR') {
-			if (!inputs.length)
-				continue
-			// Look through aliases, but keep the names of public outputs.
-			values.set(output, args[0])
-			if (outputs.has(output))
-				continue
-		}
-
-		const scope = node.guards?.at(-1)?.join('.')
-		const literal = op === 'EXTERNAL_FUNC_CALL' ? name : node.value
-		const key = [scope, graph.rates[output], op, literal, ...args].join(':')
-		const first = expressions.get(key)
-		if (first === undefined) {
-			expressions.set(key, output)
+		if (node.op === 'VAR' && (!node.inputs.length || outputs.has(output)))
 			continue
-		}
-		values.set(output, value(first))
-		replacements.set(output, first)
+		const key = [node.guards?.join('.'), graph.rates[output], node.op, value(output)].join(':')
+		if (first.has(key))
+			replacements.set(output, first.get(key))
+		else
+			first.set(key, output)
 	}
 	return replacements
 }
