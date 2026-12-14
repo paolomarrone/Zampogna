@@ -88,12 +88,14 @@ function sameControls(a, b) {
 }
 
 function generate(target, { process, init, state }, options) {
+	const c = target === 'C' || target === 'yaaaeapa'
+	const cpp = target === 'cpp' || target === 'VST2'
 	const matlab = target === 'MATLAB'
 	const js = target === 'js'
 	const constType = matlab ? '' : js ? 'const ' : 'const float '
 	const mutable = matlab ? '' : js ? 'let ' : 'float '
 	const indent = matlab ? '  ' : target === 'd' ? '    ' : '\t'
-	const prefix = js ? 'this.' : ['C', 'yaaaeapa'].includes(target) ? 'instance->' : ''
+	const prefix = js ? 'this.' : c ? 'instance->' : ''
 	const run = context(process)
 	const reset = context(init)
 	const outputs = new Set(process.outputs)
@@ -129,6 +131,7 @@ function generate(target, { process, init, state }, options) {
 		sampling_rate: [],
 		controls_rate: [],
 		audio_rate: [],
+		delay_locals: [],
 		delay_updates: [],
 		output_updates: []
 	}
@@ -154,6 +157,7 @@ function generate(target, { process, init, state }, options) {
 
 	// In a feedback loop a delay can be read before its update is scheduled.
 	// Bind all state and variable names before rendering expressions.
+	const delayFields = []
 	const writers = []
 	for (const ctx of [run, reset])
 		for (const node of ctx.order)
@@ -165,7 +169,7 @@ function generate(target, { process, init, state }, options) {
 		const node = run.source[signal]
 		const value = expressionFor(reset, init.outputs[i])
 		if (node.op === 'DELAY1_EXPR')
-			program.reset.push(expressionFor(run, signal) + ' = ' + value)
+			program.reset.push(delayFields[signal] + ' = ' + value)
 		else
 			program.defaults[node.name] = value
 	}
@@ -260,7 +264,14 @@ function generate(target, { process, init, state }, options) {
 
 	function planDelay(output, input) {
 		const id = unique('_delayed_' + serial++)
-		const dest = declare(id)
+		const field = declare(id)
+		delayFields[output] = field
+
+		// Locals let the compiler keep delay state in registers despite possible aliasing.
+		const local = c || cpp ? unique(id + '_local') : null
+		if (local)
+			program.delay_locals.push({ field, local })
+		const dest = local || field
 		run.code[output] = dest
 
 		// Snapshot reads of old state before any delay is overwritten.

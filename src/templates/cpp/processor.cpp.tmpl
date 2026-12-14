@@ -50,6 +50,9 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 		{{~}}
 	}
 	{{?}}
+	{{~it.delay_locals:d}}
+	float {{=d.local}} = {{=d.field}};
+	{{~}}
 	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {
 		{{~it.audio_rate:a}}
 		{{=it.statement(a, 2)}}
@@ -62,6 +65,9 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 		{{=u}};
 		{{~}}
 	}
+	{{~it.delay_locals:d}}
+	{{=d.field}} = {{=d.local}};
+	{{~}}
 	{{~it.control_inputs:c}}
 	{{=it.previous[c]}} = {{=it.control[c]}};
 	{{~}}
