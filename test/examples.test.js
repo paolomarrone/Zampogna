@@ -4,7 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const { compile, loadProcessor, createProcessor, renderBlock, near, magnitude } = require('./processor')
 
-const targets = ['C', 'cpp', 'VST2', 'yaaaeapa', 'MATLAB', 'js', 'd']
+const targets = ['C', 'cpp', 'VST2', 'MATLAB', 'js', 'd']
 const baxandallMidpointMatrix48k = [
 	-0.3541201353, -0.136194244, 0.1666767299, 0.03048247658, 0.479203105, -0.509685576,
 	-1.188094497, 0.6921623349, -1.503207684, 0.1889548153, 0.3151130378, -0.5040677786,
@@ -419,9 +419,6 @@ test('a generator needs no audio input and accepts numeric slider values', () =>
 	assert.deepEqual(output, Float32Array.of(1.5, 1.5, 1.5))
 	assert.doesNotMatch(files[0].str, /getUserMedia/)
 
-	const wrapper = compile(example, 'yaaaeapa').at(-1).str
-	assert.match(wrapper, /yaaaeapa_buses_in_n\s*= 0;/)
-	assert.match(wrapper, /\*defaultValueUnmapped = 0\.25f;/)
 	const vst = compile(example, 'VST2').at(-1).str
 	assert.match(vst, /setNumInputs\(0\)/)
 	assert.match(vst, /vst_strncpy\(text, .*kVstMaxParamStrLen\)/)

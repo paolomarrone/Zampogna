@@ -32,7 +32,7 @@ function floatName(id) {
 const c = { symbol: identifier, header: 'math.h', math: id => id === 'abs' ? 'fabsf' : floatName(id) + 'f' }
 const cpp = { symbol: qualified, header: 'cmath', math: id => 'std::' + floatName(id) }
 const targets = {
-	C: c, yaaaeapa: c,
+	C: c,
 	cpp, VST2: cpp,
 	d: { symbol: dotted, math: id => 'std.math.' + floatName(id) },
 	js: { symbol: dotted, math: id => 'Math.' + id },

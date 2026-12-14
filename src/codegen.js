@@ -88,7 +88,7 @@ function sameControls(a, b) {
 }
 
 function generate(target, { process, init, state }, options) {
-	const c = target === 'C' || target === 'yaaaeapa'
+	const c = target === 'C'
 	const cpp = target === 'cpp' || target === 'VST2'
 	const matlab = target === 'MATLAB'
 	const js = target === 'js'
@@ -433,11 +433,8 @@ function renderFiles(target, program) {
 
 	switch (target) {
 		case 'C':
-		case 'yaaaeapa':
 			file(name + '.h', 'c/processor.h')
 			file(name + '.c', 'c/processor.c')
-			if (target === 'yaaaeapa')
-				file(name + '_yaaaeapa_wrapper.c', 'yaaaeapa/wrapper.c')
 			break
 		case 'cpp':
 		case 'VST2':

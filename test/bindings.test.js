@@ -36,8 +36,7 @@ test('each target emits its own math names and dependencies', () => {
 		const code = compile(source, target).find(f => f.name === file).str
 		assert.ok(code.includes(header) && code.includes(call), target)
 	}
-	for (const [target, wrapper] of [['C', 'yaaaeapa'], ['cpp', 'VST2']])
-		assert.deepEqual(compile(source, wrapper).slice(0, 2), compile(source, target))
+	assert.deepEqual(compile(source, 'VST2').slice(0, 2), compile(source, 'cpp'))
 })
 
 test('math arity is checked even when the target symbol changes', () => {

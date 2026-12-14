@@ -113,7 +113,7 @@ test('filter modulation samples the current envelope every millisecond', () => {
 
 for (const synth of synths) {
 	test(synth.entry + ' generates every target and follows note and gate', () => {
-		for (const target of ['C', 'cpp', 'VST2', 'yaaaeapa', 'MATLAB', 'js', 'd'])
+		for (const target of ['C', 'cpp', 'VST2', 'MATLAB', 'js', 'd'])
 			assert.ok(compile(synth, target).length)
 		const p = createProcessor(synth)
 		assert.ok(play(p, 128).every(x => x === 0))

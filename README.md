@@ -24,7 +24,7 @@ Zampogna determines the execution order at compile time, shares common
 subexpressions and separates control updates from per-sample processing.
 
 It generates C, C++, JavaScript (AudioWorklet), D and MATLAB code, with
-wrappers for VST2 and yaaaeapa.
+a wrapper for VST2.
 
 [Web IDE](https://ciaramella.dev/webide.html) · [Examples](examples/) · [DSP library](lib/README.md) · [Paper](https://zenodo.org/record/6573430)
 
@@ -59,8 +59,8 @@ zampogna -i lowpass -c a -V a=0.25 -t C lowpass.crm
 `1 - a` outside the sample loop. `-V a=0.25` sets the initial coefficient.
 The first three samples of the impulse response are `0.25, 0.1875, 0.140625`.
 
-The CLI defaults to C++. Use `-t` to select `C`, `cpp`, `js`, `d`, `MATLAB`,
-`VST2` or `yaaaeapa`. Run `zampogna --help` for all options.
+The CLI defaults to C++. Use `-t` to select `C`, `cpp`, `js`, `d`, `MATLAB`
+or `VST2`. Run `zampogna --help` for all options.
 
 ## DSP library and examples
 

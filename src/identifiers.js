@@ -46,7 +46,7 @@ const cNames = [...cKeywords, ...cppKeywords]
 const c = { reserved: cNames, fields: cNames }
 const cpp = { reserved: [...cNames, ...methods] }
 const targets = {
-	C: c, yaaaeapa: c, cpp, VST2: cpp,
+	C: c, cpp, VST2: cpp,
 	d: { reserved: [...dKeywords, ...methods] },
 	js: {
 		reserved: [...jsKeywords, ...jsMembers, 'Map', 'Object', 'Number', 'Plugin', 'PluginProcessor'],

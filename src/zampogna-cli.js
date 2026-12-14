@@ -24,7 +24,7 @@ const package_info = require('../package.json')
 const fs = require('fs')
 const path = require('path')
 
-const supported_target_languages = ["C", "cpp", "VST2", "yaaaeapa", "MATLAB", "js", "d"]
+const supported_target_languages = ["C", "cpp", "VST2", "MATLAB", "js", "d"]
 const usage = [
 	"Usage: zampogna [options] input_file",
 	"",
