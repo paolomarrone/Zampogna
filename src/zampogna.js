@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { parseSource } = require('./preprocessor')
+const { parseSource, expandIncludes } = require('./includes')
 const { validate } = require('./extended_syntax')
 const { ASTToGraph, optimize } = require('./graph')
 const scheduler = require('./scheduler')
@@ -26,7 +26,8 @@ function compile(source, entry, target, options = {}) {
 	const { controls = [], initial = {}, debug } = options
 	functions.checkOptions(target, options)
 
-	const tree = parseSource(source, options)
+	const tree = parseSource(source, options.filename)
+	expandIncludes(tree, options)
 	const scopes = validate(tree, options.bindings)
 	if (debug) {
 		console.log(tree)

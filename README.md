@@ -100,8 +100,9 @@ To search `custom/` before `shared/`, run
 zampogna -I custom -I shared -i main -c level -V level=1 main.crm
 ```
 
-Relative `-I` paths start at the working directory. Put each include on its
-own line outside blocks. Files share one global scope and load once per compilation.
+Relative `-I` paths start at the working directory. `include` is a reserved keyword.
+Put each include on its own line outside blocks. Files share one global scope
+and load once per compilation.
 
 ### Running the examples
 

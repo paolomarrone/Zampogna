@@ -5,6 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const vm = require('node:vm')
+const parser = require('../src/grammar')
 const zampogna = require('../src/zampogna')
 const bundle = require('../scripts/gen-web')
 
@@ -30,6 +31,27 @@ function sources(files) {
 		readFile: name => files[name]
 	}
 }
+
+test('the parser keeps includes in source order without loading files', () => {
+	const source = [
+		'# include "ignored.crm"',
+		'  include "my lib/a.crm"; # local',
+		'k = 2',
+		'\tinclude <mix.crm>'
+	].join('\r\n')
+	const { stmts } = parser.parse(source)
+	assert.deepEqual(stmts[0], { name: 'INCLUDE', path: 'my lib/a.crm', local: true, line: 2 })
+	assert.equal(stmts[1].name, 'ASSIGNMENT')
+	assert.deepEqual(stmts[2], { name: 'INCLUDE', path: 'mix.crm', local: false, line: 4 })
+})
+
+test('include paths must be complete and on their own line', () => {
+	for (const line of ['include', 'include\n<a.crm>', 'include ""', 'include <>', 'include "a.crm', 'include <a.crm> k = 1',
+		'include "a.crm"; include "b.crm"', 'include <a.crm\nb.crm>'])
+		assert.throws(() => compile('k = 2\n' + line), /<input>:2: expected include/)
+	assert.throws(() => compile('k = 2; include <mix.crm>'), /<input>:1: include .*on its own line/)
+	assert.throws(() => compile('k = 2 ...\ninclude <mix.crm>'), /<input>:2: include .*on its own line/)
+})
 
 test('CLI resolves nested includes from each file and shares dependencies', t => {
 	const dir = tempDir(t)
@@ -149,7 +171,6 @@ test('browser loads each source once per compilation', () => {
 	const code = 'include "lib.crm"\ninclude "./lib.crm"\ninclude <lib.crm>\ny = main(x) { y = twice(x); }'
 	const run = (source, options) => compile(source, options, browser.zampogna)
 	const filename = '/main.crm'
-	run('include = 2\ny = main(x) { y = include * x; }', { filename })
 	assert.throws(() => run(code, { filename }), /provide resolve and readFile/)
 
 	const options = sources({})
@@ -187,23 +208,40 @@ test('include and syntax errors identify the source file and line', () => {
 		/\/lib\/a\.crm:2: Parse error/)
 })
 
-test('a block cannot start in one file and end in another', () => {
-	const options = sources({ '/lib.crm': 'y = main(x) {\n    y = x;' })
-	assert.throws(() => compile('include "lib.crm"\n}', options), /\/lib\.crm:2: Parse error/)
+test('each file must parse on its own before any of its dependencies are read', () => {
+	const options = sources({})
+	let reads = 0
+	options.readFile = () => {
+		reads++
+		return 'y = main(x) {\n    y = x;'
+	}
+	assert.throws(() => compile('include "lib.crm"\n}', options), /\/main\.crm:2: Parse error/)
+	assert.equal(reads, 0)
+	assert.throws(() => compile('include "lib.crm"', options), /\/lib\.crm:2: Parse error/)
+	assert.equal(reads, 1)
 })
 
 test('includes share file scope and reject duplicate definitions', () => {
 	const options = sources({ '/a.crm': 'gain = 2', '/b.crm': 'gain = 3' })
 	assert.throws(() => compile('include "a.crm"\ninclude "b.crm"', options), /ID assigned twice: gain/)
 	assert.throws(() => compile('y = main(x) { # }\ninclude "a.crm"\ny = x;\n}', options),
-		/only allowed at file scope/)
+		/\/main\.crm:2: include is only allowed at file scope/)
 })
 
-test('include remains a valid identifier and comments are ignored', () => {
-	const code = 'include = 2\ny = main(x) { y = x * include; }'
+test('include is a reserved keyword', () => {
+	for (const source of [
+		'include = 2',
+		'y = include(x) { y = x; }',
+		'y = main(include) { y = include; }',
+		'y = main(x) { y = ...\n include < x; }'
+	])
+		assert.throws(() => parser.parse(source), /include/i)
+})
+
+test('identifiers starting with include still work in comparisons', () => {
+	const code = 'include_gain = 2\ny = main(x) { y = include_gain < x; }'
 	assert.deepEqual(compile('# include "missing.crm"\n' + code), compile(code))
-	const comparison = 'include = 2\ny = main(x) { y = include < x; }'
-	assert.deepEqual(compile(comparison.replace('= include', '= ...\n include')), compile(comparison))
+	assert.deepEqual(compile(code.replace('= include_gain', '= ...\n include_gain')), compile(code))
 })
 
 test('dots in a library filename do not continue the next line', () => {

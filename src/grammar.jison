@@ -25,33 +25,37 @@ program             : program_stmts0
                         }}
                     ;
 
-program_stmts0      : program_stmts0 program_stmt
+program_stmts0      : program_stmts0 definition
                         {{
-                            $1.push(...$2)
+                            $1.push($2)
+                        }}
+                    | program_stmts0 end
+                    | program_stmts0 NEWLINE include
+                        {{
+                            $1.push($3)
+                        }}
+                    | include
+                        {{
+                            $$ = [$1]
                         }}
                     |
-                        {{
-                            $$ = [];
-                        }}
-                    ;
-
-program_stmt        : const
-                        {{
-                            $$ = [$1]
-                        }}
-                    | block_def
-                        {{
-                            $$ = [$1]
-                        }}
-                    | END
                         {{
                             $$ = []
                         }}
                     ;
 
-const               : assignment
+definition          : assignment
+                    | block_def
+                    ;
+
+include             : INCLUDE PATH
                         {{
-                            $$ = $1
+                            $$ = {
+                                name: 'INCLUDE',
+                                path: $2.slice(1, -1),
+                                local: $2[0] === '"',
+                                line: @1.first_line
+                            }
                         }}
                     ;
 
@@ -103,7 +107,11 @@ if_then_else        : ids_list1 ASSIGN IF LPAREN expr RPAREN mayend LBRACE block
                         }}
                     ;
 
-mayend              : END mayend
+end                 : NEWLINE
+                    | SEMICOLON
+                    ;
+
+mayend              : end mayend
                     |
                     ;
 
@@ -124,34 +132,22 @@ ids_list1           : id
 
 block_stmts1        : block_stmts1 block_stmt
                         {{
-                            $1.push(...$2)
+                            $1.push($2)
                         }}
+                    | block_stmts1 end
                     | block_stmt
                         {{
-                            $$ = $1
-                        }}
-                    ;
-
-block_stmt          : assignment END
-                        {{
                             $$ = [$1]
                         }}
-                    | block_def END
-                        {{
-                            $$ = [$1]
-                        }}
-                    | anonym_block_def END
-                        {{
-                            $$ = [$1]
-                        }}
-                    | if_then_else END
-                        {{
-                            $$ = [$1]
-                        }}
-                    | END
+                    | end
                         {{
                             $$ = []
                         }}
+                    ;
+
+block_stmt          : definition end
+                    | anonym_block_def end
+                    | if_then_else end
                     ;
 
 assignment          : ids_list1 ASSIGN expr
@@ -164,17 +160,8 @@ assignment          : ids_list1 ASSIGN expr
                         }}
                     ;
 
-expr                : or_expr
-                        {{
-                            $$ = $1
-                        }}
-                    ;
-
-or_expr             : and_expr
-                        {{
-                            $$ = $1
-                        }}
-                    | or_expr OR and_expr
+expr                : and_expr
+                    | expr OR and_expr
                         {{
                             $$ = {
                                 name: 'OR_EXPR',
@@ -184,9 +171,6 @@ or_expr             : and_expr
                     ;
 
 and_expr            : equality_expr
-                        {{
-                            $$ = $1
-                        }}
                     | and_expr AND equality_expr
                         {{
                             $$ = {
@@ -197,9 +181,6 @@ and_expr            : equality_expr
                     ;
 
 equality_expr       : relational_expr
-                        {{
-                            $$ = $1
-                        }}
                     | equality_expr EQUAL relational_expr
                         {{
                             $$ = {
@@ -217,9 +198,6 @@ equality_expr       : relational_expr
                     ;
 
 relational_expr     : additive_expr
-                        {{
-                            $$ = $1
-                        }}
                     | relational_expr LESS additive_expr
                         {{
                             $$ = {
@@ -251,9 +229,6 @@ relational_expr     : additive_expr
                     ;
 
 additive_expr       : multiplicative_expr
-                        {{
-                            $$ = $1
-                        }}
                     | additive_expr PLUS multiplicative_expr
                         {{
                             $$ = {
@@ -271,9 +246,6 @@ additive_expr       : multiplicative_expr
                     ;
 
 multiplicative_expr : unary_expr
-                        {{
-                            $$ = $1
-                        }}                        
                     | multiplicative_expr TIMES unary_expr
                         {{
                             $$ = {
@@ -291,9 +263,6 @@ multiplicative_expr : unary_expr
                     ;
 
 unary_expr          : primary_expr
-                        {{
-                            $$ = $1
-                        }}
                     | MINUS primary_expr
                         {{
                             $$ = {
@@ -315,13 +284,7 @@ unary_expr          : primary_expr
                     ;
 
 primary_expr        : number
-                        {{
-                            $$ = $1
-                        }}
                     | id
-                        {{
-                            $$ = $1
-                        }}
                     | SAMPLERATE
                         {{
                             $$ = {
@@ -334,9 +297,6 @@ primary_expr        : number
                             $$ = $2
                         }}
                     | fb_call
-                        {{
-                            $$ = $1
-                        }}
                     ;
 
 id                  : ID
@@ -366,9 +326,6 @@ exprs_list0         :
                             $$ = []
                         }}
                     | exprs_list1
-                        {{
-                            $$ = $1
-                        }}
                     ;
 
 exprs_list1         : expr

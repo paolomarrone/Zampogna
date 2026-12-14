@@ -17,11 +17,6 @@
 
 const parser = require('./grammar')
 
-const directive = /^[ \t]*include[ \t]*["'<]/m
-const includeLine = /^\s*include\s+("([^"]+)"|<([^<>]+)>)\s*;?\s*(?:#.*)?$/
-const continuation = /^[^#]*\.\.\./
-const EOF = 1 // Jison
-
 const library = typeof ZAMPOGNA_LIB === 'undefined' ? null : ZAMPOGNA_LIB
 const node = !library && typeof process !== 'undefined' && process.versions?.node
 
@@ -87,70 +82,63 @@ function sourceFiles({ filename, resolve, readFile, includePaths = [] }) {
 	}
 }
 
-function parseSource(code, options = {}) {
+function parseSource(source, filename = '<input>') {
+	try {
+		return parser.parse(source)
+	} catch (err) {
+		if (!err.hash)
+			throw err
+		const { token, line, loc } = err.hash
+		// Jison counts a newline before reporting it.
+		const at = token === 'NEWLINE' ? loc.last_line : line + 1
+		const message = token === 'INCLUDE' ? 'include is only allowed at file scope on its own line'
+			: err.message.replace(/^(Parse|Lexical) error on line \d+/, '$1 error')
+		err.message = filename + ':' + at + ': ' + message
+		throw err
+	}
+}
+
+function expandIncludes(tree, options = {}) {
 	const { includePaths = [] } = options
 	if (!Array.isArray(includePaths) || includePaths.some(dir => typeof dir !== 'string' || !dir.trim() || dir.includes('\0')))
 		throw new Error('Expected includePaths to be an array of directories')
-	if (!directive.test(code))
-		return parser.parse(code)
+	if (!tree.stmts.some(stmt => stmt.name === 'INCLUDE'))
+		return
 
+	const files = sourceFiles(options)
 	const active = new Set()
 	const stmts = []
-	const files = sourceFiles(options)
+	visit(files.filename, tree)
+	tree.stmts = stmts
 
-	visit(files.filename, code)
-	return { name: 'PROGRAM', stmts }
-
-	function visit(file, source) {
+	function visit(file, program) {
 		const label = file || '<input>'
 		active.add(label)
-		const lines = source.split(/\r\n?|\n/)
-		let start = 0
-		for (const [i, line] of lines.entries()) {
-			if (!directive.test(line) || (i > start && continuation.test(lines[i - 1])))
+		for (const stmt of program.stmts) {
+			if (stmt.name !== 'INCLUDE') {
+				stmts.push(stmt)
 				continue
-			parse(label, lines, start, i)
-			const next = include(file, line, label + ':' + (i + 1))
+			}
+			const next = include(file, stmt)
 			if (next.source !== undefined)
-				visit(next.file, next.source)
-			start = i + 1
+				visit(next.file, parseSource(next.source, next.file))
 		}
-		parse(label, lines, start, lines.length)
 		active.delete(label)
 	}
 
-	function include(from, line, where) {
-		const match = includeLine.exec(line)
-		if (!match)
-			throw new Error(where + ': expected include "file.crm" or include <file.crm> on its own line')
-		const [, target, local, name] = match
+	function include(from, { path, local, line }) {
 		try {
-			const found = local ? files.local(from, local) : files.search(name)
+			const found = local ? files.local(from, path) : files.search(path)
 			if (!found)
 				throw new Error('Source file not found')
 			if (active.has(found.file))
 				throw new Error('Circular include: ' + [...active, found.file].join(' -> '))
 			return found
 		} catch (err) {
-			throw new Error(where + ': include ' + target + ': ' + err.message)
-		}
-	}
-
-	// Each include separates complete top-level statements.
-	function parse(file, lines, start, end) {
-		if (start === end)
-			return
-		try {
-			const part = parser.parse(lines.slice(start, end).join('\n'))
-			stmts.push(...part.stmts)
-		} catch (err) {
-			if (end < lines.length && err.hash?.token === EOF)
-				throw new Error(file + ':' + (end + 1) + ': include is only allowed at file scope')
-			err.message = err.message.replace(/^(.+) on line (\d+)/,
-				(_, message, line) => file + ':' + (start + Number(line)) + ': ' + message)
-			throw err
+			const target = local ? '"' + path + '"' : '<' + path + '>'
+			throw new Error((from || '<input>') + ':' + line + ': include ' + target + ': ' + err.message)
 		}
 	}
 }
 
-exports.parseSource = parseSource
+module.exports = { parseSource, expandIncludes }

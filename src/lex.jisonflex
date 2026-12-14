@@ -13,43 +13,59 @@
 	Author: Paolo Marrone
 */
 
-integer 					'0' | [1-9] [0-9]*
-e 							[eE] ('+'|'-')?[0-9]+
-float						{integer}("."[0-9]+)?{e}?
+integer                     '0' | [1-9] [0-9]*
+e                           [eE] ('+'|'-')?[0-9]+
+float                       {integer}("."[0-9]+)?{e}?
 id                          [_a-zA-Z][_a-zA-Z0-9]*
+path                        \"[^"\r\n]+\"|"<"[^<>\r\n]+">"
+line_end                    [ \t]*";"?[ \t]*("#"|[\r\n]|$)
+
+%x INCLUDE_PATH
 
 %%
-"#"[^\n\r]*					/* inline comment */
-"..."[^\n^\n]*[\n\r]+		/* pause comment */
+"#"[^\n\r]*                 /* inline comment */
+"..."[^\r\n]*[\n\r]+        /* line continuation */
 
-">="            			return "GREATEREQUAL";
-"<="            			return "LESSEQUAL";
-"<"            				return "LESS";
-">"             			return "GREATER";
-"=="            			return "EQUAL";
-"!="            			return "NOTEQUAL";
-"!"             			return "NOT";
-"&&"            			return "AND";
-"||"            			return "OR";
+">="                        return "GREATEREQUAL";
+"<="                        return "LESSEQUAL";
+"<"                         return "LESS";
+">"                         return "GREATER";
+"=="                        return "EQUAL";
+"!="                        return "NOTEQUAL";
+"!"                         return "NOT";
+"&&"                        return "AND";
+"||"                        return "OR";
 
 "="                         return 'ASSIGN';
 "{"                         return 'LBRACE';
 "}"                         return 'RBRACE';
-{float}						return 'NUMBER';
-"fs"						return 'SAMPLERATE';
-"if"						return 'IF';
-"else"						return "ELSE";
+{float}                     return 'NUMBER';
+
+"fs"                        return 'SAMPLERATE';
+"if"                        return 'IF';
+"else"                      return 'ELSE';
+"include"                   this.begin('INCLUDE_PATH'); return 'INCLUDE';
 {id}                        return 'ID';
+
 "+"                         return 'PLUS';
 "-"                         return 'MINUS';
 "*"                         return 'TIMES';
-"/"							return 'DIV';
+"/"                         return 'DIV';
 
 "("                         return 'LPAREN';
 ")"                         return 'RPAREN';
-","							return 'COMMA';
-"@"							return 'INIT';
-[\n\r]+						return 'END';
-[;]+						return 'END';
+","                         return 'COMMA';
+"@"                         return 'INIT';
+[\n\r]+                     return 'NEWLINE';
+[;]+                        return 'SEMICOLON';
 
-[ \t]+                       /* skip whitespace */
+[ \t]+                      /* skip whitespace */
+
+<INCLUDE_PATH>[ \t]+{path}/({line_end}) {
+    this.popState();
+    yytext = yytext.trim();
+    return 'PATH';
+}
+<INCLUDE_PATH>[^\r\n]* {
+    this.parseError('expected include "file.crm" or include <file.crm> on its own line', { line: yylineno });
+}
