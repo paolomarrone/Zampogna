@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { producers, consumers, arms, ifVariable } = require('./graph')
+const { producers, consumers } = require('./graph')
 const { cachedOutputs } = require('./rates')
 const bindings = require('./bindings')
 const { identifiers } = require('./identifiers')
@@ -59,31 +59,12 @@ function context(graph) {
 	for (const s of graph.outputs)
 		useCount[s] = (useCount[s] || 0) + 1
 
-	const branches = new Map()
-	const controlGuards = new Set()
 	const readsDelay = new Set()
-	for (const node of order) {
+	for (const node of order)
 		if (node.op === 'DELAY1_EXPR')
 			readsDelay.add(node.outputs[0])
-		if (node.resetCall !== undefined && graph.rates[node.outputs[0]] === 'control')
-			for (const [id] of node.guards || [])
-				controlGuards.add(id)
-		if (node.op !== 'IF_THEN_ELSE')
-			continue
-		const levels = new Map()
-		// A guarded call still needs its condition when all outputs are audio.
-		if (controlGuards.has(node.id))
-			levels.set('control', { arms: [[], []], indices: [] })
-		for (const [i, signal] of node.outputs.entries()) {
-			const rate = graph.rates[signal]
-			if (!levels.has(rate))
-				levels.set(rate, { arms: [[], []], indices: [] })
-			levels.get(rate).indices.push(i)
-		}
-		branches.set(node.id, levels)
-	}
 	return {
-		graph, order, users, useCount, branches, readsDelay,
+		graph, order, users, useCount, readsDelay,
 		source: producers(graph),
 		cached: cachedOutputs(graph),
 		code: [],
@@ -98,22 +79,7 @@ function expressionFor(ctx, signal) {
 	return code
 }
 
-// A slower expression can be shared outside a faster branch.
-function branchBody(ctx, node, level) {
-	const guards = node.guards || []
-	for (let i = guards.length - 1; i >= 0; i--) {
-		const [id, branch] = guards[i]
-		const group = ctx.branches.get(id)?.get(level)
-		if (group)
-			return group.arms[branch]
-	}
-}
-
 function dependencies(ctx, node) {
-	// A control-rate branch executes with the outermost enclosing if.
-	for (const [id] of node.guards || [])
-		if (ctx.branches.get(id)?.has('control'))
-			return ctx.graph.controls[id] || []
 	return ctx.graph.controls[node.id] || []
 }
 
@@ -182,11 +148,9 @@ function generate(target, { process, init, state }, options) {
 			resetCalls.get(node.resetCall).push({ ctx, node })
 		}
 	}
-	for (const calls of resetCalls.values()) {
-		const { ctx, node } = calls[0]
-		if (calls.length > 1 || ctx.graph.rates[node.outputs[0]] === 'audio' || dependencies(ctx, node).length)
-			emitResetCall(calls)
-	}
+	const guardedCalls = new Map()
+	for (const calls of resetCalls.values())
+		planResetCall(calls)
 
 	// In a feedback loop a delay can be read before its update is scheduled.
 	// Bind all state and variable names before rendering expressions.
@@ -228,21 +192,43 @@ function generate(target, { process, init, state }, options) {
 		return ctx === reset ? name + '_I' : name
 	}
 
-	function emit(ctx, node, level, stmt) {
-		const body = branchBody(ctx, node, level)
-		if (body)
-			body.push(stmt)
-		else if (level === 'constant')
-			program.constant_rate.push(stmt)
-		else if (level === 'sampleRate')
-			program.sampling_rate.push(stmt)
-		else if (level === 'control')
-			emitControl(ctx.graph.controls[node.id] || [], stmt)
-		else
-			program.audio_rate.push(stmt)
+	function statements(ctx, node) {
+		const level = ctx.graph.rates[node.outputs[0]]
+		if (level === 'constant')
+			return program.constant_rate
+		if (level === 'sampleRate')
+			return program.sampling_rate
+		if (level === 'control')
+			return controlBody(dependencies(ctx, node))
+		return program.audio_rate
 	}
 
-	function emitControl(controls, stmt) {
+	function arm(ctx, body, signal, side) {
+		const test = ctx.source[signal]
+		let last = body.at(-1)
+		if (last?.test !== test) {
+			last = { test, condition: expressionFor(ctx, signal), arms: [[], []] }
+			body.push(last)
+		}
+		return last.arms[side]
+	}
+
+	function bodyFor(ctx, node, localName) {
+		let body = statements(ctx, node)
+		// Declare locals before the outermost if, even when reusing it.
+		if (localName && mutable) {
+			const test = node.guards?.[0]?.[0] ?? node.inputs[0]
+			if (body.at(-1)?.test === ctx.source[test])
+				body.splice(-1, 0, mutable + localName)
+			else
+				body.push(mutable + localName)
+		}
+		for (const [signal, side] of node.guards || [])
+			body = arm(ctx, body, signal, side)
+		return body
+	}
+
+	function controlBody(controls) {
 		let group = program.controls_rate.find(g => sameControls(g.controls, controls))
 		if (!group) {
 			const flags = controls.map(name => prefix + program.changed[name])
@@ -250,30 +236,26 @@ function generate(target, { process, init, state }, options) {
 			group = { controls, condition, stmts: [] }
 			program.controls_rate.push(group)
 		}
-		group.stmts.push(stmt)
+		return group.stmts
 	}
 
 	// Initialization and processing can select different arms. If all
 	// uses are guarded, evaluate the call on the first arm that needs it.
-	function emitResetCall(calls) {
+	function planResetCall(calls) {
 		const id = unique(process.name + '_extra_' + serial++)
 		const value = declare(id)
-		const sites = new Set()
-		for (const { ctx, node } of calls) {
-			const output = node.outputs[0]
-			ctx.code[output] = value
-			sites.add(branchBody(ctx, node, ctx.graph.rates[output]))
-		}
+		for (const { ctx, node } of calls)
+			ctx.code[node.outputs[0]] = value
 		const assign = value + ' = ' + formatExpression(calls[0].node, [])
-		if (sites.has(undefined)) {
-			emitControl([], assign)
+		if (calls.some(({ node }) => !node.guards?.length)) {
+			controlBody([]).push(assign)
 			return
 		}
 
 		const flag = declare(unique(id + '_ready'))
-		emitControl([], flag + ' = 0')
-		for (const body of sites)
-			body.push({ condition: flag + ' == 0', arms: [[assign, flag + ' = 1']] })
+		controlBody([]).push(flag + ' = 0')
+		for (const { node } of calls)
+			guardedCalls.set(node, { condition: flag + ' == 0', arms: [[assign, flag + ' = 1']] })
 	}
 
 	function planDelay(output, input) {
@@ -305,24 +287,20 @@ function generate(target, { process, init, state }, options) {
 	}
 
 	function planIf(ctx, node) {
-		const condition = node.inputs[0]
-		for (const [level, group] of ctx.branches.get(node.id)) {
-			for (const i of group.indices) {
-				const variable = ifVariable(ctx.users, node.outputs[i])
-				const output = variable.outputs[0]
-				const local = isLocal(ctx, output)
-				const name = unique(variableName(ctx, variable))
-				const dest = local ? name : declare(name)
-				ctx.code[output] = dest
-				writers.push(() => {
-					if (local && mutable)
-						emit(ctx, node, level, mutable + name)
-					for (const [branch, s] of arms(node, i).entries())
-						group.arms[branch].push(dest + ' = ' + expressionFor(ctx, s))
-				})
-			}
-			writers.push(() => emit(ctx, node, level, { condition: expressionFor(ctx, condition), arms: group.arms }))
-		}
+		const signal = node.outputs[0]
+		const users = ctx.users[signal] || []
+		const variable = ctx.useCount[signal] === 1 && users[0]?.op === 'VAR' ? users[0] : node
+		const output = variable.outputs[0]
+		const local = isLocal(ctx, output)
+		const name = unique(variableName(ctx, variable))
+		const dest = local ? name : declare(name)
+		ctx.code[signal] = ctx.code[output] = dest
+		writers.push(() => {
+			const body = bodyFor(ctx, node, local && name)
+			const [test, left, right] = node.inputs
+			arm(ctx, body, test, 0).push(dest + ' = ' + expressionFor(ctx, left))
+			arm(ctx, body, test, 1).push(dest + ' = ' + expressionFor(ctx, right))
+		})
 	}
 
 	function statement(stmt, depth) {
@@ -331,11 +309,16 @@ function generate(target, { process, init, state }, options) {
 
 		const pad = indent.repeat(depth)
 		// Binary expressions already have their outer parentheses.
-		const test = stmt.condition
+		let { condition: test, arms } = stmt
+		if (!arms[0].length) {
+			test = (matlab ? '~(' : '!(') + test + ')'
+			arms = [arms[1]]
+		} else if (!arms[1]?.length)
+			arms = [arms[0]]
 		let text = 'if ' + (test.startsWith('(') ? test : '(' + test + ')')
 		if (!matlab)
 			text += ' {'
-		for (const [i, arm] of stmt.arms.entries()) {
+		for (const [i, arm] of arms.entries()) {
 			if (i === 1)
 				text += '\n' + pad + (matlab ? 'else' : '} else {')
 			for (const child of arm)
@@ -350,6 +333,9 @@ function generate(target, { process, init, state }, options) {
 
 		const { inputs, op } = node
 		const output = node.outputs[0]
+		const call = guardedCalls.get(node)
+		if (call)
+			writers.push(() => bodyFor(ctx, node).push(call))
 		if (ctx.code[output] !== undefined)
 			return // Input, if result or shared reset call.
 
@@ -394,8 +380,11 @@ function generate(target, { process, init, state }, options) {
 		const id = unique(op === 'VAR' ? variableName(ctx, node) : process.name + suffix + serial++)
 		const dest = local || level === 'constant' ? id : declare(id)
 		ctx.code[output] = dest
-		const left = (local ? constType : '') + dest
-		writers.push(() => emit(ctx, node, level, left + ' = ' + expr()))
+		writers.push(() => {
+			const guarded = local && node.guards?.length
+			const left = (local && !guarded ? constType : '') + dest
+			bodyFor(ctx, node, guarded && dest).push(left + ' = ' + expr())
+		})
 	}
 
 	function formatExpression(node, args) {

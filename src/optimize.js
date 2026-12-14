@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { producers, valueNumbers, arms, prune } = require('./graph')
+const { producers, valueNumbers, prune } = require('./graph')
 
 const passes = ['foldConstants', 'simplifyAlgebra', 'copyPropagation', 'constantBranches', 'cse']
 
@@ -118,9 +118,8 @@ function simplify(graph, order, options, keep) {
 			const condition = constants[input]
 			if (options.constantBranches && knownCondition(condition)) {
 				const side = condition ? 0 : 1
-				for (const [i, s] of node.outputs.entries())
-					replacements.set(s, resolve(arms(node, i)[side]))
-				removed.add(node.id)
+				replacements.set(output, resolve(node.inputs[1 + side]))
+				removed.add(node.inputs[0])
 			}
 			continue
 		}
@@ -177,8 +176,10 @@ function rewrite(graph, keep, { replacements, folded, removed }) {
 		else if (node.inputs.some(s => replacements.has(s)))
 			node = { ...node, inputs: node.inputs.map(replace) }
 		// Selected arms now execute in the enclosing scope.
-		if (removed && node.guards?.some(([id]) => removed.has(id)))
-			node = { ...node, guards: node.guards.filter(([id]) => !removed.has(id)) }
+		if (node.guards?.length) {
+			const guards = node.guards.filter(([s]) => !removed?.has(s)).map(([s, b]) => [replace(s), b])
+			node = { ...node, guards }
+		}
 		return node
 	})
 	return prune({ ...graph, nodes, outputs: graph.outputs.map(replace) }, keep)

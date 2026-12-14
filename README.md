@@ -187,8 +187,12 @@ Reuse the flat graph with different controls, initial values or targets.
 
 Each node produces the signal IDs in `outputs` and reads those in `inputs`.
 Removing an output leaves the other IDs unchanged.
+An optional `guards` list records enclosing branches as pairs of condition
+signal ID and arm (0 for then, 1 for else), outermost first.
 
 `inspect` returns the graphs before and after the selected optimizations.
+Each `if` output becomes a separate merge with three inputs (condition,
+then, else). This lets the scheduler interleave independent outputs.
 In both stages, `init.outputs[i]` initializes signal `state[i]` in `process`.
 Look up a signal's rate in `rates[signalId]`. The optimized graphs also list
 control dependencies in `controls[nodeId]` and execution order in `schedule`
@@ -213,8 +217,11 @@ zampogna -i lowpass -c a -O foldConstants,cse lowpass.crm
 
 In the JavaScript API, use `optimizations: ['foldConstants', 'cse']` to select
 passes, `optimizations: { cse: false }` to override a default, or
-`optimizations: false` to disable all passes. Preparation always removes
-unreachable nodes and resolves feedback before scheduling.
+`optimizations: false` to disable all passes.
+
+The compiler resolves conditional feedback before optimization. If a cycle
+needs different orders in the two arms, only the operations in that cycle
+are specialized. The scheduler then computes one static order for both arms.
 
 ## Execution model
 

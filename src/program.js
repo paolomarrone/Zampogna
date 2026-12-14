@@ -208,6 +208,11 @@ function flatten({ definitions }, entry) {
 	const globals = Object.create(null)
 	instantiate(0, globals, [])
 	const { inputs, outputs } = instantiate(1, Object.create(globals), [])
+	// All forward references are resolved. Guards read the condition signal,
+	// independently of how many outputs of the if survive.
+	for (const node of nodes)
+		if (node.guards)
+			node.guards = node.guards.map(([id, side]) => [nodes[id].inputs[0], side])
 	return { name: entry, inputs, outputs, nodes, instances }
 }
 

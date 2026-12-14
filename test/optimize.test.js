@@ -131,7 +131,7 @@ test('constant branches preserve inputs, outer guards and rates for each result'
 	assert.equal(count(g, 'IF_THEN_ELSE'), 1)
 	assert.ok(!g.nodes.some(n => n.name === 'cos'))
 	const branch = g.nodes.find(n => n.op === 'IF_THEN_ELSE')
-	assert.deepEqual(g.nodes.find(n => n.name === 'sin').guards, [[branch.id, 0]])
+	assert.deepEqual(g.nodes.find(n => n.name === 'sin').guards, [[branch.inputs[0], 0]])
 	const p = loadProcessor(compileGraph(flat, 'js', options), 48000)
 	const [a, b] = renderBlock(p, [[-1, 1], [3, 4]], 2)
 	assert.deepEqual(a, Float32Array.of(5, 5))

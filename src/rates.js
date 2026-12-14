@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { arms, armOutput, producers, consumers } = require('./graph')
+const { producers, consumers, reads } = require('./graph')
 
 const rank = { constant: 0, sampleRate: 1, control: 2, audio: 3 }
 
@@ -29,10 +29,6 @@ function fastest(rates, signals, rate = 'constant') {
 function updateRates(graph, order, state) {
 	const source = producers(graph)
 	const rates = {}
-	const conditions = []
-	for (const node of order)
-		if (node.op === 'IF_THEN_ELSE')
-			conditions[node.id] = node.inputs[0]
 
 	// Input values and the previous sample's state are available before the schedule runs.
 	for (const s of graph.inputs)
@@ -51,20 +47,14 @@ function updateRates(graph, order, state) {
 				break
 			case 'EXTERNAL_FUNC_CALL':
 				// C static initializers cannot call functions.
-				if (inputs.length)
-					rates[output] = fastest(rates, inputs, 'sampleRate')
-				else {
-					// The first use of a reset call can depend on an audio sample.
-					const guards = (node.guards || []).map(([id]) => conditions[id])
-					rates[output] = fastest(rates, guards, 'control')
-				}
+				// A reset call follows the rate of its enclosing tests.
+				rates[output] = inputs.length
+					? fastest(rates, inputs, 'sampleRate')
+					: fastest(rates, reads(node), 'control')
 				break
-			case 'IF_THEN_ELSE': {
-				const condition = fastest(rates, [inputs[0]], 'sampleRate')
-				for (const [i, s] of outputs.entries())
-					rates[s] = fastest(rates, arms(node, i), condition)
+			case 'IF_THEN_ELSE':
+				rates[output] = fastest(rates, inputs, 'sampleRate')
 				break
-			}
 			default:
 				rates[output] = fastest(rates, inputs)
 		}
@@ -90,19 +80,30 @@ function controlDependencies(graph) {
 	return controls
 }
 
+// A coefficient computed outside the sample loop cannot depend on a
+// per-sample test. Keep only the tests available in its own phase.
+function rateGuards(graph) {
+	const { rates } = graph
+	const nodes = graph.nodes.map(node => {
+		if (!node.guards?.length)
+			return node
+		const level = rates[node.outputs[0]]
+		const guards = node.guards.filter(([s]) => level !== 'constant' && rank[rates[s]] <= rank[level])
+		return guards.length === node.guards.length ? node : { ...node, guards }
+	})
+	return { ...graph, nodes }
+}
+
 // Cache a signal when a faster operation needs its value between updates.
 function cachedOutputs({ nodes, rates }) {
 	const cached = new Set()
 	for (const node of nodes) {
-		const rate = fastest(rates, node.outputs)
-		for (const [i, s] of node.inputs.entries()) {
-			// The condition feeds all outputs, each arm input feeds just one.
-			const use = node.op === 'IF_THEN_ELSE' && i ? rates[armOutput(node, i)] : rate
-			if (rank[rates[s]] < rank[use])
+		const level = rates[node.outputs[0]]
+		for (const s of reads(node))
+			if (rank[rates[s]] < rank[level])
 				cached.add(s)
-		}
 	}
 	return cached
 }
 
-module.exports = { updateRates, controlDependencies, cachedOutputs }
+module.exports = { updateRates, controlDependencies, cachedOutputs, rateGuards, rank }

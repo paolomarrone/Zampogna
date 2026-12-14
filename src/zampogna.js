@@ -19,8 +19,9 @@ const { parseSource, expandIncludes } = require('./includes')
 const { validate } = require('./semantics')
 const { build, flatten } = require('./program')
 const { prepare } = require('./graph')
+const { resolveFeedback } = require('./feedback')
 const { schedule } = require('./scheduler')
-const { updateRates, controlDependencies } = require('./rates')
+const { updateRates, controlDependencies, rateGuards } = require('./rates')
 const { enabledPasses, simplify, eliminateCommonExpressions } = require('./optimize')
 const bindings = require('./bindings')
 const { generate } = require('./codegen')
@@ -36,29 +37,36 @@ function buildGraph(source, options = {}) {
 	return build(tree)
 }
 
-function plan(graph, phase, enabled, state = []) {
-	let order = schedule(graph, phase)
-	const prepared = { ...graph, rates: updateRates(graph, order, state) }
-	let optimized = prepared
+// Simplification and CSE only remove nodes or refer to earlier values.
+function survivingNodes(graph, order) {
+	const nodes = new Map(graph.nodes.map(n => [n.id, n]))
+	return order.map(n => nodes.get(n.id)).filter(Boolean)
+}
 
+function plan(input, phase, enabled, state = []) {
 	// Keep the processor interface and the reset of inactive delays intact.
-	const keep = graph.inputs.concat(state)
-	const simplified = simplify(graph, order, enabled, keep)
-	if (simplified !== graph) {
-		const nodes = new Map(simplified.nodes.map(n => [n.id, n]))
-		order = order.map(n => nodes.get(n.id)).filter(Boolean)
-		optimized = { ...simplified, rates: updateRates(simplified, order, state) }
-	}
-	if (enabled.cse)
-		optimized = eliminateCommonExpressions(optimized, order, keep)
+	const keep = input.inputs.concat(state)
+	let { graph, order } = resolveFeedback(input, phase, keep)
+	const prepared = { ...graph, rates: updateRates(graph, order, state) }
 
-	// Each common expression precedes its copies in the original order.
-	const live = new Set(optimized.nodes.map(n => n.id))
-	const ids = order.map(n => n.id).filter(id => live.has(id))
-	return {
-		prepared,
-		optimized: { ...optimized, schedule: ids, controls: controlDependencies(optimized) }
+	graph = simplify(prepared, order, enabled, keep)
+	if (graph !== prepared) {
+		order = survivingNodes(graph, order)
+		graph.rates = updateRates(graph, order, state)
 	}
+	if (enabled.cse) {
+		const shared = eliminateCommonExpressions(graph, order, keep)
+		if (shared !== graph)
+			order = survivingNodes(shared, order)
+		graph = shared
+	}
+
+	if (order.some(n => n.op === 'IF_THEN_ELSE')) {
+		graph = rateGuards(graph)
+		order = schedule(graph, phase)
+	}
+	const optimized = { ...graph, schedule: order.map(n => n.id), controls: controlDependencies(graph) }
+	return { prepared, optimized }
 }
 
 function inspect(flat, options = {}) {

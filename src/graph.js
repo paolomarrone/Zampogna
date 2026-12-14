@@ -24,10 +24,15 @@ function producers(graph) {
 	return index
 }
 
+// A guarded operation also reads the signals that select its branch.
+function reads(node) {
+	return node.guards?.length ? node.inputs.concat(node.guards.map(([s]) => s)) : node.inputs
+}
+
 function consumers(graph) {
 	const index = []
 	for (const node of graph.nodes)
-		for (const input of node.inputs)
+		for (const input of reads(node))
 			(index[input] ??= []).push(node)
 	return index
 }
@@ -58,20 +63,11 @@ function valueNumbers(order) {
 	return value
 }
 
-// An if takes the condition, all then inputs and all else inputs.
-function arms(node, i) {
-	return [node.inputs[1 + i], node.inputs[1 + node.outputs.length + i]]
-}
-
-function armOutput(node, inputIndex) {
-	return node.outputs[(inputIndex - 1) % node.outputs.length]
-}
-
-function ifVariable(users, signal) {
-	const targets = users[signal]
-	if (targets?.length !== 1 || targets[0].op !== 'VAR')
-		throw new Error("Expected one variable per if output")
-	return targets[0]
+function commonPrefix(a, b) {
+	let i = 0
+	while (i < a.length && i < b.length && a[i][0] === b[i][0] && a[i][1] === b[i][1])
+		i++
+	return i
 }
 
 function initializeInputs(graph, inputs, initial, ids) {
@@ -98,23 +94,27 @@ function initializeInputs(graph, inputs, initial, ids) {
 }
 
 function prepare(flat, { controls = [], initial = {} } = {}) {
-	let process = { ...flat, nodes: [] }
-	let init = { ...flat, inputs: [], outputs: [], nodes: [] }
+	const process = { ...flat, nodes: [] }
+	const init = { ...flat, inputs: [], outputs: [], nodes: [] }
 	const initializers = new Map()
-	let nextNode = 0
-	for (const { initial: initializer, ...node } of flat.nodes) {
-		nextNode = Math.max(nextNode, node.id + 1)
-		// Copies of a reset call share its result across both graphs.
+	const ids = { node: 0, signal: 0 }
+	for (const node of flat.nodes) {
+		ids.node = Math.max(ids.node, node.id + 1)
+		for (const s of node.outputs)
+			ids.signal = Math.max(ids.signal, s + 1)
+	}
+
+	for (const { initial, ...node } of flat.nodes) {
 		if (node.op === 'EXTERNAL_FUNC_CALL' && !node.inputs.length)
 			node.resetCall = node.id
 		if (node.op === 'DELAY1_EXPR')
 			initializers.set(node.outputs[0], node.inputs[0])
 
-		process.nodes.push(node)
-		const start = { ...node }
-		if (initializer !== undefined)
-			start.inputs = [initializer]
-		init.nodes.push(start)
+		// Split before making the two graphs so both keep the same IDs.
+		for (const scalar of splitOutputs(node, ids)) {
+			process.nodes.push(scalar)
+			init.nodes.push(initial === undefined ? { ...scalar } : { ...scalar, inputs: [initial] })
+		}
 	}
 
 	const source = producers(init)
@@ -127,263 +127,83 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 		initializers.set(signal, signal)
 	}
 
-	// Reserve IDs across both graphs before pruning either one.
-	const ids = { node: nextNode, signal: source.length }
 	initializeInputs(init, inputs, initial, ids)
 	routeDelayUpdates(process.nodes, ids)
-	process = normalize(process, ids)
+	const live = prune(process)
 
 	// Only live controls and delays need an initializer.
-	const state = process.nodes.flatMap(n => n.outputs).filter(s => initializers.has(s))
+	const state = live.nodes.flatMap(n => n.outputs).filter(s => initializers.has(s))
 	init.outputs = state.map(s => initializers.get(s))
-	init = normalize(init, ids)
 	liftInitializers(init)
-	return { process, init, state }
+	return { process: live, init: prune(init), state }
 }
 
-function normalize(graph, ids) {
-	graph = prune(graph)
-	if (!needsNormalization(graph))
-		return graph
-	normalizeIfs(graph, ids)
-	return prune(graph)
+// Each output has its own dependencies. Keep the signal IDs from flattening.
+function splitOutputs(node, ids) {
+	const width = node.outputs.length
+	if (width === 1)
+		return [node]
+	const [condition, ...arms] = node.inputs
+	return node.outputs.map((signal, i) => {
+		const inputs = [condition, arms[i], arms[width + i]]
+		return { ...node, id: i ? ids.node++ : node.id, inputs, outputs: [signal] }
+	})
 }
 
-// Reset runs even for inactive branches. Keep conditionals inside the
-// initializer, but remove the guards surrounding its declaration.
+// Reset runs even for inactive branches. Strip only the enclosing prefix.
+// A test inside the initializer can use the same condition again.
 function liftInitializers(graph) {
 	const source = producers(graph)
+	const lifted = new Map()
 	for (const output of graph.outputs) {
-		const node = source[output]
-		if (!node.guards?.length)
+		const root = source[output]
+		if (!root.guards?.length)
 			continue
-		const outer = new Set(node.guards.map(([id]) => id))
-		const pending = new Set([node])
-		for (const n of pending) {
-			if (!n.guards)
+		const pending = new Set([root])
+		for (const node of pending) {
+			const guards = node.guards || []
+			const i = commonPrefix(guards, root.guards)
+			if (i <= (lifted.get(node) || 0))
 				continue
-			const guards = n.guards.filter(([id]) => !outer.has(id))
-			if (guards.length === n.guards.length)
-				continue
-			n.guards = guards
-			for (const input of n.inputs)
+			lifted.set(node, i)
+			for (const input of node.inputs)
 				pending.add(source[input])
 		}
 	}
+	for (const [node, count] of lifted)
+		node.guards = node.guards.slice(count)
 }
 
-function addIfOutput(nodes, ids, node, left, right, source) {
-	const output = ids.signal++
-	const result = ids.signal++
-	const split = 1 + node.outputs.length
-	node.inputs = [...node.inputs.slice(0, split), left, ...node.inputs.slice(split), right]
-	node.outputs = [...node.outputs, output]
-	const variable = { id: ids.node++, op: 'VAR', inputs: [output], outputs: [result] }
-	if (source?.name) {
-		variable.name = source.name
-		variable.instance = source.instance
-		variable.origin = source.origin
-	}
-	if (node.guards)
-		variable.guards = node.guards
-	nodes.push(variable)
-	return result
-}
-
-// Each enclosing if selects the next state or keeps the old one.
+// A delay reads its old value unconditionally. Only its update is guarded.
 function routeDelayUpdates(nodes, ids) {
-	const byId = new Map(nodes.map(n => [n.id, n]))
 	for (const node of nodes) {
 		if (node.op !== 'DELAY1_EXPR' || !node.guards?.length)
 			continue
 		const state = node.outputs[0]
 		let next = node.inputs[0]
 		for (let i = node.guards.length - 1; i >= 0; i--) {
-			const [id, branch] = node.guards[i]
-			const [left, right] = branch === 0 ? [next, state] : [state, next]
-			next = addIfOutput(nodes, ids, byId.get(id), left, right)
+			const [condition, branch] = node.guards[i]
+			const inputs = branch === 0 ? [condition, next, state] : [condition, state, next]
+			next = ids.signal++
+			const merge = { id: ids.node++, op: 'IF_THEN_ELSE', inputs, outputs: [next] }
+			if (i)
+				merge.guards = node.guards.slice(0, i)
+			nodes.push(merge)
 		}
 		delete node.guards
 		node.inputs = [next]
 	}
 }
 
-// Follow only the two arms of each live if output. A surviving output
-// keeps its signal ID even if its position in the list changes.
 function prune(graph, keep = []) {
 	const source = producers(graph)
-	const seen = new Set()
-	const live = new Set()
-	const nodes = []
-	const pending = graph.outputs.concat(keep).map(signal => ({ signal })).reverse()
-	while (pending.length) {
-		const { signal, exit } = pending.pop()
-		const node = source[signal]
-		if (exit) {
-			nodes.push(node)
-			continue
-		}
-		if (live.has(signal))
-			continue
-		live.add(signal)
-		const first = !seen.has(node)
-		if (first) {
-			seen.add(node)
-			pending.push({ signal, exit: true })
-		}
-		if (node.op === 'IF_THEN_ELSE') {
-			const [left, right] = arms(node, node.outputs.indexOf(signal))
-			pending.push({ signal: right }, { signal: left })
-			if (first)
-				pending.push({ signal: node.inputs[0] })
-		} else {
-			for (let i = node.inputs.length - 1; i >= 0; i--)
-				pending.push({ signal: node.inputs[i] })
-		}
-	}
-
-	for (const [i, node] of nodes.entries()) {
-		if (node.op !== 'IF_THEN_ELSE' || node.outputs.every(s => live.has(s)))
-			continue
-		const inputs = node.inputs.filter((_, j) => j === 0 || live.has(armOutput(node, j)))
-		const outputs = node.outputs.filter(s => live.has(s))
-		nodes[i] = { ...node, inputs, outputs }
-	}
-	return { ...graph, inputs: graph.inputs.filter(s => live.has(s)), nodes }
+	const live = new Set(graph.outputs.concat(keep))
+	for (const s of live)
+		for (const input of reads(source[s]))
+			live.add(input)
+	const inputs = graph.inputs.filter(s => live.has(s))
+	const nodes = graph.nodes.filter(n => live.has(n.outputs[0]))
+	return { ...graph, inputs, nodes }
 }
 
-// Pruning visits dependencies before their users except on feedback paths.
-function needsNormalization(graph) {
-	if (!graph.nodes.some(n => n.op === 'IF_THEN_ELSE'))
-		return false
-	const source = producers(graph)
-	const seen = new Set()
-	for (const node of graph.nodes) {
-		if (node.op !== 'DELAY1_EXPR')
-			for (const s of node.inputs)
-				if (source[s].op !== 'DELAY1_EXPR' && !seen.has(s))
-					return true
-		for (const s of node.outputs)
-			seen.add(s)
-	}
-	return false
-}
-
-function normalizeIfs(graph, ids) {
-	let source = producers(graph)
-	let users = consumers(graph)
-	const seen = new Set()
-	const pending = graph.outputs.slice().reverse()
-	while (pending.length) {
-		const node = source[pending.pop()]
-		if (seen.has(node))
-			continue
-		seen.add(node)
-		if (node.op === 'IF_THEN_ELSE' && normalizeIf(graph, ids, node, source, users)) {
-			source = producers(graph)
-			users = consumers(graph)
-		}
-		for (let i = node.inputs.length - 1; i >= 0; i--)
-			pending.push(node.inputs[i])
-	}
-}
-
-// Follow paths from an if output back to an input of the same if.
-// A delay breaks the dependency for the current sample.
-function feedbackNodes(graph, node, source, users, variables) {
-	const upstream = new Set(node.inputs.slice(1).map(s => source[s]))
-	for (const n of upstream) {
-		if (n === node || n.op === 'DELAY1_EXPR')
-			continue
-		for (const s of n.inputs)
-			upstream.add(source[s])
-	}
-
-	const moved = new Set()
-	if (!upstream.has(node))
-		return moved
-	const paths = new Set(variables.keys())
-	for (const n of paths) {
-		for (const s of n.outputs)
-			for (const dest of users[s] || [])
-				if (dest !== node && dest.op !== 'DELAY1_EXPR' && upstream.has(dest))
-					paths.add(dest)
-		if (variables.has(n) || n.guards?.some(([id]) => id === node.id))
-			continue
-		moved.add(n)
-		if (n.op === 'IF_THEN_ELSE')
-			for (const s of n.outputs)
-				moved.add(ifVariable(users, s))
-	}
-	// A nested if moves together with its branches.
-	const nested = new Set([...moved].map(n => n.id))
-	for (const n of graph.nodes)
-		if (n.guards?.some(([id]) => nested.has(id)))
-			moved.add(n)
-	return moved
-}
-
-// A branch can use its own value directly. Only outside users need a new if output.
-function mergeFeedback(graph, ids, node, source, moved, elseSignals) {
-	const merged = new Map()
-	const elseValue = s => elseSignals.get(s) ?? s
-	function merge(s) {
-		if (!elseSignals.has(s))
-			return s
-		if (!merged.has(s))
-			merged.set(s, addIfOutput(graph.nodes, ids, node, s, elseSignals.get(s), source[s]))
-		return merged.get(s)
-	}
-
-	// Add merged outputs in order of first use in the source.
-	const affected = graph.nodes.filter(n => !moved.has(n) && n.inputs.some(s => elseSignals.has(s)))
-	for (const n of affected.sort((a, b) => a.id - b.id)) {
-		const branch = n.guards?.find(([id]) => id === node.id)?.[1]
-		if (n === node) {
-			// A next-state value may feed an arm of the if directly.
-			n.inputs = n.inputs.map((s, i) => i <= node.outputs.length ? s : elseValue(s))
-		} else if (branch === 1)
-			n.inputs = n.inputs.map(elseValue)
-		else if (branch === undefined)
-			n.inputs = n.inputs.map(merge)
-	}
-	graph.outputs = graph.outputs.map(merge)
-}
-
-// Keep the original feedback computations in the then arm and copy them into the else arm.
-function normalizeIf(graph, ids, node, source, users) {
-	const variables = new Map()
-	for (const [i, signal] of node.outputs.entries())
-		variables.set(ifVariable(users, signal), arms(node, i))
-	const moved = feedbackNodes(graph, node, source, users, variables)
-	if (!moved.size)
-		return false
-
-	const copies = new Map()
-	const elseSignals = new Map()
-	for (const n of moved) {
-		const outputs = n.outputs.map(() => ids.signal++)
-		copies.set(n.id, { ...n, id: ids.node++, outputs })
-		for (const [i, s] of n.outputs.entries())
-			elseSignals.set(s, outputs[i])
-	}
-	mergeFeedback(graph, ids, node, source, moved, elseSignals)
-
-	const guards = node.guards || []
-	for (const n of moved) {
-		const copy = copies.get(n.id)
-		const nested = (n.guards || []).filter(([id]) => copies.has(id))
-		n.guards = [...guards, [node.id, 0], ...nested]
-		copy.guards = [...guards, [node.id, 1], ...nested.map(([id, side]) => [copies.get(id).id, side])]
-		copy.inputs = n.inputs.map(s => variables.get(source[s])?.[1] ?? elseSignals.get(s) ?? s)
-		n.inputs = n.inputs.map(s => variables.get(source[s])?.[0] ?? s)
-		if (n.op === 'VAR' && n.name) {
-			n.name += '_b0'
-			copy.name += '_c__b1'
-		}
-		graph.nodes.push(copy)
-	}
-	return true
-}
-
-module.exports = { prepare, producers, consumers, valueNumbers, arms, armOutput, ifVariable, prune }
+module.exports = { prepare, producers, consumers, reads, valueNumbers, commonPrefix, prune }
