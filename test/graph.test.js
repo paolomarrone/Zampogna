@@ -98,7 +98,9 @@ test('positive and negative zero stay distinct in serialized initializers', () =
 	const flat = flatten(buildGraph(source), 'gain')
 	const options = { controls: ['g', 'h'], initial: { g: 0, h: -0 } }
 	roundTrip(inspect(flat, options))
-	const processor = loadProcessor(compileGraph(flat, 'js', options), 48000)
+	const files = compileGraph(flat, 'js', options)
+	assert.match(files[0].str, /id="h"[^>]*value="0"/)
+	const processor = loadProcessor(files, 48000)
 	const [a, b] = renderBlock(processor, [[1]], 2)
 	assert.equal(a[0], 0)
 	assert.equal(b[0], -0)

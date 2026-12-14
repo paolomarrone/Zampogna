@@ -1,0 +1,30 @@
+{{
+const buses = [];
+function addBuses(direction, label, count) {
+	const channels = count === 2 ? 'stereo' : 'mono';
+	const n = count === 2 ? 1 : count;
+	for (let i = 1; i <= n; i++) {
+		const id = n > 1 ? direction + '_' + i : direction;
+		const name = n > 1 ? label + ' ' + i : label;
+		buses.push({ id, name, shortName: name, type: 'audio', direction, channels });
+	}
+}
+addBuses('input', 'Input', it.audio_inputs.length);
+addBuses('output', 'Output', it.outputs.length);
+
+const parameters = it.control_inputs.map(id => {
+	const value = it.defaults[id];
+	return {
+		id, name: id, shortName: id, direction: 'input',
+		minimum: Math.min(0, value), maximum: Math.max(1, value),
+		map: 'linear', defaultValue: value
+	};
+});
+
+const product = {
+	name: it.class_name, bundleName: it.class_name,
+	version: '1.0.0', buildVersion: '1',
+	buses, parameters
+};
+}}
+{{=JSON.stringify({ product }, null, '\t')}}

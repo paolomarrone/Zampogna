@@ -21,7 +21,7 @@ const bindings = require('./bindings')
 const { identifiers } = require('./identifiers')
 const templates = require('./templates')
 
-const languages = { C: 'C', cpp: 'cpp', VST2: 'cpp', MATLAB: 'MATLAB', js: 'js', d: 'd' }
+const languages = { C: 'C', cpp: 'cpp', VST2: 'cpp', tibia: 'C', MATLAB: 'MATLAB', js: 'js', d: 'd' }
 
 function getNumber(target, n) {
 	const single = target !== 'MATLAB' && target !== 'js'
@@ -169,14 +169,16 @@ function buildProgram(target, { process, init, state }, options) {
 
 	for (const [i, signal] of state.entries()) {
 		const node = run.source[signal]
-		const value = expressionFor(reset, init.outputs[i])
+		const initial = init.outputs[i]
+		const value = expressionFor(reset, initial)
 		if (node.op === 'DELAY1_EXPR')
 			program.reset.push(delayFields[signal] + ' = ' + value)
-		else
-			program.defaults[node.name] = value
+		else {
+			program.init.push(prefix + control[node.name] + ' = ' + value)
+			// Control defaults are literals except for -0, represented as -(0).
+			program.defaults[node.name] = reset.source[initial].value ?? 0
+		}
 	}
-	for (const name of controls)
-		program.init.push(prefix + control[name] + ' = ' + program.defaults[name])
 	for (const [i, s] of process.outputs.entries())
 		program.output_updates.push(program.outputs[i] + index + ' = ' + expressionFor(run, s))
 
@@ -461,6 +463,10 @@ function generate(target, graph, options) {
 	if (target === 'VST2') {
 		file(name + '_vst2_wrapper.h', 'vst2/wrapper.h')
 		file(name + '_vst2_wrapper.cpp', 'vst2/wrapper.cpp')
+	}
+	if (target === 'tibia') {
+		file('plugin.h', 'tibia/plugin.h')
+		file('product.json', 'tibia/product.json')
 	}
 	return files
 }

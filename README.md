@@ -23,8 +23,8 @@ y = lowpass(x, a) {
 Zampogna determines the execution order at compile time, shares common
 subexpressions and separates control updates from per-sample processing.
 
-It generates C, C++, JavaScript (AudioWorklet), D and MATLAB code, with
-a wrapper for VST2.
+It generates C, C++, JavaScript (AudioWorklet), D and MATLAB code,
+with wrappers for Tibia and VST2.
 
 [Web IDE](https://ciaramella.dev/webide.html) · [Examples](examples/) · [DSP library](lib/README.md) · [Paper](https://zenodo.org/record/6573430)
 
@@ -59,8 +59,8 @@ zampogna -i lowpass -c a -V a=0.25 -t C lowpass.crm
 `1 - a` outside the sample loop. `-V a=0.25` sets the initial coefficient.
 The first three samples of the impulse response are `0.25, 0.1875, 0.140625`.
 
-The CLI defaults to C++. Use `-t` to select `C`, `cpp`, `js`, `d`, `MATLAB`
-or `VST2`. Run `zampogna --help` for all options.
+The CLI defaults to C++. Use `-t` to select `C`, `cpp`, `js`, `d`, `MATLAB`,
+`tibia` or `VST2`. Run `zampogna --help` for all options.
 
 ## DSP library and examples
 
@@ -116,6 +116,19 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory build/js
 Open [main.html](http://127.0.0.1:8000/main.html) and click **Start**.
 
 `npm run plot:impulse` writes SVG impulse responses to `build/plots/`.
+
+## Tibia
+
+```sh
+zampogna -t tibia -i eq3 -c bass,mid,treble,trim examples/filters/eq3/eq3.crm
+```
+
+Zampogna writes the C processor, `plugin.h` and a starter `product.json` to
+`build/tibia/`. The wrapper includes the processor's `.c` file directly.
+
+Use the generated JSON to try the effect. To customize labels, ranges and units,
+keep your own `product.json` outside `build/`
+and pass it directly to Tibia. Keep controls in block order.
 
 ## Math and external functions
 

@@ -6,7 +6,7 @@ const bundle = require('../scripts/gen-web')
 
 test('C and C++ load and store each delay once per buffer', () => {
 	const source = 'y = previous(x) { y = delay1(x); }'
-	for (const target of ['C', 'cpp', 'VST2']) {
+	for (const target of ['C', 'cpp', 'VST2', 'tibia']) {
 		const [, code] = zampogna.compile(source, 'previous', target, { initial: { x: 3 } })
 		const [before, samples] = code.str.split('for (int ')
 		const [loop, after] = samples.split('}')

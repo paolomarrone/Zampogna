@@ -1,0 +1,59 @@
+{{
+const name = it.class_name;
+const reserved = [
+	'plugin_callbacks', 'plugin_ui_callbacks', 'plugin_parameter__count',
+	'plugin_init', 'plugin_fini', 'plugin_set_sample_rate', 'plugin_reset',
+	'plugin_mem_req', 'plugin_mem_set', 'plugin_set_parameter', 'plugin_get_parameter', 'plugin_process'
+];
+if (['plugin', 'plugin_api'].includes(name.toLowerCase()) || reserved.includes(name)
+		|| it.control_inputs.some(id => name === 'plugin_parameter_' + id))
+	throw new Error('Tibia reserves the block name ' + name);
+if (it.control_inputs.includes('_count'))
+	throw new Error('Tibia reserves the control name _count');
+}}
+#include "{{=name}}.c"
+
+typedef {{=name}} plugin;
+
+static int plugin_init(plugin *instance, const plugin_callbacks *callbacks) {
+	(void)callbacks;
+	{{=name}}_init(instance);
+	return 0;
+}
+
+static void plugin_fini(plugin *instance) {
+	(void)instance;
+}
+
+static void plugin_set_sample_rate(plugin *instance, float sample_rate) {
+	{{=name}}_set_sample_rate(instance, sample_rate);
+}
+
+static size_t plugin_mem_req(plugin *instance) {
+	(void)instance;
+	return 0;
+}
+
+static void plugin_mem_set(plugin *instance, void *mem) {
+	(void)instance;
+	(void)mem;
+}
+
+static void plugin_reset(plugin *instance) {
+	{{=name}}_reset(instance);
+}
+
+static void plugin_set_parameter(plugin *instance, size_t index, float value) {
+	{{=name}}_set_parameter(instance, (int)index, value);
+}
+
+static float plugin_get_parameter(plugin *instance, size_t index) {
+	return {{=name}}_get_parameter(instance, (int)index);
+}
+
+static void plugin_process(plugin *instance, const float **inputs, float **outputs, size_t n_samples) {
+	{{?!it.audio_inputs.length}}
+	(void)inputs;
+	{{?}}
+	{{=name}}_process(instance, {{~it.audio_inputs:x:i}}inputs[{{=i}}], {{~}}{{~it.outputs:y:i}}outputs[{{=i}}], {{~}}(int)n_samples);
+}
