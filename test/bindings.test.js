@@ -69,6 +69,29 @@ test('bindings apply to ordinary and shared reset calls without changing their r
 	assert.equal(calls, 2)
 })
 
+test('a guarded call runs on first use and stays cached until reset', () => {
+	const source = `y = filter(x, g) {
+		y = if (g) {
+			y = if (x > 0) { y = 2 * seed() + x; } else { y = x; }
+		} else { y = 0; }
+	}`
+	let calls = 0
+	const files = compile(source, 'js', { controls: ['g'], bindings: { seed: 'seed' } })
+	const processor = loadProcessor(files, 48000, { seed: () => ++calls })
+	const run = (...x) => renderBlock(processor, [x])[0]
+	assert.deepEqual(run(1), Float32Array.of(0))
+	processor.instance.g = 1
+	assert.deepEqual(run(-1), Float32Array.of(-1))
+	assert.equal(calls, 0)
+	assert.deepEqual(run(1, 2), Float32Array.of(3, 4))
+	assert.deepEqual(run(-1, 3), Float32Array.of(-1, 5))
+	processor.instance.reset()
+	assert.deepEqual(run(-1), Float32Array.of(-1))
+	assert.equal(calls, 1)
+	assert.deepEqual(run(1), Float32Array.of(5))
+	assert.equal(calls, 2)
+})
+
 test('math and binding names cannot be hidden by generated locals', () => {
 	const source = 'y = filter(Math) { y = abs(Math); }'
 	const processor = loadProcessor(compile(source, 'js'), 48000)

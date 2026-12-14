@@ -29,6 +29,11 @@ function fastest(rates, signals, rate = 'constant') {
 function updateRates(graph, order, state) {
 	const source = producers(graph)
 	const rates = {}
+	const conditions = []
+	for (const node of order)
+		if (node.op === 'IF_THEN_ELSE')
+			conditions[node.id] = node.inputs[0]
+
 	// Input values and the previous sample's state are available before the schedule runs.
 	for (const s of graph.inputs)
 		rates[s] = 'audio'
@@ -46,7 +51,13 @@ function updateRates(graph, order, state) {
 				break
 			case 'EXTERNAL_FUNC_CALL':
 				// C static initializers cannot call functions.
-				rates[output] = inputs.length ? fastest(rates, inputs, 'sampleRate') : 'control'
+				if (inputs.length)
+					rates[output] = fastest(rates, inputs, 'sampleRate')
+				else {
+					// The first use of a reset call can depend on an audio sample.
+					const guards = (node.guards || []).map(([id]) => conditions[id])
+					rates[output] = fastest(rates, guards, 'control')
+				}
 				break
 			case 'IF_THEN_ELSE': {
 				const condition = fastest(rates, [inputs[0]], 'sampleRate')

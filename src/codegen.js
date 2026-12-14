@@ -60,13 +60,20 @@ function context(graph) {
 		useCount[s] = (useCount[s] || 0) + 1
 
 	const branches = new Map()
+	const controlGuards = new Set()
 	const readsDelay = new Set()
 	for (const node of order) {
 		if (node.op === 'DELAY1_EXPR')
 			readsDelay.add(node.outputs[0])
+		if (node.resetCall !== undefined && graph.rates[node.outputs[0]] === 'control')
+			for (const [id] of node.guards || [])
+				controlGuards.add(id)
 		if (node.op !== 'IF_THEN_ELSE')
 			continue
 		const levels = new Map()
+		// A guarded call still needs its condition when all outputs are audio.
+		if (controlGuards.has(node.id))
+			levels.set('control', { arms: [[], []], indices: [] })
 		for (const [i, signal] of node.outputs.entries()) {
 			const rate = graph.rates[signal]
 			if (!levels.has(rate))
@@ -177,7 +184,7 @@ function generate(target, { process, init, state }, options) {
 	}
 	for (const calls of resetCalls.values()) {
 		const { ctx, node } = calls[0]
-		if (calls.length > 1 || dependencies(ctx, node).length)
+		if (calls.length > 1 || ctx.graph.rates[node.outputs[0]] === 'audio' || dependencies(ctx, node).length)
 			emitResetCall(calls)
 	}
 
@@ -253,8 +260,9 @@ function generate(target, { process, init, state }, options) {
 		const value = declare(id)
 		const sites = new Set()
 		for (const { ctx, node } of calls) {
-			ctx.code[node.outputs[0]] = value
-			sites.add(branchBody(ctx, node, 'control'))
+			const output = node.outputs[0]
+			ctx.code[output] = value
+			sites.add(branchBody(ctx, node, ctx.graph.rates[output]))
 		}
 		const assign = value + ' = ' + formatExpression(calls[0].node, [])
 		if (sites.has(undefined)) {

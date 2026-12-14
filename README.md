@@ -227,8 +227,10 @@ With zero initialization, `x = [10, 20, 30, 40]` and `enabled = [1, 0, 1, 1]` gi
 External functions with arguments must be pure. After expanding blocks,
 Zampogna can share identical expressions within the same branch and update rate.
 
-Each zero-argument external call runs at most once per reset. In `s = seed()`,
-`s` and the initial value of `delay1(s)` share the same result unless `@s` overrides it.
+Each zero-argument external call runs on first use and keeps its value until
+reset. A call inside an `if` waits for its branch to run unless a delay needs
+it at reset. In `s = seed()`, `s` and the initial value of `delay1(s)` share the
+same result unless `@s` overrides it.
 
 ## References and credits
 
