@@ -53,6 +53,13 @@ function plan(input, phase, enabled, state = []) {
 		order = survivingNodes(graph, order)
 		graph.rates = updateRates(graph, order, state)
 	}
+
+	// Sink first so CSE can share values moved into the same branch.
+	const hasBranches = order.some(n => n.op === 'IF_THEN_ELSE')
+	if (hasBranches && enabled.sink && phase === 'process') {
+		graph = sink(graph, order)
+		order = survivingNodes(graph, order)
+	}
 	if (enabled.cse) {
 		const shared = eliminateCommonExpressions(graph, order, state)
 		if (shared !== graph)
@@ -60,10 +67,7 @@ function plan(input, phase, enabled, state = []) {
 		graph = shared
 	}
 
-	// Reconstruct branches only after scheduling the flat expressions.
-	if (order.some(n => n.op === 'IF_THEN_ELSE')) {
-		if (enabled.sink && phase === 'process')
-			graph = sink(graph, order)
+	if (hasBranches) {
 		graph = prune(rateGuards(graph), state)
 		const live = survivingNodes(graph, order)
 		if (live.length !== order.length)

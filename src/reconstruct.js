@@ -17,27 +17,31 @@
 
 const { reads, producers } = require('./graph')
 
-// A value may precede the condition that selects it in the flat order.
-// Move it just before the first use outside its branch, innermost first.
-function place(order, inputs) {
-	let depth = 0
-	for (const node of order)
-		depth = Math.max(depth, node.guards?.length || 0)
-
-	for (; depth; depth--) {
-		const first = []
-		const groups = []
-		for (let i = order.length - 1; i >= 0; i--) {
-			const node = order[i]
-			const guarded = node.guards?.length >= depth
-			const at = guarded ? first[node.outputs[0]] ?? i : i
-			;(groups[at] ??= []).push(node)
-			for (const s of inputs[node.id])
-				first[s] = Math.min(first[s] ?? at, at)
+// Defer branch expressions until their first use. Traverse their inputs
+// iteratively so a long chain inside an arm cannot exhaust the JS stack.
+function place(order, inputs, source) {
+	const stack = order.filter(node => !node.guards?.length).reverse()
+	const visited = []
+	const emitted = []
+	const result = []
+	while (stack.length) {
+		const node = stack.pop()
+		if (emitted[node.id])
+			continue
+		if (visited[node.id]) {
+			result.push(node)
+			emitted[node.id] = true
+			continue
 		}
-		order = groups.flatMap(group => group.reverse())
+		visited[node.id] = true
+		stack.push(node)
+		const deps = inputs[node.id]
+		for (let i = deps.length - 1; i >= 0; i--)
+			stack.push(source[deps[i]])
 	}
-	return order
+	if (result.length !== order.length)
+		throw new Error('Unreachable branch during reconstruction')
+	return result
 }
 
 // Both arms belong to the same if. Extend an earlier group only when
@@ -45,12 +49,14 @@ function place(order, inputs) {
 function reconstruct(graph, order, phase) {
 	const source = producers(graph)
 	const inputs = []
-	for (const node of order)
-		inputs[node.id] = reads(node)
+	for (const node of order) {
+		const deps = reads(node)
+		inputs[node.id] = phase === 'init' ? deps : deps.filter(s => source[s].op !== 'DELAY1_EXPR')
+	}
 	const groups = []
 	const last = new Map()
 	const defined = []
-	for (const node of place(order, inputs)) {
+	for (const node of place(order, inputs, source)) {
 		const out = node.outputs[0]
 		const path = [graph.rates[out]]
 		for (const [test] of node.guards || [])
@@ -61,8 +67,6 @@ function reconstruct(graph, order, phase) {
 		const key = path.join('.')
 		let earliest = 0
 		for (const s of inputs[node.id]) {
-			if (phase === 'process' && source[s].op === 'DELAY1_EXPR')
-				continue
 			if (defined[s] === undefined)
 				throw new Error('Undefined signal during branch reconstruction: ' + s)
 			earliest = Math.max(earliest, defined[s])

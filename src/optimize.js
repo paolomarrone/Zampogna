@@ -197,29 +197,57 @@ function eliminateCommonExpressions(graph, order, keep) {
 	return result
 }
 
-// Rebuild audio guards from the common prefix of all uses. When a merge
-// moves, its arms must move with it so the selector is available.
+// Keep the tests required by every use, even after feedback specialization
+// has placed the same computation under two different outer branches.
 function sink(graph, order) {
+	const source = producers(graph)
 	const need = []
 	const moved = new Map()
 	for (const s of graph.outputs)
 		need[s] = []
 
+	function normalizeTest([s, side]) {
+		while (source[s].op === 'NOT_EXPR') {
+			s = source[s].inputs[0]
+			side = 1 - side
+		}
+		return [s, side]
+	}
+
+	// The paths (a, b) and (!a, b) still agree on b.
+	function shared(a, b) {
+		const n = commonPrefix(a, b)
+		if (n === a.length)
+			return a
+		if (n === b.length)
+			return b
+		const remaining = [new Set(), new Set()]
+		for (const guard of b) {
+			const [test, side] = normalizeTest(guard)
+			remaining[side].add(test)
+		}
+
+		// Keep the original selectors in the common prefix. Match each test once.
+		const path = []
+		for (let i = 0; i < a.length; i++) {
+			const [test, side] = normalizeTest(a[i])
+			if (remaining[side].delete(test))
+				path.push(i < n ? a[i] : [test, side])
+		}
+		return path
+	}
+
 	function use(s, path) {
-		const old = need[s]
-		need[s] = old ? old.slice(0, commonPrefix(old, path)) : path
+		need[s] = need[s] ? shared(need[s], path) : path
 	}
 
 	for (let i = order.length - 1; i >= 0; i--) {
 		const node = order[i]
 		const { op, inputs, outputs: [out] } = node
 		const movable = graph.rates[out] === 'audio' && inputs.length && op !== 'DELAY1_EXPR'
-		const path = need[out]
-		let guards = node.guards || []
-		if (movable && path && (path.length || guards.length)) {
-			guards = path
+		const guards = (movable ? need[out] : node.guards) || []
+		if (movable && (guards.length || node.guards?.length))
 			moved.set(node, { ...node, guards })
-		}
 
 		if (op === 'IF_THEN_ELSE') {
 			const [test, left, right] = inputs
@@ -229,7 +257,8 @@ function sink(graph, order) {
 		} else
 			for (const s of inputs)
 				use(s, guards)
-		guards.forEach(([s], j) => use(s, guards.slice(0, j)))
+		if (node.resetCall !== undefined)
+			guards.forEach(([s], j) => use(s, guards.slice(0, j)))
 	}
 
 	if (!moved.size)
