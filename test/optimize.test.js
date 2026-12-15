@@ -96,6 +96,20 @@ test('a folded midpoint rounds to float before it is printed', () => {
 	assert.equal(renderBlock(p, [[1]])[0][0], 0)
 })
 
+test('external functions receive numeric predicates with or without optimization', () => {
+	const flat = graph(`y = example(x) {
+		y = check(1 > 0) + check((x > 0) * 1) + check(!x)
+	}`, { check: 'check' })
+	function check(x) {
+		assert.equal(typeof x, 'number')
+		return x
+	}
+	for (const optimizations of [false, true]) {
+		const p = loadProcessor(compileGraph(flat, 'js', { optimizations }), 48000, { check })
+		assert.deepEqual(renderBlock(p, [[-2, 0, 3]])[0], Float32Array.of(1, 2, 2))
+	}
+})
+
 test('a dead arm cannot consume the next reset value', () => {
 	const flat = graph(`a, b = example(x) {
 		a = if (0) { a = seed(); } else { a = x; }

@@ -4,6 +4,14 @@ const vm = require('node:vm')
 const zampogna = require('../src/zampogna')
 const bundle = require('../scripts/gen-web')
 
+test('inlined predicates use floating-point arithmetic', () => {
+	const source = 'y = ratio(x) { y = (x > 0) / ((x > 1) + (x > 2)); }'
+	for (const target of ['C', 'cpp', 'd']) {
+		const code = zampogna.compile(source, 'ratio', target).at(-1).str
+		assert.equal(code.match(/\? 1\.0f : 0\.0f/g)?.length, 3, target)
+	}
+})
+
 test('C and C++ load and store each delay once per buffer', () => {
 	const source = 'y = previous(x) { y = delay1(x); }'
 	for (const target of ['C', 'cpp', 'VST2', 'tibia']) {

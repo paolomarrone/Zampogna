@@ -43,8 +43,8 @@ function getNumber(target, n) {
 	return text + (/[.e]/.test(text) ? 'f' : '.0f')
 }
 
-const binaryOperators = {
-	PLUS_EXPR: '+', MINUS_EXPR: '-', TIMES_EXPR: '*', DIV_EXPR: '/',
+const arithmetic = { PLUS_EXPR: '+', MINUS_EXPR: '-', TIMES_EXPR: '*', DIV_EXPR: '/' }
+const logical = {
 	OR_EXPR: '||', AND_EXPR: '&&', EQUAL_EXPR: '==', NOTEQUAL_EXPR: '!=',
 	LESS_EXPR: '<', LESSEQUAL_EXPR: '<=', GREATER_EXPR: '>', GREATEREQUAL_EXPR: '>='
 }
@@ -389,8 +389,9 @@ function buildProgram(target, { process, init, state }, options) {
 		const cache = ctx.cached.has(output) || (level === 'control' && !local)
 		const publicOutput = ctx === run && outputs.has(output)
 		const depth = 1 + inputs.reduce((n, s) => Math.max(n, ctx.inlineDepth[s] || 0), 0)
-		const expr = () => formatExpression(node, inputs.map(s => expressionFor(ctx, s)))
-		if (!publicOutput && !cache && ctx.useCount[output] === 1 && depth < maxInlineDepth) {
+		const inline = !publicOutput && !cache && ctx.useCount[output] === 1 && depth < maxInlineDepth
+		const expr = () => formatExpression(node, inputs.map(s => expressionFor(ctx, s)), inline)
+		if (inline) {
 			ctx.inlineDepth[output] = depth
 			if (inputs.some(s => ctx.readsDelay.has(s)))
 				ctx.readsDelay.add(output)
@@ -409,25 +410,32 @@ function buildProgram(target, { process, init, state }, options) {
 		})
 	}
 
-	function formatExpression(node, args) {
+	function truthValue(expr, inline) {
+		// JS predicates return booleans and && / || return an operand.
+		if (js)
+			return '(' + expr + ' ? 1 : 0)'
+		// In C, C++ and D an inlined predicate can turn division into integer division.
+		if (inline && !matlab)
+			return '(' + expr + ' ? 1.0f : 0.0f)'
+		return expr
+	}
+
+	function formatExpression(node, args, inline) {
 		switch (node.op) {
 			case 'VAR':
 				return args[0]
 			case 'UMINUS_EXPR':
 				return '-(' + args[0] + ')'
 			case 'NOT_EXPR':
-				return (matlab ? '~(' : '!(') + args[0] + ')'
+				return truthValue((matlab ? '~(' : '!(') + args[0] + ')', inline)
 			case 'EXTERNAL_FUNC_CALL':
 				return symbols.get(node.name) + '(' + args.join(', ') + ')'
 		}
-		const op = matlab && node.op === 'NOTEQUAL_EXPR' ? '~=' : binaryOperators[node.op]
+		const op = matlab && node.op === 'NOTEQUAL_EXPR' ? '~=' : arithmetic[node.op] || logical[node.op]
 		if (!op)
 			throw new Error("Unexpected block operation: " + node.op)
 		const expr = '(' + args[0] + ' ' + op + ' ' + args[1] + ')'
-		// JavaScript && and || return one of their operands.
-		if (js && (op === '&&' || op === '||'))
-			return '(' + expr + ' ? 1 : 0)'
-		return expr
+		return logical[node.op] ? truthValue(expr, inline) : expr
 	}
 }
 
