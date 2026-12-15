@@ -1,18 +1,12 @@
 # Ciaramella DSP library
 
-Wave digital elements and a free reimplementation of selected modules from
-[Orastron's Brickworks](https://github.com/Orastron/brickworks).
+Wave digital elements and a free reimplementation of selected
+[Orastron Brickworks algorithms](https://www.orastron.com/algorithms).
 
 [Filters](#filters) · [EQ](#eq) · [IIR](#iir) · [WDF](#wdf) · [Oscillators](#oscillators) · [Noise](#noise) · [Envelope](#envelope) · [Control](#control) · [Mixing](#mixing)
 
-From the repository root, compile the state variable filter into `build/C/`.
-
-```sh
-node src/zampogna-cli.js -t C -i svf -c fc,q -V fc=1000,q=0.707 lib/filters.crm
-```
-
-The three outputs of `svf` share two integrators. Use `_` to discard the
-bandpass output.
+The three outputs of the state variable filter share two integrators.
+Use `_` to discard the bandpass output.
 
 ```text
 include <filters.crm>
@@ -22,13 +16,18 @@ low, high = split(x, fc, q) {
 }
 ```
 
-Use [`-I`](../README.md#using-the-library) to search your own modules first.
+Save as `split.crm` and compile with a 1 kHz cutoff.
+
+```sh
+zampogna -t C -i split -c fc,q -V fc=1000,q=0.707 split.crm
+```
 
 ## Filters
 
 ![SVF at 1 kHz, Q = 0.707. Lowpass, bandpass and highpass magnitude responses.](plots/svf.svg)
 
 For filters and EQs, use `0 < fc < fs / 2` (Hz) and `q > 0`.
+See [math functions](../REFERENCE.md#math-and-external-functions) for custom bindings.
 
 | [filters.crm](filters.crm) | Response |
 | --- | --- |
@@ -60,8 +59,7 @@ For filters and EQs, use `0 < fc < fs / 2` (Hz) and `q > 0`.
 | `peak(x, fc, q, db)` | Peak gain of `db` at `fc` |
 | `db_to_lin(db)` | Linear amplitude gain, `10^(db / 20)` |
 
-Shelves reach half the specified dB gain at `fc`. To undo a fixed boost
-`y = peak(x, fc, q, db)`, use `peak(y, fc, q / db_to_lin(db), -db)`.
+Shelves reach half the specified dB gain at `fc`.
 See the [three-band EQ](https://github.com/paolomarrone/Zampogna/blob/main/examples/brickworks/fx_eq_3band/fx_eq_3band.crm) for bandwidth in octaves.
 
 ## IIR
@@ -154,9 +152,8 @@ See the [synth examples](https://github.com/paolomarrone/Zampogna/tree/main/exam
 | `env_follow(x, attack, release)` | Smooth the absolute value of `x` |
 | `slew_lim(x, up, down)` | Limit rise and fall in units per second |
 
-Times are in seconds. Use `one_pole(level, 0.01)` for 10 ms of smoothing.
-Times and slew limits must be nonnegative. A zero time constant passes
-the input through. A zero slew limit prevents movement in that direction.
+Use nonnegative times (seconds) and slew limits. A zero time constant
+passes the input through. A zero slew limit prevents movement in that direction.
 
 ## Mixing
 
@@ -168,13 +165,3 @@ the input through. A zero slew limit prevents movement in that direction.
 | `l, r = balance(xl, xr, position)` | Stereo balance, unity gain at center |
 
 `position` runs from −1 (left) to +1 (right).
-
----
-
-**Helpers** · `blep(distance, step)` and `blamp(distance, step)` in
-[osc.crm](osc.crm), `y, error = adsr_ramp(level, carry, step, target)` in [env.crm](env.crm).
-
-Link C programs with `-lm` where required. See [custom math functions](../README.md#math-and-external-functions)
-and [Brickworks algorithms](https://www.orastron.com/algorithms).
-
-Run `npm run plot:library` from the repository root to regenerate the plots at 48 kHz.

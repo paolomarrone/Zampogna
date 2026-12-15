@@ -8,6 +8,5 @@ node ../../../src/zampogna-cli.js -t C -i eq3 -c bass,mid,treble,trim eq3.crm
 cc -std=c99 -O3 -c build/C/eq3.c -o build/C/eq3.o
 ```
 
-Link with `-lm`. See the [DSP library](../../../lib/README.md).
-
-The [Tibia examples](../../tibia) use [product.json](product.json) for the gain ranges in dB.
+Link with `-lm`. The [Tibia examples](../../tibia) use [product.json](product.json)
+for the gain ranges in dB.

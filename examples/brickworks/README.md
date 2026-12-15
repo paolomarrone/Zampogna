@@ -7,16 +7,12 @@ Independent Ciaramella reimplementations of selected examples from
 
 [Simple lead](synth_simple) · [Mono bass](synth_mono)
 
-Run the commands in either directory, open [main.html](http://127.0.0.1:8000/main.html)
-and click **Start**. Move `gate` above halfway to play. Change `key` with
-the gate open for legato.
+For legato in the browser, change `key` while holding `gate` above 0.5.
 
-The full synths take MIDI note numbers and a 0/1 gate. The host selects the
-note and splits buffers at events. Keep the last note during release.
+The full synths take MIDI note numbers and a 0/1 gate. Split buffers at
+note events and keep the last note during release.
 Times are in ms, frequencies in Hz and levels in percent.
 
 ## Effects
 
 [Phaser](fx_phaser) · [Cabinet](fx_cab) · [Three-band EQ](fx_eq_3band) · [Compressor](fx_comp) · [Noise gate](fx_noise_gate)
-
-Use `-V` to initialize the smoothed controls at their starting values.

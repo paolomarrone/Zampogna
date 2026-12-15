@@ -1,21 +1,22 @@
 # Tibia
 
-Build [RC lowpass](../wdf/rc_lowpass), [stereo Regalia](../filters/regalia)
-and [three-band EQ](../filters/eq3) as plugins, apps or firmware.
+Build the [RC lowpass](../wdf/rc_lowpass), [stereo Regalia](../filters/regalia)
+or [three-band EQ](../filters/eq3) as a plugin, app or firmware.
 
 Run `npm ci` at the repository root. Clone [Tibia](https://github.com/paolomarrone/tibia/tree/perone)
 (branch `perone`) beside Zampogna or set `TIBIA_DIR` to its checkout.
 
-From this directory, generate all projects and build one with Make.
+From this directory, generate the Perone projects and build the EQ.
 
 ```sh
-./gen.sh
+./gen.sh perone
 make -C build/eq3/perone
 ```
 
-`./gen.sh lv2 vst3` generates just the LV2 and VST3 projects.
-Each project lives in `build/<effect>/<format>/` and writes its output to
-its own `build/` directory.
+Pass multiple formats with `./gen.sh lv2 vst3`, or run `./gen.sh` for all formats.
+Each project lives in `build/<effect>/<format>/`.
+
+## Formats
 
 | Format | Build requirements |
 | --- | --- |
@@ -24,14 +25,26 @@ its own `build/` directory.
 | `vst3` | [VST3 C API](https://github.com/steinbergmedia/vst3_c_api) |
 | `cmd` | [tinywav](https://github.com/mhroth/tinywav) |
 | `web` | OpenSSL. Serve `build/eq3/web/build/web/` on localhost. |
-| `android` | [miniaudio](https://github.com/mackron/miniaudio), SDK, NDK and JDK. Pass [Android SDK, JAR and signing settings](https://github.com/paolomarrone/tibia/blob/perone/test/vars-pre.mk) to Make. |
+| `android` | [miniaudio](https://github.com/mackron/miniaudio), SDK, NDK and JDK. See [Make settings](https://github.com/paolomarrone/tibia/blob/perone/test/vars-pre.mk). |
 | `ios` | miniaudio, XcodeGen and Xcode |
 | `daisy-seed` | Arm GNU Toolchain and a built [libDaisy](https://github.com/electro-smith/libDaisy) |
 
-Both Wasm targets use Clang and LLD. The EQs use [Brickworks](https://github.com/Orastron/brickworks)
+Both Wasm targets use Clang and LLD. The EQs also use [Brickworks](https://github.com/Orastron/brickworks)
 for [math functions](dsp_math.h) on Wasm. Put dependencies beside Zampogna
 or override their paths in [vars-pre.mk](vars-pre.mk).
 
-`gen.sh` uses Zampogna's generated metadata unless a `product.json` sits next
-to the source, as in [EQ3](../filters/eq3/product.json). Each effect has a
-separate file for IDs and pin assignments, e.g. [eq3.json](eq3.json).
+## Using your own block
+
+From the repository root, generate a Tibia wrapper with `-t tibia`.
+
+```sh
+node src/zampogna-cli.js -t tibia -i eq3 -c bass,mid,treble,trim examples/filters/eq3/eq3.crm
+```
+
+`build/tibia/` contains the C processor, `plugin.h` and a starter `product.json`.
+Compile the wrapper once. It includes the processor's `.c` file directly.
+
+For custom ranges, labels and units, put a [product.json](../filters/eq3/product.json)
+beside the `.crm` file. Keep parameters in block order. [gen.sh](gen.sh) uses
+this file when present and reads IDs and pin assignments from a separate
+file such as [eq3.json](eq3.json).

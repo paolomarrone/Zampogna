@@ -19,6 +19,7 @@
     "src/templates/*/*.tmpl",
     "web/zampogna-web.js",
     "README.md",
+    "REFERENCE.md",
     "LICENSE",
     "ChangeLog"
   ],

@@ -1,3 +1,17 @@
+Unreleased
+----------
+* Change the JavaScript API to compile(source, entry, target, options)
+* Reserve include and support library search paths with -I
+* Add serializable graphs and selectable optimizations (-O)
+* Schedule conditional outputs independently and resolve feedback across opposite branches
+* Keep channel and parameter indices stable when inputs are unused
+* Rename C parameter IDs from p_<name> to <block>_param_<name>
+* Preserve delay state across VST2 sample rate changes
+* Fix arithmetic on comparisons in C, C++ and D
+* Replace the yaaaeapa target with tibia
+* Remove the AudioWorklet changeInstance message
+* Add WDF elements and adaptors, and fix Regalia tuning
+
 0.4.0
 -----
 * Require Node.js 18 or later
