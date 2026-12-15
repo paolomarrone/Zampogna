@@ -40,6 +40,22 @@ test('C parameter names can be C++ keywords', () => {
 	assert.match(header.str, /float char8_t_;/)
 })
 
+test('only controls used by cached computations need change tracking', () => {
+	const source = 'y = mix(x, a, b) { y = x * a + b * b; }'
+	const options = { controls: ['a', 'b'] }
+	for (const target of ['C', 'cpp', 'd', 'js']) {
+		const code = zampogna.compile(source, 'mix', target, options).at(-1).str
+		assert.doesNotMatch(code, /a_CHANGED|a_z1/)
+		assert.match(code, /b_CHANGED/)
+	}
+	const p = loadProcessor(zampogna.compile(source, 'mix', 'js', options), 48000)
+	p.instance.b = 2
+	for (const a of [1, 3]) {
+		p.instance.a = a
+		assert.deepEqual(renderBlock(p, [[2]])[0], Float32Array.of(2 * a + 4))
+	}
+})
+
 test('control fields cannot shadow generated accessors', () => {
 	const source = 'y = mix(x, g, setg, getg) { y = x * (g + setg + getg); }'
 	for (const target of ['cpp', 'd']) {
@@ -62,6 +78,14 @@ test('AudioWorklet constants cannot hide registration globals', () => {
 	const files = zampogna.compile(source, 'gain', 'js', { optimizations: false })
 	const p = loadProcessor(files, 48000)
 	assert.deepEqual(renderBlock(p, [[1]])[0], Float32Array.of(30))
+})
+
+test('shared negative zero defaults are literals in the C++ header', () => {
+	const source = 'y = gain(x, g, h) { y = x * (g + h); }'
+	const options = { controls: ['g', 'h'], initial: { g: -0, h: -0 } }
+	const [header] = zampogna.compile(source, 'gain', 'cpp', options)
+	assert.match(header.str, /float g = -0\.0f;/)
+	assert.match(header.str, /float h = -0\.0f;/)
 })
 
 test('C and C++ load and store each delay once per buffer', () => {

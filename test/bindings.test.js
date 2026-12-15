@@ -101,7 +101,7 @@ test('math and binding names cannot be hidden by generated locals', () => {
 })
 
 test('a control can share a name with a target function', () => {
-	const source = 'y = filter(x, fast) { y = tan(x) + fast; }'
+	const source = 'y = filter(x, fast) { y = tan(x) + fast + fast * fast; }'
 	const options = { controls: ['fast'], bindings: { tan: 'fast' } }
 	const run = target => compile(source, target, options)
 	for (const target of ['cpp', 'VST2', 'd']) {

@@ -13,10 +13,10 @@ struct _{{=it.class_name}} {
 	{{~it.state.concat(Object.values(it.control)):name}}
 	float {{=name}};
 	{{~}}
-	{{~it.control_inputs:c}}
+	{{~it.tracked:c}}
 
-	float {{=it.previous[c]}};
-	char {{=it.changed[c]}};
+	float {{=c.previous}};
+	char {{=c.changed}};
 	{{~}}
 
 	float fs;

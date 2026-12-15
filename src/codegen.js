@@ -105,6 +105,7 @@ function buildProgram(target, { process, init, state }, options) {
 	const controls = process.inputs.filter(s => process.rates[s] === 'control').map(s => run.source[s].name)
 	const { symbols, headers, math } = bindings.resolve(target, run.order.concat(reset.order), options)
 	const { unique, control, parameter } = identifiers(target, process.name, controls, symbols)
+	const tracked = new Map()
 
 	const program = {
 		statement,
@@ -117,8 +118,6 @@ function buildProgram(target, { process, init, state }, options) {
 		nSamples: unique('nSamples'),
 		firstRun: unique('firstRun'),
 		params: unique('params'),
-		previous: Object.fromEntries(controls.map(c => [c, unique(c + '_z1')])),
-		changed: Object.fromEntries(controls.map(c => [c, unique(c + '_CHANGED')])),
 		class_name: process.name,
 		control_inputs: controls,
 		audio_inputs: [],
@@ -191,6 +190,13 @@ function buildProgram(target, { process, init, state }, options) {
 		program.output_updates.push(program.outputs[i] + index + ' = ' + expressionFor(run, s))
 
 	program.controls_rate.sort((a, b) => a.controls.length - b.controls.length)
+	program.tracked = [...tracked.values()]
+	// Compare control bits so a change from +0 to -0 updates coefficients.
+	if (tracked.size && (c || cpp)) {
+		const header = c ? 'string.h' : 'cstring'
+		if (!headers.includes(header))
+			headers.unshift(header)
+	}
 	return program
 
 	function declare(name) {
@@ -244,11 +250,21 @@ function buildProgram(target, { process, init, state }, options) {
 		return body
 	}
 
+	// Direct reads in the sample loop need no change tracking.
+	function changeFlag(name) {
+		if (!tracked.has(name))
+			tracked.set(name, {
+				field: control[name],
+				previous: unique(name + '_z1'),
+				changed: unique(name + '_CHANGED')
+			})
+		return prefix + tracked.get(name).changed
+	}
+
 	function controlBody(controls) {
 		let group = program.controls_rate.find(g => sameControls(g.controls, controls))
 		if (!group) {
-			const flags = controls.map(name => prefix + program.changed[name])
-			const condition = flags.join(' || ') || prefix + program.firstRun
+			const condition = controls.map(changeFlag).join(' || ') || prefix + program.firstRun
 			group = { controls, condition, stmts: [] }
 			program.controls_rate.push(group)
 		}
@@ -367,6 +383,13 @@ function buildProgram(target, { process, init, state }, options) {
 			case 'NUMBER':
 				ctx.code[output] = getNumber(target, node.value)
 				return
+			case 'UMINUS_EXPR':
+				// Shared literals such as -0 must also work in C++ header initializers.
+				if (ctx.source[input].op === 'NUMBER') {
+					ctx.code[output] = getNumber(target, -ctx.source[input].value)
+					return
+				}
+				break
 			case 'SAMPLERATE':
 				ctx.code[output] = prefix + 'fs'
 				return

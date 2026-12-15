@@ -135,6 +135,17 @@ test('positive and negative zero stay distinct in serialized initializers', () =
 	assert.equal(b[0], -0)
 })
 
+test('changing the sign of a zero control updates cached coefficients', () => {
+	const source = 'y = phase(x, g) { y = x * atan2(g, -1); }'
+	const files = compile(source, 'phase', 'js', { controls: ['g'] })
+	const p = loadProcessor(files, 48000)
+	for (const g of [0, -0, 0]) {
+		p.instance.g = g
+		const [y] = renderBlock(p, [[1]])
+		assert.equal(y[0], Math.fround(Math.atan2(g, -1)))
+	}
+})
+
 test('a signal can read fs on reset and an audio input during processing', () => {
 	const source = 'y = previous(x) { s = x; @s = fs; y = delay1(s); }'
 	const flat = roundTrip(flatten(buildGraph(source), 'previous'))

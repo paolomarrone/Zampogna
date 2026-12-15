@@ -14,10 +14,10 @@ void {{=it.class_name}}::reset()
 
 void {{=it.class_name}}::setSampleRate(float sampleRate)
 {
-	{{?it.control_inputs.length}}
+	{{?it.tracked.length}}
 	if (fs != sampleRate) {
-		{{~it.control_inputs:c}}
-		{{=it.changed[c]}} = 1;
+		{{~it.tracked:c}}
+		{{=c.changed}} = 1;
 		{{~}}
 	}
 	{{?}}
@@ -32,9 +32,9 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 	{{~it.unused_inputs:x}}
 	(void){{=x}};
 	{{~}}
-	{{~it.control_inputs:c}}
-	if ({{=it.firstRun}} || {{=it.control[c]}} != {{=it.previous[c]}})
-		{{=it.changed[c]}} = 1;
+	{{~it.tracked:c}}
+	if ({{=it.firstRun}} || std::memcmp(&{{=c.field}}, &{{=c.previous}}, sizeof(float)))
+		{{=c.changed}} = 1;
 	{{~}}
 	{{~it.controls_rate:c}}
 	if ({{=c.condition}}) {
@@ -43,8 +43,8 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 		{{~}}
 	}
 	{{~}}
-	{{~it.control_inputs:c}}
-	{{=it.changed[c]}} = 0;
+	{{~it.tracked:c}}
+	{{=c.changed}} = 0;
 	{{~}}
 	{{?it.reset.length}}
 	if ({{=it.firstRun}}) {
@@ -71,8 +71,8 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 	{{~it.delay_locals:d}}
 	{{=d.field}} = {{=d.local}};
 	{{~}}
-	{{~it.control_inputs:c}}
-	{{=it.previous[c]}} = {{=it.control[c]}};
+	{{~it.tracked:c}}
+	{{=c.previous}} = {{=c.field}};
 	{{~}}
 	{{=it.firstRun}} = 0;
 }

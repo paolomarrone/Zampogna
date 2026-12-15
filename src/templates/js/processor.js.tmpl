@@ -16,9 +16,9 @@ const Plugin = {
 		{{~it.init:d}}
 		{{=d}};
 		{{~}}
-		{{~it.control_inputs:c}}
-		this.{{=it.previous[c]}} = 0;
-		this.{{=it.changed[c]}} = true;
+		{{~it.tracked:c}}
+		this.{{=c.previous}} = 0;
+		this.{{=c.changed}} = true;
 
 		{{~}}
 	},
@@ -28,10 +28,10 @@ const Plugin = {
 	},
 
 	setSampleRate: function (sampleRate) {
-		{{?it.control_inputs.length}}
+		{{?it.tracked.length}}
 		if (this.fs !== sampleRate) {
-			{{~it.control_inputs:c}}
-			this.{{=it.changed[c]}} = true;
+			{{~it.tracked:c}}
+			this.{{=c.changed}} = true;
 			{{~}}
 		}
 		{{?}}
@@ -42,9 +42,9 @@ const Plugin = {
 	},
 
 	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {
-		{{~it.control_inputs:c}}
-		if (this.{{=it.firstRun}} || this.{{=it.control[c]}} !== this.{{=it.previous[c]}})
-			this.{{=it.changed[c]}} = true;
+		{{~it.tracked:c}}
+		if (this.{{=it.firstRun}} || !Object.is(this.{{=c.field}}, this.{{=c.previous}}))
+			this.{{=c.changed}} = true;
 		{{~}}
 		{{~it.controls_rate:c}}
 		if ({{=c.condition}}) {
@@ -53,8 +53,8 @@ const Plugin = {
 			{{~}}
 		}
 		{{~}}
-		{{~it.control_inputs:c}}
-		this.{{=it.changed[c]}} = false;
+		{{~it.tracked:c}}
+		this.{{=c.changed}} = false;
 		{{~}}
 		{{?it.reset.length}}
 		if (this.{{=it.firstRun}}) {
@@ -75,8 +75,8 @@ const Plugin = {
 			{{=u}};
 			{{~}}
 		}
-		{{~it.control_inputs:c}}
-		this.{{=it.previous[c]}} = this.{{=it.control[c]}};
+		{{~it.tracked:c}}
+		this.{{=c.previous}} = this.{{=c.field}};
 		{{~}}
 		this.{{=it.firstRun}} = 0;
 	}

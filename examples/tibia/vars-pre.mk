@@ -11,6 +11,10 @@ API_DIR := ../tibia
 ifneq ($(filter web perone,$(TEMPLATE)),)
 CFLAGS_EXTRA += -I"$(BRICKWORKS_DIR)/include"
 endif
+ifneq ($(filter web wasm32,$(TEMPLATE) $(PERONE_PLATFORM)),)
+# Tibia's Wasm string.h only provides memcpy and memset.
+CFLAGS_EXTRA += -Dmemcmp=__builtin_memcmp
+endif
 ifeq ($(TEMPLATE),vst3)
 CFLAGS_EXTRA += -I"$(VST3_C_API_DIR)"
 endif

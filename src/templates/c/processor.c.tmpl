@@ -20,10 +20,10 @@ void {{=it.class_name}}_reset({{=it.class_name}} *instance) {
 }
 
 void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float sample_rate) {
-	{{?it.control_inputs.length}}
+	{{?it.tracked.length}}
 	if (instance->fs != sample_rate) {
-		{{~it.control_inputs:c}}
-		instance->{{=it.changed[c]}} = 1;
+		{{~it.tracked:c}}
+		instance->{{=c.changed}} = 1;
 		{{~}}
 	}
 	{{?}}
@@ -37,9 +37,9 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 	{{~it.unused_inputs:x}}
 	(void){{=x}};
 	{{~}}
-	{{~it.control_inputs:c}}
-	if (instance->{{=it.firstRun}} || instance->{{=it.control[c]}} != instance->{{=it.previous[c]}})
-		instance->{{=it.changed[c]}} = 1;
+	{{~it.tracked:c}}
+	if (instance->{{=it.firstRun}} || memcmp(&instance->{{=c.field}}, &instance->{{=c.previous}}, sizeof(float)))
+		instance->{{=c.changed}} = 1;
 	{{~}}
 	{{~it.controls_rate:c}}
 	if ({{=c.condition}}) {
@@ -48,8 +48,8 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 		{{~}}
 	}
 	{{~}}
-	{{~it.control_inputs:c}}
-	instance->{{=it.changed[c]}} = 0;
+	{{~it.tracked:c}}
+	instance->{{=c.changed}} = 0;
 	{{~}}
 	{{?it.reset.length}}
 	if (instance->{{=it.firstRun}}) {
@@ -76,8 +76,8 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 	{{~it.delay_locals:d}}
 	{{=d.field}} = {{=d.local}};
 	{{~}}
-	{{~it.control_inputs:c}}
-	instance->{{=it.previous[c]}} = instance->{{=it.control[c]}};
+	{{~it.tracked:c}}
+	instance->{{=c.previous}} = instance->{{=c.field}};
 	{{~}}
 	instance->{{=it.firstRun}} = 0;
 }

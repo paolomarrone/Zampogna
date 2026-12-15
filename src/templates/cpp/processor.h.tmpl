@@ -17,9 +17,9 @@ private:
 	float {{=d}};
 	{{~}}
 
-	{{~it.control_inputs:c}}
-	float {{=it.previous[c]}} = 0.0f;
-	char {{=it.changed[c]}} = 0;
+	{{~it.tracked:c}}
+	float {{=c.previous}} = 0.0f;
+	char {{=c.changed}} = 0;
 	{{~}}
 
 	float fs = 0.0f;
