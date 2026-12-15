@@ -82,33 +82,24 @@ const Plugin = {
 	}
 }
 
-// Static part
 class PluginProcessor extends AudioWorkletProcessor {
-	constructor () {
-
+	constructor() {
 		super();
 		this.instance = Object.create(Plugin);
 		this.instance.init();
 		this.instance.setSampleRate(sampleRate);
-		this.instance.reset();
 
-		this.port.onmessage = (e) => {
-			if (e.data.type === "changeInstance") {
-				eval(e.data.value)
-				this.instance = Object.create(Plugin);
-				this.instance.init();
-				this.instance.setSampleRate(sampleRate);
-				this.instance.reset();
-			}
-			else if (e.data.type === "paramChange") {
-				const key = this.instance.{{=it.params}}.get(e.data.id);
-				const value = Number(e.data.value);
-				if (key && Number.isFinite(value))
-					this.instance[key] = value;
-			}
-		}
+		this.port.onmessage = ({ data }) => {
+			if (data?.type !== "paramChange")
+				return;
+			const key = this.instance.{{=it.params}}.get(data.id);
+			const value = Number(data.value);
+			if (key && Number.isFinite(value))
+				this.instance[key] = value;
+		};
 	}
-	process (inputs, outputs) {
+
+	process(inputs, outputs) {
 		const output = outputs[0];
 		{{?it.audio_inputs.length}}
 		const input = inputs[0];

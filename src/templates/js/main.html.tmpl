@@ -1,47 +1,90 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Plugin</title>
-<script type="text/javascript">
-
-let node;
-let ctx;
-
-const begin = async function () {
-	ctx = new AudioContext();
-
-	await ctx.audioWorklet.addModule("processor.js");
-
-	node = new AudioWorkletNode(ctx, "PluginProcessor", { numberOfInputs: {{=it.audio_inputs.length ? 1 : 0}}, numberOfOutputs: 1, outputChannelCount: [{{=it.outputs.length}}] });
-
-	node.connect(ctx.destination);
-	{{?it.audio_inputs.length}}
-
-	const stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false, latency: 0.005 } });
-	const inputNode = ctx.createMediaStreamSource(stream);
-
-	inputNode.connect(node);
-	{{?}}
-
-  {{~it.control_inputs:c}}
-  document.getElementById("{{=c}}").oninput = handleInput;
-  {{~}}
-
-}
-
-function handleInput(e) {
-	node.port.postMessage({type: "paramChange", id: e.target.id, value: e.target.valueAsNumber});
-}
-</script>
+	<meta charset="utf-8">
+	<title>{{=it.class_name}}</title>
 </head>
 <body>
-  <h1>{{=it.class_name}}</h1>
+	<h1>{{=it.class_name}}</h1>
+	{{~it.control_inputs:c}}
+	<label for="{{=c}}">{{=c}}</label>
+	<input type="range" id="{{=c}}" name="{{=c}}" min="{{=Math.min(0, it.defaults[c])}}" max="{{=Math.max(1, it.defaults[c])}}" value="{{=it.defaults[c]}}" step="any"><br>
+	{{~}}
+	<button>Start</button>
+	<output></output>
 
-  {{~it.control_inputs:c}}
-  <label for="{{=c}}">{{=c}}</label>
-  <input type="range" id="{{=c}}" name="{{=c}}" min="0" max="1" value="{{=it.defaults[c]}}" step="any"><br>
-  {{~}}
+<script>
+const button = document.querySelector("button");
+const message = document.querySelector("output");
+let ctx;
+{{?it.audio_inputs.length}}
+let stream;
+{{?}}
 
-  <button onclick="begin()">Start</button>
+async function start() {
+	ctx = new AudioContext();
+	await ctx.audioWorklet.addModule("processor.js");
+	const node = new AudioWorkletNode(ctx, "PluginProcessor", {
+		numberOfInputs: {{=it.audio_inputs.length ? 1 : 0}},
+		{{?it.audio_inputs.length}}
+		channelCount: {{=it.audio_inputs.length}},
+		channelCountMode: "explicit",
+		{{?}}
+		outputChannelCount: [{{=it.outputs.length}}]
+	});
+	{{?it.audio_inputs.length}}
+
+	stream = await navigator.mediaDevices.getUserMedia({
+		audio: { autoGainControl: false, echoCancellation: false, noiseSuppression: false, latency: 0.005 }
+	});
+	ctx.createMediaStreamSource(stream).connect(node);
+	{{?}}
+	{{?it.control_inputs.length}}
+
+	function update(input) {
+		node.port.postMessage({ type: "paramChange", id: input.id, value: input.valueAsNumber });
+	}
+	for (const input of document.querySelectorAll("input"))
+		if (input.valueAsNumber !== Number(input.defaultValue))
+			update(input);
+	document.oninput = event => update(event.target);
+	{{?}}
+	node.connect(ctx.destination);
+}
+
+function stop() {
+	{{?it.control_inputs.length}}
+	document.oninput = null;
+	{{?}}
+	{{?it.audio_inputs.length}}
+	if (stream) {
+		for (const track of stream.getTracks())
+			track.stop();
+		stream = null;
+	}
+	{{?}}
+	const current = ctx;
+	ctx = null;
+	return current.close();
+}
+
+button.onclick = async () => {
+	button.disabled = true;
+	message.textContent = "";
+	try {
+		if (ctx)
+			await stop();
+		else
+			await start();
+	} catch (error) {
+		if (ctx)
+			await stop();
+		message.textContent = error.message;
+	} finally {
+		button.textContent = ctx ? "Stop" : "Start";
+		button.disabled = false;
+	}
+};
+</script>
 </body>
 </html>

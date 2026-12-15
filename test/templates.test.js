@@ -80,6 +80,23 @@ test('AudioWorklet constants cannot hide registration globals', () => {
 	assert.deepEqual(renderBlock(p, [[1]])[0], Float32Array.of(30))
 })
 
+test('AudioWorklet messages cannot replace the processor', () => {
+	const files = zampogna.compile('y = echo(x) { y = delay1(x); }', 'echo', 'js')
+	const p = loadProcessor(files, 48000)
+	renderBlock(p, [[3]])
+	p.port.onmessage({ data: { type: 'changeInstance' } })
+	assert.deepEqual(renderBlock(p, [[4]])[0], Float32Array.of(3))
+})
+
+test('the browser demo requests the input channels and displays the actual defaults', () => {
+	const source = 'y = mix(l, r, a, b) { y = a * l + b * r; }'
+	const options = { controls: ['a', 'b'], initial: { a: -6, b: 2 } }
+	const [html] = zampogna.compile(source, 'mix', 'js', options)
+	assert.match(html.str, /channelCount: 2,\s*channelCountMode: "explicit"/)
+	assert.match(html.str, /min="-6" max="1" value="-6"/)
+	assert.match(html.str, /min="0" max="2" value="2"/)
+})
+
 test('shared negative zero defaults are literals in the C++ header', () => {
 	const source = 'y = gain(x, g, h) { y = x * (g + h); }'
 	const options = { controls: ['g', 'h'], initial: { g: -0, h: -0 } }
