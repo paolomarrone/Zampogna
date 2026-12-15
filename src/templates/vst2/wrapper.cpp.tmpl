@@ -70,8 +70,8 @@ void Effect::getParameterLabel(VstInt32 index, char *text)  {
 }
 
 void Effect::setSampleRate(float sampleRate) {
+	AudioEffectX::setSampleRate(sampleRate);
 	instance.setSampleRate(sampleRate);
-	instance.reset();
 }
 
 void Effect::process(float **inputs, float **outputs, VstInt32 sampleFrames) {

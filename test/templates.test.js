@@ -97,6 +97,14 @@ test('the browser demo requests the input channels and displays the actual defau
 	assert.match(html.str, /min="0" max="2" value="2"/)
 })
 
+test('VST2 sample rate changes preserve delay state', () => {
+	const source = 'y = previous(x) { y = delay1(x); }'
+	const wrapper = zampogna.compile(source, 'previous', 'VST2').at(-1).str
+	assert.match(wrapper, /AudioEffectX::setSampleRate\(sampleRate\)/)
+	assert.match(wrapper, /instance\.setSampleRate\(sampleRate\)/)
+	assert.doesNotMatch(wrapper, /instance\.reset\(\)/)
+})
+
 test('shared negative zero defaults are literals in the C++ header', () => {
 	const source = 'y = gain(x, g, h) { y = x * (g + h); }'
 	const options = { controls: ['g', 'h'], initial: { g: -0, h: -0 } }
