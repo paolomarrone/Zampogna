@@ -50,6 +50,8 @@ lowpass_process(&filter, input, output, n);
 
 Pass new control values between buffers. Zampogna updates the coefficients
 that depend on those controls before processing the next sample.
+For in-place processing in C and C++, pass the same buffer as input and
+output. Keep the processor's state separate from the audio buffers.
 
 Each `delay1` has its own memory. A delay inside an `if` advances only
 when its branch runs. Reset initializes all live delays on the next buffer,
@@ -156,6 +158,8 @@ entry and records each node's `origin` and `instance`. Both `inspect` and
 `compileGraph` leave the flat graph unchanged. All graphs are JSON-serializable.
 
 `prepared` and `optimized` each contain `process`, `init` and `state`.
+Use `schedule` for execution order. Surviving nodes keep their IDs and
+relative order in `nodes` across both stages.
 Each output of an `if` has its own node with inputs `[condition, then, else]`.
 `init.outputs[i]` initializes signal `state[i]` in `process`.
 
