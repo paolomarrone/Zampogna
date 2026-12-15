@@ -29,6 +29,11 @@ function reads(node) {
 	return node.guards?.length ? node.inputs.concat(node.guards.map(([s]) => s)) : node.inputs
 }
 
+// A reset call needs its activation signal even when it has no arguments.
+function operands(node) {
+	return node.resetCall === undefined ? node.inputs : reads(node)
+}
+
 function consumers(graph) {
 	const index = []
 	for (const node of graph.nodes)
@@ -213,4 +218,4 @@ function prune(graph, state = []) {
 	return { ...graph, nodes }
 }
 
-module.exports = { prepare, producers, consumers, reads, valueNumbers, commonPrefix, prune }
+module.exports = { prepare, producers, consumers, reads, operands, valueNumbers, commonPrefix, prune }

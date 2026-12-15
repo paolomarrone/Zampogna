@@ -92,6 +92,7 @@ name and produce a warning. Supply a matching function in the target language.
 External functions with arguments must be pure. Zampogna may share identical
 calls. A zero-argument external call such as `seed()` runs on first use and
 keeps its value until reset. Initializing a delay counts as a use.
+Independent calls can run in either order.
 
 ## Optimizations
 
@@ -164,4 +165,4 @@ Each output of an `if` has its own node with inputs `[condition, then, else]`.
 | `node.guards` | Optional enclosing branches, outermost first. Each pair is `[conditionSignal, arm]`, with 0 for then and 1 for else. |
 | `rates[signalId]` | `constant`, `sampleRate`, `control` or `audio` |
 | `controls[nodeId]` | Control dependencies in the optimized graph |
-| `schedule` | Node IDs in execution order in the optimized graph |
+| `schedule` | Node IDs in dataflow order (`prepared`) or execution order after branch reconstruction (`optimized`) |

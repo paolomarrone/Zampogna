@@ -197,8 +197,8 @@ function eliminateCommonExpressions(graph, order, keep) {
 	return result
 }
 
-// Work backwards from the outputs and state updates. A shared value can
-// move into a branch only if every use needs it there.
+// Rebuild audio guards from the common prefix of all uses. When a merge
+// moves, its arms must move with it so the selector is available.
 function sink(graph, order) {
 	const need = []
 	const moved = new Map()
@@ -216,7 +216,7 @@ function sink(graph, order) {
 		const movable = graph.rates[out] === 'audio' && inputs.length && op !== 'DELAY1_EXPR'
 		const path = need[out]
 		let guards = node.guards || []
-		if (movable && path && path.length > guards.length && commonPrefix(guards, path) === guards.length) {
+		if (movable && path && (path.length || guards.length)) {
 			guards = path
 			moved.set(node, { ...node, guards })
 		}

@@ -18,9 +18,9 @@
 const { parseSource, expandIncludes } = require('./includes')
 const { validate } = require('./semantics')
 const { build, flatten } = require('./program')
-const { prepare } = require('./graph')
+const { prepare, prune } = require('./graph')
 const { resolveFeedback } = require('./feedback')
-const { schedule } = require('./scheduler')
+const { reconstruct } = require('./reconstruct')
 const { updateRates, controlDependencies, rateGuards } = require('./rates')
 const { enabledPasses, simplify, eliminateCommonExpressions, sink } = require('./optimize')
 const { generate, targets } = require('./codegen')
@@ -46,7 +46,7 @@ function survivingNodes(graph, order) {
 
 function plan(input, phase, enabled, state = []) {
 	let { graph, order } = resolveFeedback(input, phase, state)
-	const prepared = { ...graph, rates: updateRates(graph, order, state) }
+	const prepared = { ...graph, rates: updateRates(graph, order, state), schedule: order.map(n => n.id) }
 
 	graph = simplify(prepared, order, enabled, state)
 	if (graph !== prepared) {
@@ -60,12 +60,15 @@ function plan(input, phase, enabled, state = []) {
 		graph = shared
 	}
 
-	// Moving a node into a branch adds a dependency on its selector.
+	// Reconstruct branches only after scheduling the flat expressions.
 	if (order.some(n => n.op === 'IF_THEN_ELSE')) {
 		if (enabled.sink && phase === 'process')
 			graph = sink(graph, order)
-		graph = rateGuards(graph)
-		order = schedule(graph, phase)
+		graph = prune(rateGuards(graph), state)
+		const live = survivingNodes(graph, order)
+		if (live.length !== order.length)
+			graph.rates = updateRates(graph, live, state)
+		order = reconstruct(graph, live, phase)
 	}
 	const optimized = { ...graph, schedule: order.map(n => n.id), controls: controlDependencies(graph) }
 	return { prepared, optimized }
