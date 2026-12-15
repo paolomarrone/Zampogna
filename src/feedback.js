@@ -64,19 +64,43 @@ function component(pending, dependents, start) {
 	return group
 }
 
+// Prefer a test that lets each arm start somewhere outside the cycle.
+// The two starting values can belong to different merges.
+function chooseTest(group, source, value, depth) {
+	const ready = new Map()
+	let first
+	for (const node of group) {
+		if (node.op !== 'IF_THEN_ELSE' || (node.guards?.length || 0) !== depth)
+			continue
+		const [test, left, right] = node.inputs
+		if (group.has(source[test]))
+			continue
+		first ??= test
+
+		const key = value(test)
+		const arms = ready.get(key) || [false, false]
+		if (!group.has(source[left]))
+			arms[0] = true
+		if (!group.has(source[right]))
+			arms[1] = true
+		if (arms[0] && arms[1])
+			return test
+		ready.set(key, arms)
+	}
+	return first
+}
+
 // Each arm gets its own order. Keep the original signal at the boundary
 // so consumers outside the component, including state updates, stay put.
 function specialize(graph, group, source, order) {
 	let depth = Infinity
 	for (const node of group)
 		depth = Math.min(depth, node.guards?.length || 0)
-	const branch = Array.from(group).find(n => n.op === 'IF_THEN_ELSE' &&
-		(n.guards?.length || 0) === depth && !group.has(source[n.inputs[0]]))
-	if (!branch)
+	const value = valueNumbers(order)
+	const test = chooseTest(group, source, value, depth)
+	if (test === undefined)
 		return
 
-	const test = branch.inputs[0]
-	const value = valueNumbers(order)
 	const matches = s => value(s) === value(test)
 	let nextSignal = source.length
 	let nextNode = 0

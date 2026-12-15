@@ -62,6 +62,20 @@ test('two merges can reverse their dependency on the same condition', () => {
 	}
 })
 
+test('the arithmetic choice stays inside the branch that needs it', () => {
+	const first = 'a = if (g) { a = x; } else { a = t; }'
+	const second = 'b = if (g) { b = a + 2; } else { b = x; }'
+	const step = 't = if (c) { t = b + 1; } else { t = b - 1; }'
+	for (const lines of [[second, first, step], [first, step, second]]) {
+		const flat = graph(`a, b = example(x, g, c) {\n${lines.join('\n')}\n}`)
+		const [a, b] = renderBlock(processor(flat, true), [[1, 2, 3, 4], [1, 0, 0, 1], [1, 0, 1, 0]], 2)
+		assert.deepEqual(a, Float32Array.of(1, 1, 4, 4))
+		assert.deepEqual(b, Float32Array.of(3, 2, 3, 6))
+		const c = compileGraph(flat, 'C')[1].str
+		assert.equal(c.match(/\bif \(/g).length, 2)
+	}
+})
+
 test('separate delay states cannot break an instantaneous cycle', () => {
 	const flat = graph(`a, b = example(c, x) {
 		p = c
