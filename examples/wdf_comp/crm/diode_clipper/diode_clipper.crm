@@ -3,7 +3,7 @@ b, R0 = wdf_capacitor(a, C) {
 	R0 = 0.5 / (C * fs)
 }
 
-b, R0 = wdf_resistive_voltage_source(a, voltage, R) {
+b, R0 = wdf_resistive_voltage_source(_, voltage, R) {
 	b = voltage
 	R0 = R
 }

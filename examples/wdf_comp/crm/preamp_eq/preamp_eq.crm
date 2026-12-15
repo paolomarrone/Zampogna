@@ -1,4 +1,4 @@
-b, R0 = wdf_resistor(a, R) {
+b, R0 = wdf_resistor(_, R) {
 	b = 0
 	R0 = R
 }
@@ -50,7 +50,7 @@ y = paper_preamp_eq(x) {
 
 	bLfc, RLfc = wdf_capacitor(aLfc, 4.7e-9)
 	bV = wdf_voltage_source_root(aV, x)
-	aV, aLfc, aSo, RRoot = wdf_3port_series(bV, bLfc, bSo, RLfc, RSo)
+	aV, aLfc, aSo, _ = wdf_3port_series(bV, bLfc, bSo, RLfc, RSo)
 
 	@aLflC = 0
 	@aHfc = 0

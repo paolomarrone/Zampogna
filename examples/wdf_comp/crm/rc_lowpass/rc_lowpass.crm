@@ -1,4 +1,4 @@
-b, R0 = wdf_resistor(a, R) {
+b, R0 = wdf_resistor(_, R) {
 	b = 0
 	R0 = R
 }
@@ -24,7 +24,7 @@ y = paper_rc_lowpass(x) {
 	bR, RR = wdf_resistor(aR, 1000)
 	bC, RC = wdf_capacitor(aC, 1e-6)
 	bV = wdf_voltage_source_root(aV, x)
-	aV, aR, aC, RRoot = wdf_3port_series(bV, bR, bC, RR, RC)
+	aV, aR, aC, _ = wdf_3port_series(bV, bR, bC, RR, RC)
 	@aC = 0
 
 	y = 0.5 * (aC + bC)

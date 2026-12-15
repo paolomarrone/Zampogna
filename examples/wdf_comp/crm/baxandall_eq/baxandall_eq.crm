@@ -1,4 +1,4 @@
-b, R0 = wdf_resistor(a, R) {
+b, R0 = wdf_resistor(_, R) {
 	b = 0
 	R0 = R
 }
@@ -121,7 +121,7 @@ y = paper_baxandall_eq(x, bass, treble) {
 	bR, aS4, aP1, aResc, aS3, aS2, RR = baxandall_rtype(aR, bS4, bP1, bResc, bS3, bS2, RS4, RP1, RResc, RS3, RS2)
 	bCa, RCa = wdf_capacitor(aCa, 1e-6)
 	bV = wdf_voltage_source_root(aV, x)
-	aV, aCa, aR, RRoot = wdf_3port_series(bV, bCa, bR, RCa, RR)
+	aV, aCa, aR, _ = wdf_3port_series(bV, bCa, bR, RCa, RR)
 	@aCa = 0
 
 	y = 0.5 * (aRl + bRl)
