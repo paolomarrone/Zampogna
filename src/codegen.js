@@ -94,6 +94,7 @@ function buildProgram(target, { process, init, state }, options) {
 	const cpp = target === 'cpp'
 	const matlab = target === 'MATLAB'
 	const js = target === 'js'
+	const useBufferLocals = c || cpp
 	const constType = matlab ? '' : js ? 'const ' : 'const float '
 	const mutable = matlab ? '' : js ? 'let ' : 'float '
 	const indent = matlab ? '  ' : target === 'd' ? '    ' : '\t'
@@ -106,6 +107,7 @@ function buildProgram(target, { process, init, state }, options) {
 	const { symbols, headers, math } = bindings.resolve(target, run.order.concat(reset.order), options)
 	const { unique, control, parameter } = identifiers(target, process.name, controls, symbols)
 	const tracked = new Map()
+	const testLocals = new Map()
 
 	const program = {
 		statement,
@@ -191,6 +193,7 @@ function buildProgram(target, { process, init, state }, options) {
 
 	program.controls_rate.sort((a, b) => a.controls.length - b.controls.length)
 	program.tracked = [...tracked.values()]
+	program.test_locals = [...testLocals.values()]
 	// Compare control bits so a change from +0 to -0 updates coefficients.
 	if (tracked.size && (c || cpp)) {
 		const header = c ? 'string.h' : 'cstring'
@@ -225,11 +228,22 @@ function buildProgram(target, { process, init, state }, options) {
 		return program.audio_rate
 	}
 
+	function conditionFor(ctx, body, signal) {
+		const condition = expressionFor(ctx, signal)
+		if (!useBufferLocals || body !== program.audio_rate || ctx.graph.rates[signal] === 'audio')
+			return condition
+
+		// Output stores cannot alias a local, so the compiler can move the test out of the loop.
+		if (!testLocals.has(signal))
+			testLocals.set(signal, { local: unique('_test_' + testLocals.size), condition })
+		return testLocals.get(signal).local
+	}
+
 	function arm(ctx, body, signal, side) {
 		const test = ctx.source[signal]
 		let last = body.at(-1)
 		if (last?.test !== test) {
-			last = { test, condition: expressionFor(ctx, signal), arms: [[], []] }
+			last = { test, condition: conditionFor(ctx, body, signal), arms: [[], []] }
 			body.push(last)
 		}
 		return last.arms[side]
@@ -296,7 +310,7 @@ function buildProgram(target, { process, init, state }, options) {
 		delayFields[output] = field
 
 		// Locals let the compiler keep delay state in registers despite possible aliasing.
-		const local = c || cpp ? unique(id + '_local') : null
+		const local = useBufferLocals ? unique(id + '_local') : null
 		if (local)
 			program.delay_locals.push({ field, local })
 		const dest = local || field

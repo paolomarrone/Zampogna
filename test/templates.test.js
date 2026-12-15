@@ -113,6 +113,35 @@ test('shared negative zero defaults are literals in the C++ header', () => {
 	assert.match(header.str, /float h = -0\.0f;/)
 })
 
+test('C and C++ read a shared outer control test once per buffer', () => {
+	const source = `a, b = probe(x, on) {
+		a = if (on) { a = x; } else { a = -x; }
+		u = a * a
+		b = if (on) { b = u + x; } else { b = u - x; }
+	}`
+	for (const target of ['C', 'cpp', 'VST2', 'tibia']) {
+		const [, code] = zampogna.compile(source, 'probe', target, { controls: ['on'] })
+		const [before, loop] = code.str.split('for (int ')
+		const loads = Array.from(before.matchAll(/const float (\w+) = (?:instance->)?on;/g), m => m[1])
+		assert.equal(loads.length, 1, target)
+		const branch = `if (${loads[0]})`
+		assert.deepEqual(loop.match(/if \(\w+\)/g), [branch, branch], target)
+	}
+})
+
+test('C and C++ leave audio and nested tests in the sample loop', () => {
+	const source = `y = probe(x, mode) {
+		y = if (x) {
+			y = if (mode) { y = x; } else { y = -x; }
+		} else { y = 0; }
+	}`
+	for (const target of ['C', 'cpp']) {
+		const [, code] = zampogna.compile(source, 'probe', target, { controls: ['mode'] })
+		const [, loop] = code.str.split('for (int ')
+		assert.match(loop, /if \(x\[i\]\) \{\s*if \((?:instance->)?mode\)/, target)
+	}
+})
+
 test('C and C++ load and store each delay once per buffer', () => {
 	const source = 'y = previous(x) { y = delay1(x); }'
 	for (const target of ['C', 'cpp', 'VST2', 'tibia']) {

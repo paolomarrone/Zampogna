@@ -61,6 +61,9 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 	{{~it.delay_locals:d}}
 	float {{=d.local}} = {{=d.field}};
 	{{~}}
+	{{~it.test_locals:t}}
+	const float {{=t.local}} = {{=t.condition}};
+	{{~}}
 	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {
 		{{~it.audio_rate:a}}
 		{{=it.statement(a, 2)}}
