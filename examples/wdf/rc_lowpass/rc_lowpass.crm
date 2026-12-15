@@ -14,8 +14,8 @@ y = rc_lowpass(x, cutoff) {
 	y = 0.5 * (aC + bC)
 }
 
-y = rc_lowpass3(x, cutoff, vol) {
+y = rc_lowpass3(x, cutoff) {
 	a = rc_lowpass(x, cutoff)
 	b = rc_lowpass(a, cutoff)
-	y = rc_lowpass(b, cutoff) * vol
+	y = rc_lowpass(b, cutoff)
 }

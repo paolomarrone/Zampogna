@@ -157,7 +157,7 @@ test('inspection shares the cutoff across three filters and keeps their state se
 	const program = buildGraph(fs.readFileSync(filename, 'utf8'), { filename })
 	const flat = flatten(program, 'rc_lowpass3')
 	const saved = roundTrip(flat)
-	const options = { controls: ['cutoff', 'vol'] }
+	const options = { controls: ['cutoff'] }
 	const { prepared, optimized } = roundTrip(inspect(flat, options))
 	const cutoff = flat.nodes.filter(n => n.name === 'fc').map(n => n.id)
 	const delays = flat.nodes.filter(n => n.op === 'DELAY1_EXPR').map(n => n.outputs[0])
