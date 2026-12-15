@@ -167,7 +167,7 @@ function checkExpression(scope, expr, bindings, outputs = 1) {
 	else if (expr.name === 'ID') {
 		const item = scope.elements[expr.val]
 		if (!item)
-			err("ID not found: " + expr.val + ". Scope: \n" + scope)
+			err("ID not found: " + expr.val + ". Scope:\n" + scope)
 		if (item.kind === 'block' || item.kind === 'builtin')
 			err("Unexpected identifier in expression: " + expr.val)
 		item.used = true
