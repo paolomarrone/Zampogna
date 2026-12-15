@@ -46,17 +46,17 @@ function place(order, inputs, source) {
 
 // Both arms belong to the same if. Extend an earlier group only when
 // all operands are available there.
-function reconstruct(graph, order, phase) {
+function reconstruct(graph, phase) {
 	const source = producers(graph)
 	const inputs = []
-	for (const node of order) {
+	for (const node of graph.nodes) {
 		const deps = reads(node)
 		inputs[node.id] = phase === 'init' ? deps : deps.filter(s => source[s].op !== 'DELAY1_EXPR')
 	}
 	const groups = []
 	const last = new Map()
 	const defined = []
-	for (const node of place(order, inputs, source)) {
+	for (const node of place(graph.nodes, inputs, source)) {
 		const out = node.outputs[0]
 		const path = [graph.rates[out]]
 		for (const [test] of node.guards || [])

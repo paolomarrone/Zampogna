@@ -210,8 +210,14 @@ test('inspection shares the cutoff across three filters and keeps their state se
 	assert.equal(delays.length, 3)
 	for (const signal of delays)
 		assert.ok(optimized.state.includes(signal))
-	for (const graph of [optimized.process, optimized.init])
-		assert.deepEqual(new Set(graph.schedule), new Set(graph.nodes.map(n => n.id)))
+	for (const phase of ['process', 'init']) {
+		const graph = optimized[phase]
+		const live = new Set(graph.schedule)
+		const ids = prepared[phase].nodes.map(n => n.id).filter(id => live.has(id))
+		assert.deepEqual(graph.nodes.map(n => n.id), ids)
+		assert.equal(ids.length, graph.schedule.length)
+		assert.deepEqual(new Set(Object.keys(graph.rates).map(Number)), new Set(graph.nodes.flatMap(n => n.outputs)))
+	}
 	const audio = inspect(flat).optimized.process
 	assert.equal(audio.rates[frequencies(audio)[0].outputs[0]], 'audio')
 	compileGraph(flat, 'cpp', options)

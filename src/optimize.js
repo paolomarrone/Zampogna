@@ -87,7 +87,7 @@ function knownCondition(value) {
 }
 
 // Resolve each substitution as we go, including chains of aliases.
-function simplify(graph, order, options, keep) {
+function simplify(graph, options, keep) {
 	const source = producers(graph)
 	const outputs = new Set(graph.outputs)
 	const constants = []
@@ -97,7 +97,7 @@ function simplify(graph, order, options, keep) {
 	const removed = new Set()
 	const resolve = s => replacements.get(s) ?? s
 
-	for (const node of order) {
+	for (const node of graph.nodes) {
 		const { op } = node
 		const output = node.outputs[0]
 		if (op === 'NUMBER') {
@@ -146,13 +146,13 @@ function simplify(graph, order, options, keep) {
 }
 
 // Equal values can share storage only within the same branch and rate.
-function findDuplicates(graph, order) {
-	const value = valueNumbers(order)
+function eliminateCommonExpressions(graph, keep) {
+	const value = valueNumbers(graph.nodes)
 	const outputs = new Set(graph.outputs)
 	const first = new Map()
 	const replacements = new Map()
 
-	for (const node of order) {
+	for (const node of graph.nodes) {
 		const output = node.outputs[0]
 		if (node.op === 'VAR' && (!node.inputs.length || outputs.has(output)))
 			continue
@@ -162,7 +162,7 @@ function findDuplicates(graph, order) {
 		else
 			first.set(key, output)
 	}
-	return replacements
+	return rewrite(graph, keep, { replacements })
 }
 
 function rewrite(graph, keep, { replacements, folded, removed }) {
@@ -185,21 +185,9 @@ function rewrite(graph, keep, { replacements, folded, removed }) {
 	return prune({ ...graph, nodes, outputs: graph.outputs.map(replace) }, keep)
 }
 
-function eliminateCommonExpressions(graph, order, keep) {
-	const replacements = findDuplicates(graph, order)
-	const result = rewrite(graph, keep, { replacements })
-	if (result === graph)
-		return graph
-	result.rates = {}
-	for (const node of result.nodes)
-		for (const s of node.outputs)
-			result.rates[s] = graph.rates[s]
-	return result
-}
-
 // Keep the tests required by every use, even after feedback specialization
 // has placed the same computation under two different outer branches.
-function sink(graph, order) {
+function sink(graph) {
 	const source = producers(graph)
 	const need = []
 	const moved = new Map()
@@ -241,8 +229,8 @@ function sink(graph, order) {
 		need[s] = need[s] ? shared(need[s], path) : path
 	}
 
-	for (let i = order.length - 1; i >= 0; i--) {
-		const node = order[i]
+	for (let i = graph.nodes.length - 1; i >= 0; i--) {
+		const node = graph.nodes[i]
 		const { op, inputs, outputs: [out] } = node
 		const movable = graph.rates[out] === 'audio' && inputs.length && op !== 'DELAY1_EXPR'
 		const guards = (movable ? need[out] : node.guards) || []

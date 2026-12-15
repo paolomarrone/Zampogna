@@ -26,7 +26,7 @@ function fastest(rates, signals, rate = 'constant') {
 	return rate
 }
 
-function updateRates(graph, order, state) {
+function updateRates(graph, state) {
 	const source = producers(graph)
 	const rates = {}
 
@@ -36,7 +36,7 @@ function updateRates(graph, order, state) {
 	for (const s of state)
 		rates[s] = source[s].op === 'DELAY1_EXPR' ? 'audio' : 'control'
 
-	for (const node of order) {
+	for (const node of graph.nodes) {
 		const { op, inputs, outputs } = node
 		const output = outputs[0]
 		if (rates[output] !== undefined)

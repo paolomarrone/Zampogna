@@ -38,43 +38,37 @@ function buildGraph(source, options = {}) {
 	return build(tree)
 }
 
-// Simplification and CSE only remove nodes or refer to earlier values.
-function survivingNodes(graph, order) {
-	const nodes = new Map(graph.nodes.map(n => [n.id, n]))
-	return order.map(n => nodes.get(n.id)).filter(Boolean)
-}
-
 function plan(input, phase, enabled, state = []) {
-	let { graph, order } = resolveFeedback(input, phase, state)
-	const prepared = { ...graph, rates: updateRates(graph, order, state), schedule: order.map(n => n.id) }
+	const { graph: source, order } = resolveFeedback(input, phase, state)
 
-	graph = simplify(prepared, order, enabled, state)
-	if (graph !== prepared) {
-		order = survivingNodes(graph, order)
-		graph.rates = updateRates(graph, order, state)
-	}
+	// Each pass preserves dataflow order. Only the public graphs need source order.
+	const sorted = { ...source, nodes: order }
+	const rates = updateRates(sorted, state)
+	const prepared = { ...source, rates, schedule: order.map(n => n.id) }
+
+	const simplified = simplify(sorted, enabled, state)
+	simplified.rates = simplified === sorted ? rates : updateRates(simplified, state)
 
 	// Sink first so CSE can share values moved into the same branch.
-	const hasBranches = order.some(n => n.op === 'IF_THEN_ELSE')
-	if (hasBranches && enabled.sink && phase === 'process') {
-		graph = sink(graph, order)
-		order = survivingNodes(graph, order)
-	}
-	if (enabled.cse) {
-		const shared = eliminateCommonExpressions(graph, order, state)
-		if (shared !== graph)
-			order = survivingNodes(shared, order)
-		graph = shared
-	}
-
-	if (hasBranches) {
+	let graph = simplified
+	const hasBranches = graph.nodes.some(n => n.op === 'IF_THEN_ELSE')
+	if (hasBranches && enabled.sink && phase === 'process')
+		graph = sink(graph)
+	if (enabled.cse)
+		graph = eliminateCommonExpressions(graph, state)
+	if (hasBranches)
 		graph = prune(rateGuards(graph), state)
-		const live = survivingNodes(graph, order)
-		if (live.length !== order.length)
-			graph.rates = updateRates(graph, live, state)
-		order = reconstruct(graph, live, phase)
+	if (graph.nodes.length !== simplified.nodes.length)
+		graph.rates = updateRates(graph, state)
+
+	const schedule = hasBranches ? reconstruct(graph, phase) : graph.nodes
+	const live = new Map(graph.nodes.map(n => [n.id, n]))
+	const optimized = {
+		...graph,
+		nodes: source.nodes.map(n => live.get(n.id)).filter(Boolean),
+		schedule: schedule.map(n => n.id),
+		controls: controlDependencies(graph)
 	}
-	const optimized = { ...graph, schedule: order.map(n => n.id), controls: controlDependencies(graph) }
 	return { prepared, optimized }
 }
 
