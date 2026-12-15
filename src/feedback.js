@@ -64,9 +64,28 @@ function component(pending, dependents, start) {
 	return group
 }
 
+// g and !!g select the same arm, but can have different numeric values.
+function predicates(order) {
+	const value = valueNumbers(order)
+	const negations = []
+
+	function predicate(s) {
+		const key = value(s)
+		return negations[key] || { key, inverted: false }
+	}
+
+	for (const node of order) {
+		if (node.op !== 'NOT_EXPR')
+			continue
+		const { key, inverted } = predicate(node.inputs[0])
+		negations[value(node.outputs[0])] = { key, inverted: !inverted }
+	}
+	return predicate
+}
+
 // Prefer a test that lets each arm start somewhere outside the cycle.
 // The two starting values can belong to different merges.
-function chooseTest(group, source, value, depth) {
+function chooseTest(group, source, predicate, depth) {
 	const ready = new Map()
 	let first
 	for (const node of group) {
@@ -77,12 +96,12 @@ function chooseTest(group, source, value, depth) {
 			continue
 		first ??= test
 
-		const key = value(test)
+		const { key, inverted } = predicate(test)
 		const arms = ready.get(key) || [false, false]
 		if (!group.has(source[left]))
-			arms[0] = true
+			arms[inverted ? 1 : 0] = true
 		if (!group.has(source[right]))
-			arms[1] = true
+			arms[inverted ? 0 : 1] = true
 		if (arms[0] && arms[1])
 			return test
 		ready.set(key, arms)
@@ -96,12 +115,14 @@ function specialize(graph, group, source, order) {
 	let depth = Infinity
 	for (const node of group)
 		depth = Math.min(depth, node.guards?.length || 0)
-	const value = valueNumbers(order)
-	const test = chooseTest(group, source, value, depth)
+	const predicate = predicates(order)
+	const test = chooseTest(group, source, predicate, depth)
 	if (test === undefined)
 		return
 
-	const matches = s => value(s) === value(test)
+	const pivot = predicate(test)
+	const matches = s => predicate(s).key === pivot.key
+	const sideFor = (s, side) => predicate(s).inverted === pivot.inverted ? side : 1 - side
 	let nextSignal = source.length
 	let nextNode = 0
 	const nodes = []
@@ -117,19 +138,21 @@ function specialize(graph, group, source, order) {
 			signals.set(node.outputs[0], nextSignal++)
 		const copy = s => signals.get(s) ?? s
 		for (const node of group) {
-			const { op, inputs, guards = [] } = node
+			let { op, inputs, guards = [] } = node
 			const path = guards.slice(0, depth)
 			path.push([test, side])
 			for (const [s, b] of guards.slice(depth))
 				if (!matches(s))
 					path.push([copy(s), b])
 
-			const selected = op === 'IF_THEN_ELSE' && matches(inputs[0])
+			if (op === 'IF_THEN_ELSE' && matches(inputs[0])) {
+				const branch = sideFor(inputs[0], side)
+				inputs = [inputs[1 + branch]]
+				op = 'VAR'
+			}
 			nodes.push({
-				...node, id: nextNode++, guards: path,
-				op: selected ? 'VAR' : op,
-				inputs: selected ? [copy(inputs[side + 1])] : inputs.map(copy),
-				outputs: node.outputs.map(copy)
+				...node, id: nextNode++, op, guards: path,
+				inputs: inputs.map(copy), outputs: node.outputs.map(copy)
 			})
 		}
 		return signals
@@ -148,7 +171,7 @@ function specialize(graph, group, source, order) {
 		delete result.resetCall
 		if (guard) {
 			result.op = 'VAR'
-			result.inputs = [arms[guard[1]].get(s)]
+			result.inputs = [arms[sideFor(...guard)].get(s)]
 		}
 		nodes.push(result)
 	}

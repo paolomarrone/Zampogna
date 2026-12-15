@@ -76,6 +76,45 @@ test('the arithmetic choice stays inside the branch that needs it', () => {
 	}
 })
 
+test('opposite guards update a local delay only in its active arm', () => {
+	const flat = graph(`a, b = example(x, g) {
+		a = if (g) { a = x; } else { a = b + 3; }
+		b = if (!g) { b = x; } else {
+			next = a + 2
+			@next = 0
+			b = next + delay1(next)
+		}
+	}`)
+	for (const opt of [false, true]) {
+		const [a, b] = renderBlock(processor(flat, opt), [[10, 20, 30, 40], [-1, 0, 2, 1]], 2)
+		assert.deepEqual(a, Float32Array.of(10, 23, 30, 40))
+		assert.deepEqual(b, Float32Array.of(12, 20, 44, 74))
+	}
+})
+
+test('double negation preserves the branch choice and yields zero or one', () => {
+	const flat = graph(`a, b, flag = example(x, g) {
+		off = !g
+		flag = !off
+		a = if (g) { a = x; } else { a = b + 3; }
+		b = if (flag) { b = a + 2; } else { b = x; }
+	}`)
+	for (const opt of [false, true]) {
+		const [a, b, flag] = renderBlock(processor(flat, opt), [[1, 2, 3], [0, -1, 2]], 3)
+		assert.deepEqual(a, Float32Array.of(4, 2, 3))
+		assert.deepEqual(b, Float32Array.of(1, 4, 5))
+		assert.deepEqual(flag, Float32Array.of(0, 1, 1))
+	}
+})
+
+test('inverting the test alone can introduce a real loop', () => {
+	const flat = graph(`a, b = example(x, g) {
+		a = if (g) { a = x; } else { a = b + 3; }
+		b = if (!g) { b = a + 2; } else { b = x; }
+	}`)
+	assert.throws(() => inspect(flat), /loop in scheduling/)
+})
+
 test('separate delay states cannot break an instantaneous cycle', () => {
 	const flat = graph(`a, b = example(c, x) {
 		p = c
