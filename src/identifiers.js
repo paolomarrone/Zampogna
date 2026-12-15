@@ -15,10 +15,11 @@
 
 'use strict'
 
-const cKeywords = `auto break case char const continue default do double else enum extern float
-	for goto if inline int long register restrict return short signed sizeof static struct
-	switch typedef union unsigned void volatile while _Bool _Complex _Imaginary`.split(/\s+/)
-const cppKeywords = `alignas alignof and and_eq asm bitand bitor bool catch char16_t char32_t
+const commonKeywords = `auto break case char const continue default do double else enum extern float
+	for goto if inline int long register return short signed sizeof static struct
+	switch typedef union unsigned void volatile while`.split(/\s+/)
+const cOnly = ['restrict', '_Bool', '_Complex', '_Imaginary']
+const cppOnly = `alignas alignof and and_eq asm bitand bitor bool catch char8_t char16_t char32_t
 	class compl concept consteval constexpr constinit const_cast co_await co_return co_yield
 	decltype delete dynamic_cast explicit export false friend mutable namespace new noexcept
 	not not_eq nullptr operator or or_eq private protected public reinterpret_cast requires
@@ -36,27 +37,45 @@ const dKeywords = `abstract alias align asm assert auto body bool break byte cas
 	pragma private protected public pure real ref return scope shared short static struct
 	super switch synchronized template this throw true try typeid typeof ubyte ucent uint
 	ulong union unittest ushort version void wchar while with`.split(/\s+/)
-const matlabNames = `break case catch classdef continue else elseif end for function global
-	if otherwise parfor persistent return spmd switch try while length zeros`.split(/\s+/)
+const matlabKeywords = `break case catch classdef continue else elseif end for function global
+	if otherwise parfor persistent return spmd switch try while`.split(/\s+/)
 
 const methods = ['reset', 'setSampleRate', 'process']
 const jsMembers = [...methods, 'init', '__proto__']
 // C headers are also included from C++.
-const cNames = [...cKeywords, ...cppKeywords]
+const cNames = [...commonKeywords, ...cOnly, ...cppOnly]
 const targets = {
-	C: { reserved: cNames, fields: cNames },
-	cpp: { reserved: [...cNames, ...methods] },
-	d: { reserved: [...dKeywords, ...methods] },
+	C: { keywords: [...commonKeywords, ...cOnly], reserved: [...cppOnly, 'memcmp'], fields: cNames },
+	cpp: { keywords: [...commonKeywords, ...cppOnly], reserved: methods },
+	d: { keywords: dKeywords, reserved: methods },
 	js: {
-		reserved: [...jsKeywords, ...jsMembers, 'Map', 'Object', 'Number', 'Plugin', 'PluginProcessor'],
+		keywords: jsKeywords,
+		reserved: [...jsMembers, 'Map', 'Object', 'Number', 'Plugin', 'PluginProcessor',
+			'AudioWorkletProcessor', 'registerProcessor'],
 		fields: jsMembers
 	},
-	MATLAB: { reserved: matlabNames }
+	MATLAB: { keywords: matlabKeywords, reserved: ['length', 'zeros'] }
 }
 
 function identifiers(target, entry, controls, symbols) {
-	const { reserved, fields } = targets[target]
-	const names = new Set([entry, 'fs', 'instance', 'sample_rate', 'sampleRate', 'value', ...reserved])
+	const { keywords, reserved, fields } = targets[target]
+	// Only the AudioWorklet has a fixed name independent of the entry.
+	if ((target !== 'js' && keywords.includes(entry)) || (target === 'MATLAB' && entry.startsWith('_')))
+		throw new Error('Invalid ' + target + ' block name: ' + entry)
+
+	const accessors = target === 'cpp' || target === 'd'
+		? controls.flatMap(c => ['get' + c, 'set' + c]) : []
+	if (accessors.includes('setSampleRate'))
+		throw new Error(target + ' reserves the control name SampleRate for setSampleRate()')
+	if (target === 'cpp' && (methods.includes(entry) || accessors.includes(entry)))
+		throw new Error('C++ block name conflicts with a processor method: ' + entry)
+
+	const names = new Set([entry, 'fs', 'instance', 'sample_rate', 'sampleRate', 'value',
+		...keywords, ...reserved, ...accessors])
+	const parameter = c => entry + '_param_' + c
+	if (target === 'C')
+		for (const c of controls)
+			names.add(parameter(c))
 	for (const name of symbols.values())
 		names.add(name.split(/[.:]/, 1)[0])
 
@@ -80,7 +99,7 @@ function identifiers(target, entry, controls, symbols) {
 	for (const c of controls)
 		control[c] ??= unique(c)
 
-	return { unique, control }
+	return { unique, control, parameter }
 }
 
 exports.identifiers = identifiers

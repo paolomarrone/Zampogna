@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const vm = require('node:vm')
 const zampogna = require('../src/zampogna')
 const bundle = require('../scripts/gen-web')
+const { loadProcessor, renderBlock } = require('./processor')
 
 test('inlined predicates use floating-point arithmetic', () => {
 	const source = 'y = ratio(x) { y = (x > 0) / ((x > 1) + (x > 2)); }'
@@ -10,6 +11,57 @@ test('inlined predicates use floating-point arithmetic', () => {
 		const code = zampogna.compile(source, 'ratio', target).at(-1).str
 		assert.equal(code.match(/\? 1\.0f : 0\.0f/g)?.length, 3, target)
 	}
+})
+
+test('only the selected target constrains the entry name', () => {
+	for (const [target, name] of [['C', 'int'], ['cpp', 'class'], ['d', 'real'], ['MATLAB', '_gain']]) {
+		const source = `y = ${name}(x) { y = x; }`
+		assert.throws(() => zampogna.compile(source, name, target), /block name/)
+		assert.doesNotThrow(() => zampogna.compile(source, name, 'js'))
+	}
+})
+
+test('C header guards and parameter IDs preserve the entry name', () => {
+	for (const entry of ['eq3', 'EQ3']) {
+		const id = `${entry}_param_bass`
+		const source = `y = ${entry}(x, bass) { ${id} = 1 + 2; y = x * bass + ${id}; }`
+		const options = { controls: ['bass'], optimizations: false }
+		const [header, code] = zampogna.compile(source, entry, 'C', options)
+		assert.ok(header.str.startsWith(`#ifndef CRM_${entry}_H\n#define CRM_${entry}_H\n`))
+		assert.ok(header.str.includes(`${id},`))
+		assert.ok(code.str.includes(`static const float ${id}_ =`))
+	}
+})
+
+test('C parameter names can be C++ keywords', () => {
+	const source = 'y = amp(x, char8_t) { y = x * char8_t; }'
+	const [header] = zampogna.compile(source, 'amp', 'C', { controls: ['char8_t'] })
+	assert.match(header.str, /amp_param_char8_t,/)
+	assert.match(header.str, /float char8_t_;/)
+})
+
+test('control fields cannot shadow generated accessors', () => {
+	const source = 'y = mix(x, g, setg, getg) { y = x * (g + setg + getg); }'
+	for (const target of ['cpp', 'd']) {
+		const options = { controls: ['g', 'setg', 'getg'] }
+		const code = zampogna.compile(source, 'mix', target, options).at(-1).str
+		assert.match(code, /getsetg\(\)\s*\{\s*return setg_;/)
+		assert.match(code, /getgetg\(\)\s*\{\s*return getg_;/)
+		assert.throws(() => zampogna.compile('y = gain(SampleRate) { y = SampleRate; }',
+			'gain', target, { controls: ['SampleRate'] }), /setSampleRate/)
+	}
+	assert.throws(() => zampogna.compile('y = process(x) { y = x; }', 'process', 'cpp'), /method: process/)
+})
+
+test('AudioWorklet constants cannot hide registration globals', () => {
+	const source = `y = gain(x) {
+		registerProcessor = 2 * 3
+		AudioWorkletProcessor = 2 + 3
+		y = x * registerProcessor * AudioWorkletProcessor
+	}`
+	const files = zampogna.compile(source, 'gain', 'js', { optimizations: false })
+	const p = loadProcessor(files, 48000)
+	assert.deepEqual(renderBlock(p, [[1]])[0], Float32Array.of(30))
 })
 
 test('C and C++ load and store each delay once per buffer', () => {

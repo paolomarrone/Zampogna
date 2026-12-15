@@ -104,11 +104,12 @@ function buildProgram(target, { process, init, state }, options) {
 
 	const controls = process.inputs.filter(s => process.rates[s] === 'control').map(s => run.source[s].name)
 	const { symbols, headers, math } = bindings.resolve(target, run.order.concat(reset.order), options)
-	const { unique, control } = identifiers(target, process.name, controls, symbols)
+	const { unique, control, parameter } = identifiers(target, process.name, controls, symbols)
 
 	const program = {
 		statement,
 		control,
+		parameter,
 		defaults: Object.create(null),
 		headers,
 		math,

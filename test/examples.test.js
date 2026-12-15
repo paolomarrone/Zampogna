@@ -234,8 +234,8 @@ test('target keywords keep their public parameter names', () => {
 
 	const [header, code] = compile(example, 'C')
 	assert.doesNotMatch(header.str, /float switch;/)
-	assert.match(code.str, /case p_switch:\s+return instance->switch__;/)
-	assert.match(code.str, /case p_switch_:\s+return instance->switch_;/)
+	assert.match(code.str, /case scale_param_switch:\s+return instance->switch__;/)
+	assert.match(code.str, /case scale_param_switch_:\s+return instance->switch_;/)
 	const [, cpp] = compile(example, 'cpp')
 	assert.match(cpp.str, /::getswitch\(\)/)
 	assert.doesNotMatch(cpp.str, /\bswitch\b/)

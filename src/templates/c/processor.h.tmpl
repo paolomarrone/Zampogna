@@ -1,11 +1,10 @@
-#ifndef _{{=it.class_name.toUpperCase()}}_H
-#define _{{=it.class_name.toUpperCase()}}_H
+#ifndef CRM_{{=it.class_name}}_H
+#define CRM_{{=it.class_name}}_H
 
-{{?it.control_inputs.length > 0}}
+{{?it.control_inputs.length}}
 enum {
-
 	{{~it.control_inputs:c}}
-	p_{{=c}},
+	{{=it.parameter(c)}},
 	{{~}}
 };
 {{?}}

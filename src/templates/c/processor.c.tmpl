@@ -85,7 +85,7 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) {
 	switch (index) {
 		{{~it.control_inputs:c}}
-		case p_{{=c}}:
+		case {{=it.parameter(c)}}:
 			return instance->{{=it.control[c]}};
 		{{~}}
 
@@ -98,7 +98,7 @@ float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) 
 void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, float value) {
 	switch (index) {
 		{{~it.control_inputs:c}}
-		case p_{{=c}}:
+		case {{=it.parameter(c)}}:
 			instance->{{=it.control[c]}} = value;
 			break;
 		{{~}}
