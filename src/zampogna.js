@@ -26,6 +26,8 @@ const { enabledPasses, simplify, eliminateCommonExpressions, sink } = require('.
 const { generate, targets } = require('./codegen')
 
 function buildGraph(source, options = {}) {
+	if (typeof source !== 'string')
+		throw new TypeError('Expected Ciaramella source text as the first argument')
 	const tree = parseSource(source, options.filename)
 	expandIncludes(tree, options)
 	const scopes = validate(tree, options.bindings ?? {})
@@ -43,18 +45,16 @@ function survivingNodes(graph, order) {
 }
 
 function plan(input, phase, enabled, state = []) {
-	// Keep the processor interface and the reset of inactive delays intact.
-	const keep = input.inputs.concat(state)
-	let { graph, order } = resolveFeedback(input, phase, keep)
+	let { graph, order } = resolveFeedback(input, phase, state)
 	const prepared = { ...graph, rates: updateRates(graph, order, state) }
 
-	graph = simplify(prepared, order, enabled, keep)
+	graph = simplify(prepared, order, enabled, state)
 	if (graph !== prepared) {
 		order = survivingNodes(graph, order)
 		graph.rates = updateRates(graph, order, state)
 	}
 	if (enabled.cse) {
-		const shared = eliminateCommonExpressions(graph, order, keep)
+		const shared = eliminateCommonExpressions(graph, order, state)
 		if (shared !== graph)
 			order = survivingNodes(shared, order)
 		graph = shared

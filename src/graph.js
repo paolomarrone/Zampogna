@@ -77,8 +77,8 @@ function initializeInputs(graph, inputs, initial, ids) {
 
 	for (const [name, node] of inputs) {
 		const raw = Object.hasOwn(initial, name) ? initial[name] : 0
-		const value = Number(raw)
-		if (!Number.isFinite(value) || String(raw).trim() === '')
+		const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw
+		if (!Number.isFinite(value))
 			throw new Error("Invalid initial value for " + name + ": " + raw)
 		if (Object.is(value, -0)) {
 			// JSON drops the sign of -0. Represent it as -(0), as in the source.
@@ -94,6 +94,11 @@ function initializeInputs(graph, inputs, initial, ids) {
 }
 
 function prepare(flat, { controls = [], initial = {} } = {}) {
+	if (!Array.isArray(controls))
+		throw new TypeError('Expected controls to be an array of input names')
+	if (!initial || typeof initial !== 'object' || Array.isArray(initial))
+		throw new TypeError('Expected initial to be an object of input values')
+
 	const process = { ...flat, nodes: [] }
 	const init = { ...flat, inputs: [], outputs: [], nodes: [] }
 	const initializers = new Map()
@@ -124,6 +129,8 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 		if (!node)
 			throw new Error("Unknown control input: " + name)
 		const signal = node.outputs[0]
+		if (initializers.has(signal))
+			throw new Error("Duplicate control: " + name)
 		initializers.set(signal, signal)
 	}
 
@@ -131,7 +138,7 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 	routeDelayUpdates(process.nodes, ids)
 	const live = prune(process)
 
-	// Only live controls and delays need an initializer.
+	// Initialize every control and each surviving delay.
 	const state = live.nodes.flatMap(n => n.outputs).filter(s => initializers.has(s))
 	init.outputs = state.map(s => initializers.get(s))
 	liftInitializers(init)
@@ -195,15 +202,15 @@ function routeDelayUpdates(nodes, ids) {
 	}
 }
 
-function prune(graph, keep = []) {
+// Dropping an unused input would renumber the remaining channels or controls.
+function prune(graph, state = []) {
 	const source = producers(graph)
-	const live = new Set(graph.outputs.concat(keep))
+	const live = new Set(graph.outputs.concat(graph.inputs, state))
 	for (const s of live)
 		for (const input of reads(source[s]))
 			live.add(input)
-	const inputs = graph.inputs.filter(s => live.has(s))
 	const nodes = graph.nodes.filter(n => live.has(n.outputs[0]))
-	return { ...graph, inputs, nodes }
+	return { ...graph, nodes }
 }
 
 module.exports = { prepare, producers, consumers, reads, valueNumbers, commonPrefix, prune }

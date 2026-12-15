@@ -34,6 +34,9 @@ void {{=it.class_name}}_set_sample_rate({{=it.class_name}} *instance, float samp
 }
 
 void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs:x}}const float *{{=x}}, {{~}}{{~it.outputs:y}}float *{{=y}}, {{~}}int {{=it.nSamples}}) {
+	{{~it.unused_inputs:x}}
+	(void){{=x}};
+	{{~}}
 	{{~it.control_inputs:c}}
 	if (instance->{{=it.firstRun}} || instance->{{=it.control[c]}} != instance->{{=it.previous[c]}})
 		instance->{{=it.changed[c]}} = 1;

@@ -29,6 +29,9 @@ void {{=it.class_name}}::setSampleRate(float sampleRate)
 
 void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 'float *' + x).join(', ')}}, int {{=it.nSamples}})
 {
+	{{~it.unused_inputs:x}}
+	(void){{=x}};
+	{{~}}
 	{{~it.control_inputs:c}}
 	if ({{=it.firstRun}} || {{=it.control[c]}} != {{=it.previous[c]}})
 		{{=it.changed[c]}} = 1;

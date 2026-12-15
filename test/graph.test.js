@@ -13,6 +13,16 @@ function roundTrip(value) {
 	return copy
 }
 
+test('invalid input options cannot silently change rates or defaults', () => {
+	assert.throws(() => buildGraph(null), /source text/)
+	const flat = flatten(buildGraph('y = gain(x, a, b) { y = x * a + b; }'), 'gain')
+	assert.throws(() => inspect(flat, { controls: 'ab' }), /controls.*array/)
+	assert.throws(() => inspect(flat, { controls: ['a', 'a'] }), /Duplicate control: a/)
+	assert.throws(() => inspect(flat, { initial: [] }), /initial.*object/)
+	for (const a of [null, true, [1], '', ' ', Infinity])
+		assert.throws(() => inspect(flat, { initial: { a } }), /Invalid initial value for a/)
+})
+
 test('one definition serves multiple entries and independent delay instances', () => {
 	const source = `y = twice(x) { y = previous(previous(x)); }
 		y = previous(x) { y = delay1(x); }`
@@ -65,6 +75,25 @@ test('only reachable calls expand, and recursion leaves the definitions intact',
 	const flat = flatten(program, 'main')
 	assert.equal(flat.instances.length, 2)
 	assert.deepEqual(program, buildGraph(source))
+})
+
+test('discarded inputs keep their channel and control indices', () => {
+	const source = `y = right(l, r, a, b) {
+		_ = delay1(l * a)
+		y = r * b
+	}`
+	const flat = flatten(buildGraph(source), 'right')
+	const options = { controls: ['a', 'b'], initial: { a: 1, b: 2 } }
+	const { prepared, optimized } = inspect(flat, options)
+	for (const { process, state } of [prepared, optimized]) {
+		assert.deepEqual(process.inputs, flat.inputs)
+		assert.deepEqual(state, flat.inputs.slice(2))
+	}
+	const p = loadProcessor(compileGraph(flat, 'js', options), 48000)
+	assert.deepEqual(renderBlock(p, [[1, 2], [3, 4]])[0], Float32Array.of(6, 8))
+	const { product } = JSON.parse(compileGraph(flat, 'tibia', options).at(-1).str)
+	assert.equal(product.buses[0].channels, 'stereo')
+	assert.deepEqual(product.parameters.map(p => p.id), ['a', 'b'])
 })
 
 test('pruning a middle if output preserves signal IDs and independent rates', () => {

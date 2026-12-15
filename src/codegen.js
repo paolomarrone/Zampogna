@@ -105,10 +105,6 @@ function buildProgram(target, { process, init, state }, options) {
 	const controls = process.inputs.filter(s => process.rates[s] === 'control').map(s => run.source[s].name)
 	const { symbols, headers, math } = bindings.resolve(target, run.order.concat(reset.order), options)
 	const { unique, control } = identifiers(target, process.name, controls, symbols)
-	const audio = new Map()
-	for (const s of process.inputs)
-		if (process.rates[s] === 'audio')
-			audio.set(s, unique(run.source[s].name))
 
 	const program = {
 		statement,
@@ -124,7 +120,8 @@ function buildProgram(target, { process, init, state }, options) {
 		changed: Object.fromEntries(controls.map(c => [c, unique(c + '_CHANGED')])),
 		class_name: process.name,
 		control_inputs: controls,
-		audio_inputs: [...audio.values()],
+		audio_inputs: [],
+		unused_inputs: [],
 		outputs: process.outputs.map(s => unique(run.source[s].name + '_out_')),
 		state: [],
 		init: [],
@@ -140,8 +137,18 @@ function buildProgram(target, { process, init, state }, options) {
 	const index = matlab ? '(' + program.index + ')' : '[' + program.index + ']'
 	let serial = 0
 
-	for (const s of process.inputs)
-		run.code[s] = audio.has(s) ? audio.get(s) + index : prefix + control[run.source[s].name]
+	for (const s of process.inputs) {
+		const name = run.source[s].name
+		if (process.rates[s] === 'control') {
+			run.code[s] = prefix + control[name]
+			continue
+		}
+		const input = unique(name)
+		program.audio_inputs.push(input)
+		if (!run.useCount[s])
+			program.unused_inputs.push(input)
+		run.code[s] = input + index
+	}
 
 	const resetCalls = new Map()
 	for (const ctx of [run, reset]) {
