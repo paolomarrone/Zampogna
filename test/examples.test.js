@@ -686,16 +686,20 @@ test('normalized feedback takes the matching value from each branch', () => {
 })
 
 test('sample and hold freezes its state during bypass', () => {
-	const processor = createProcessor(hold)
-	function run(bypass, ...samples) {
-		processor.instance.bypass = bypass
-		return Array.from(render(processor, Float32Array.from(samples), [samples.length]))
-	}
+	for (const optimizations of [false, true]) {
+		const processor = createProcessor({ ...hold, optimizations })
+		function run(bypass, ...samples) {
+			processor.instance.bypass = bypass
+			return Array.from(renderBlock(processor, [samples])[0])
+		}
 
-	assert.deepEqual(run(1, 9), [9])
-	assert.deepEqual(run(0, 1, 2, 3), [1, 1, 3])
-	assert.deepEqual(run(1, 8, 7), [8, 7])
-	assert.deepEqual(run(0, 4, 5), [3, 5])
+		assert.deepEqual(run(1, 9), [9])
+		assert.deepEqual(run(0, 1, 2, 3), [1, 1, 3])
+		assert.deepEqual(run(1, 8, 7), [8, 7])
+		assert.deepEqual(run(0, 4, 5), [3, 5])
+		processor.instance.reset()
+		assert.deepEqual(run(0, 6, 7), [6, 6])
+	}
 })
 
 test('delay initialization evaluates both constant and input-dependent ifs', () => {
@@ -880,9 +884,11 @@ test('examples generate every target', () => {
 	}
 })
 
-test('examples produce finite impulse responses', () => {
+test('example impulse responses are finite and match with optimizations disabled', () => {
 	for (const example of impulseExamples) {
 		const outputs = renderOutputs(createProcessor(example), impulse, example.outputs.length)
+		const reference = createProcessor({ ...example, optimizations: false })
+		assert.deepEqual(outputs, renderOutputs(reference, impulse, example.outputs.length), example.name)
 
 		for (const output of outputs) {
 			assert.ok(output.some(sample => sample !== 0), `${example.name} produced silence`)

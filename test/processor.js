@@ -5,13 +5,13 @@ const vm = require('node:vm')
 const zampogna = require('../src/zampogna')
 
 function compile(example, target) {
-	const { entry, controls, initial } = example
+	const { entry, controls, initial, optimizations } = example
 	const filename = example.file && path.join(__dirname, '..', example.file)
 	const source = example.source ?? fs.readFileSync(filename, 'utf8')
 	const warn = console.warn
 	console.warn = () => {}
 	try {
-		return zampogna.compile(source, entry, target, { filename, controls, initial })
+		return zampogna.compile(source, entry, target, { filename, controls, initial, optimizations })
 	}
 	finally {
 		console.warn = warn
