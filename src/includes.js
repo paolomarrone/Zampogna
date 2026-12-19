@@ -17,6 +17,12 @@
 
 const parser = require('./parser')
 
+// Jison shares the lexer through the parser prototype. Only allocate
+// character ranges when the caller asks for source locations.
+const located = new parser.Parser()
+located.lexer = Object.create(located.lexer)
+located.lexer.options = { ...located.lexer.options, ranges: true }
+
 const library = typeof ZAMPOGNA_LIB === 'undefined' ? null : ZAMPOGNA_LIB
 const node = !library && typeof process !== 'undefined' && process.versions?.node
 
@@ -82,9 +88,12 @@ function sourceFiles({ filename, resolve, readFile, includePaths = [] }) {
 	}
 }
 
-function parseSource(source, filename = '<input>') {
+function parseSource(source, filename = '<input>', files) {
 	try {
-		return parser.parse(source)
+		if (!files)
+			return parser.parse(source)
+		files.set(filename, source)
+		return located.parse(source, filename)
 	} catch (err) {
 		if (!err.hash)
 			throw err
@@ -98,7 +107,7 @@ function parseSource(source, filename = '<input>') {
 	}
 }
 
-function expandIncludes(tree, options = {}) {
+function expandIncludes(tree, options = {}, sources) {
 	const { includePaths = [] } = options
 	if (!Array.isArray(includePaths) || includePaths.some(dir => typeof dir !== 'string' || !dir.trim() || dir.includes('\0')))
 		throw new Error('Expected includePaths to be an array of directories')
@@ -121,7 +130,7 @@ function expandIncludes(tree, options = {}) {
 			}
 			const next = include(file, stmt)
 			if (next.source !== undefined)
-				visit(next.file, parseSource(next.source, next.file))
+				visit(next.file, parseSource(next.source, next.file, sources))
 		}
 		active.delete(label)
 	}

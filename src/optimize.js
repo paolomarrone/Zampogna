@@ -146,7 +146,7 @@ function simplify(graph, options, keep) {
 }
 
 // Equal values can share storage only within the same branch and rate.
-function eliminateCommonExpressions(graph, keep) {
+function eliminateCommonExpressions(graph, keep, merged) {
 	const value = valueNumbers(graph.nodes)
 	const outputs = new Set(graph.outputs)
 	const first = new Map()
@@ -157,10 +157,14 @@ function eliminateCommonExpressions(graph, keep) {
 		if (node.op === 'VAR' && (!node.inputs.length || outputs.has(output)))
 			continue
 		const key = [node.guards?.join('.'), graph.rates[output], node.op, value(output)].join(':')
-		if (first.has(key))
-			replacements.set(output, first.get(key))
-		else
-			first.set(key, output)
+		const previous = first.get(key)
+		if (!previous) {
+			first.set(key, node)
+			continue
+		}
+		replacements.set(output, previous.outputs[0])
+		if (merged)
+			(merged[previous.id] ??= [previous.id]).push(node.id)
 	}
 	return rewrite(graph, keep, { replacements })
 }

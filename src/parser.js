@@ -78,7 +78,7 @@ yy: {},
 symbols_: {"error":2,"program":3,"program_stmts0":4,"definition":5,"end":6,"NEWLINE":7,"include":8,"assignment":9,"block_def":10,"INCLUDE":11,"PATH":12,"ids_list1":13,"ASSIGN":14,"id":15,"LPAREN":16,"exprs_list0":17,"RPAREN":18,"LBRACE":19,"block_stmts1":20,"RBRACE":21,"anonym_block_def":22,"if_then_else":23,"IF":24,"expr":25,"mayend":26,"ELSE":27,"SEMICOLON":28,"INIT":29,"COMMA":30,"block_stmt":31,"and_expr":32,"OR":33,"equality_expr":34,"AND":35,"relational_expr":36,"EQUAL":37,"NOTEQUAL":38,"additive_expr":39,"LESS":40,"LESSEQUAL":41,"GREATER":42,"GREATEREQUAL":43,"multiplicative_expr":44,"PLUS":45,"MINUS":46,"unary_expr":47,"TIMES":48,"DIV":49,"primary_expr":50,"NOT":51,"number":52,"SAMPLERATE":53,"fb_call":54,"ID":55,"NUMBER":56,"exprs_list1":57,"$accept":0,"$end":1},
 terminals_: {2:"error",7:"NEWLINE",11:"INCLUDE",12:"PATH",14:"ASSIGN",16:"LPAREN",18:"RPAREN",19:"LBRACE",21:"RBRACE",24:"IF",27:"ELSE",28:"SEMICOLON",29:"INIT",30:"COMMA",33:"OR",35:"AND",37:"EQUAL",38:"NOTEQUAL",40:"LESS",41:"LESSEQUAL",42:"GREATER",43:"GREATEREQUAL",45:"PLUS",46:"MINUS",48:"TIMES",49:"DIV",51:"NOT",53:"SAMPLERATE",55:"ID",56:"NUMBER"},
 productions_: [0,[3,1],[4,2],[4,2],[4,3],[4,1],[4,0],[5,1],[5,1],[8,2],[10,9],[22,5],[23,16],[6,1],[6,1],[26,2],[26,0],[13,1],[13,2],[13,3],[20,2],[20,2],[20,1],[20,1],[31,2],[31,2],[31,2],[9,3],[25,1],[25,3],[32,1],[32,3],[34,1],[34,3],[34,3],[36,1],[36,3],[36,3],[36,3],[36,3],[39,1],[39,3],[39,3],[44,1],[44,3],[44,3],[47,1],[47,2],[47,2],[47,2],[50,1],[50,1],[50,1],[50,3],[50,1],[15,1],[52,1],[54,4],[17,0],[17,1],[57,1],[57,3]],
-performAction: function anonymous(yytext, yyleng, yylineno, yy, yystate /* action[1] */, $$ /* vstack */, _$ /* lstack */) {
+performAction: function anonymous(yytext, yyleng, yylineno, yy, yystate /* action[1] */, $$ /* vstack */, _$ /* lstack */, file) {
 /* this == yyval */
 
 var $0 = $$.length - 1;
@@ -137,6 +137,7 @@ case 11:
 
                             this.$ = {
                                 name:    'ANONYM_BLOCK_DEF',
+                                loc:     location(file, _$[$0-2]),
                                 id:      {name: 'ID', val: ''},
                                 inputs:  [],
                                 outputs: $$[$0-4],
@@ -148,6 +149,7 @@ case 12:
 
                             this.$ = {
                                 name:       'IF_THEN_ELSE',
+                                loc:        location(file, _$[$0-13]),
                                 condition:  $$[$0-11],
                                 outputs:    $$[$0-15],
                                 if: {
@@ -170,6 +172,7 @@ break;
 case 18:
 
                             $$[$0].init = true
+                            $$[$0].loc = location(file, this._$)
                             this.$ = [$$[$0]]
                         
 break;
@@ -191,6 +194,7 @@ case 29:
 
                             this.$ = {
                                 name: 'OR_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -199,6 +203,7 @@ case 31:
 
                             this.$ = {
                                 name: 'AND_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -207,6 +212,7 @@ case 33:
 
                             this.$ = {
                                 name: 'EQUAL_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -215,6 +221,7 @@ case 34:
 
                             this.$ = {
                                 name: 'NOTEQUAL_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -223,6 +230,7 @@ case 36:
 
                             this.$ = {
                                 name: 'LESS_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -231,6 +239,7 @@ case 37:
 
                             this.$ = {
                                 name: 'LESSEQUAL_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -239,6 +248,7 @@ case 38:
 
                             this.$ = {
                                 name: 'GREATER_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -247,6 +257,7 @@ case 39:
 
                             this.$ = {
                                 name: 'GREATEREQUAL_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -255,6 +266,7 @@ case 41:
 
                             this.$ = {
                                 name: 'PLUS_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -263,6 +275,7 @@ case 42:
 
                             this.$ = {
                                 name: 'MINUS_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -271,6 +284,7 @@ case 44:
 
                             this.$ = {
                                 name: 'TIMES_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -279,6 +293,7 @@ case 45:
 
                             this.$ = {
                                 name: 'DIV_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0-2], $$[$0]]
                             }
                         
@@ -287,6 +302,7 @@ case 47:
 
                             this.$ = {
                                 name: 'UMINUS_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0]]
                             }
                         
@@ -300,6 +316,7 @@ case 49:
 
                             this.$ = {
                                 name: 'NOT_EXPR',
+                                loc: location(file, this._$),
                                 args: [$$[$0]]
                             }
                         
@@ -308,6 +325,7 @@ case 52:
 
                             this.$ = {
                                 name: 'SAMPLERATE',
+                                loc: location(file, this._$),
                                 val: "fs"
                             }
                         
@@ -319,18 +337,19 @@ case 53:
 break;
 case 55:
  
-                            this.$ = { name: 'ID', val: yytext}; 
+                            this.$ = { name: 'ID', val: yytext, loc: location(file, this._$) };
                         
 break;
 case 56:
  
-                            this.$ = { name: 'NUMBER', val: parseFloat(yytext)}; 
+                            this.$ = { name: 'NUMBER', val: parseFloat(yytext), loc: location(file, this._$) };
                         
 break;
 case 57:
 
                             this.$ = {
                                 name: 'CALL_EXPR',
+                                loc: location(file, this._$),
                                 id: $$[$0-3],
                                 args: $$[$0-1]
                             }
@@ -491,6 +510,11 @@ parse: function parse(input) {
     }
     return true;
 }};
+
+function location(file, pos) {
+    if (pos.range)
+        return { file: file, start: pos.range[0], end: pos.range[1] }
+}
 /* generated by jison-lex 0.3.4 */
 var lexer = (function(){
 var lexer = ({

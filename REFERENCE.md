@@ -170,3 +170,15 @@ Each output of an `if` has its own node with inputs `[condition, then, else]`.
 | `rates[signalId]` | `constant`, `sampleRate`, `control` or `audio` |
 | `controls[nodeId]` | Control dependencies in the optimized graph |
 | `schedule` | Node IDs in dataflow order (`prepared`) or execution order after branch reconstruction (`optimized`) |
+
+### Source locations
+
+Pass `sourceMap: true` to `buildGraph` to get `program.sourceMap`.
+`definitions[id]` locates a block name. `nodes[id]` lists the occurrences
+of a node, including references to a variable. Use the definition node ID
+or a flat node's `origin`. Each range selects `files[file].slice(start, end)`.
+
+With the same option, `inspect` returns a separate `sourceMap`.
+For a shared expression, `sourceMap.process[id]` or `sourceMap.init[id]`
+lists the prepared node IDs merged into optimized node `id`, including
+the retained node. Each prepared node keeps its own `origin` and `instance`.

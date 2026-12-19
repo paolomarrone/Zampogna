@@ -28,17 +28,18 @@ const { generate, targets } = require('./codegen')
 function buildGraph(source, options = {}) {
 	if (typeof source !== 'string')
 		throw new TypeError('Expected Ciaramella source text as the first argument')
-	const tree = parseSource(source, options.filename)
-	expandIncludes(tree, options)
+	const files = options.sourceMap ? new Map() : null
+	const tree = parseSource(source, options.filename, files)
+	expandIncludes(tree, options, files)
 	const scopes = validate(tree, options.bindings ?? {})
 	if (options.debug) {
 		console.log(tree)
 		console.log(scopes.join(''))
 	}
-	return build(tree)
+	return build(tree, files)
 }
 
-function plan(input, phase, enabled, state = []) {
+function plan(input, phase, enabled, state, merged) {
 	const { graph: source, order } = resolveFeedback(input, phase, state)
 
 	// Each pass preserves dataflow order. Only the public graphs need source order.
@@ -55,7 +56,7 @@ function plan(input, phase, enabled, state = []) {
 	if (hasBranches && enabled.sink && phase === 'process')
 		graph = sink(graph)
 	if (enabled.cse)
-		graph = eliminateCommonExpressions(graph, state)
+		graph = eliminateCommonExpressions(graph, state, merged)
 	if (hasBranches)
 		graph = prune(rateGuards(graph), state)
 	if (graph.nodes.length !== simplified.nodes.length)
@@ -76,12 +77,16 @@ function inspect(flat, options = {}) {
 	const enabled = enabledPasses(options.optimizations)
 	const graphs = prepare(flat, options)
 	const { state } = graphs
-	const process = plan(graphs.process, 'process', enabled, state)
-	const init = plan(graphs.init, 'init', enabled)
-	return {
+	const sourceMap = options.sourceMap ? { process: {}, init: {} } : null
+	const process = plan(graphs.process, 'process', enabled, state, sourceMap?.process)
+	const init = plan(graphs.init, 'init', enabled, [], sourceMap?.init)
+	const result = {
 		prepared: { process: process.prepared, init: init.prepared, state },
 		optimized: { process: process.optimized, init: init.optimized, state }
 	}
+	if (sourceMap)
+		result.sourceMap = sourceMap
+	return result
 }
 
 function compileGraph(flat, target, options = {}) {

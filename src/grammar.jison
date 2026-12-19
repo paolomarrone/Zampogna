@@ -13,6 +13,15 @@
     Author: Paolo Marrone
 */
 
+%parse-param file
+
+%{
+function location(file, pos) {
+    if (pos.range)
+        return { file: file, start: pos.range[0], end: pos.range[1] }
+}
+%}
+
 %%
 
 program             : program_stmts0
@@ -75,6 +84,7 @@ anonym_block_def    : ids_list1 ASSIGN LBRACE block_stmts1 RBRACE
                         {{
                             $$ = {
                                 name:    'ANONYM_BLOCK_DEF',
+                                loc:     location(file, @3),
                                 id:      {name: 'ID', val: ''},
                                 inputs:  [],
                                 outputs: $1,
@@ -87,6 +97,7 @@ if_then_else        : ids_list1 ASSIGN IF LPAREN expr RPAREN mayend LBRACE block
                         {{
                             $$ = {
                                 name:       'IF_THEN_ELSE',
+                                loc:        location(file, @3),
                                 condition:  $5,
                                 outputs:    $1,
                                 if: {
@@ -122,6 +133,7 @@ ids_list1           : id
                     | INIT id
                         {{
                             $2.init = true
+                            $2.loc = location(file, @$)
                             $$ = [$2]
                         }}
                     | id COMMA ids_list1
@@ -165,6 +177,7 @@ expr                : and_expr
                         {{
                             $$ = {
                                 name: 'OR_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -175,6 +188,7 @@ and_expr            : equality_expr
                         {{
                             $$ = {
                                 name: 'AND_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -185,6 +199,7 @@ equality_expr       : relational_expr
                         {{
                             $$ = {
                                 name: 'EQUAL_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -192,6 +207,7 @@ equality_expr       : relational_expr
                         {{
                             $$ = {
                                 name: 'NOTEQUAL_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -202,6 +218,7 @@ relational_expr     : additive_expr
                         {{
                             $$ = {
                                 name: 'LESS_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -209,6 +226,7 @@ relational_expr     : additive_expr
                         {{
                             $$ = {
                                 name: 'LESSEQUAL_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -216,6 +234,7 @@ relational_expr     : additive_expr
                         {{
                             $$ = {
                                 name: 'GREATER_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -223,6 +242,7 @@ relational_expr     : additive_expr
                         {{
                             $$ = {
                                 name: 'GREATEREQUAL_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -233,6 +253,7 @@ additive_expr       : multiplicative_expr
                         {{
                             $$ = {
                                 name: 'PLUS_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -240,6 +261,7 @@ additive_expr       : multiplicative_expr
                         {{
                             $$ = {
                                 name: 'MINUS_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -250,6 +272,7 @@ multiplicative_expr : unary_expr
                         {{
                             $$ = {
                                 name: 'TIMES_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -257,6 +280,7 @@ multiplicative_expr : unary_expr
                         {{
                             $$ = {
                                 name: 'DIV_EXPR',
+                                loc: location(file, @$),
                                 args: [$1, $3]
                             }
                         }}
@@ -267,6 +291,7 @@ unary_expr          : primary_expr
                         {{
                             $$ = {
                                 name: 'UMINUS_EXPR',
+                                loc: location(file, @$),
                                 args: [$2]
                             }
                         }}
@@ -278,6 +303,7 @@ unary_expr          : primary_expr
                         {{
                             $$ = {
                                 name: 'NOT_EXPR',
+                                loc: location(file, @$),
                                 args: [$2]
                             }
                         }}
@@ -289,6 +315,7 @@ primary_expr        : number
                         {{
                             $$ = {
                                 name: 'SAMPLERATE',
+                                loc: location(file, @$),
                                 val: "fs"
                             }
                         }}
@@ -301,13 +328,13 @@ primary_expr        : number
 
 id                  : ID
                         {{ 
-                            $$ = { name: 'ID', val: yytext}; 
+                            $$ = { name: 'ID', val: yytext, loc: location(file, @$) };
                         }}
                     ;
 
 number              : NUMBER
                         {{ 
-                            $$ = { name: 'NUMBER', val: parseFloat(yytext)}; 
+                            $$ = { name: 'NUMBER', val: parseFloat(yytext), loc: location(file, @$) };
                         }}
                     ;
 
@@ -315,6 +342,7 @@ fb_call             : id LPAREN exprs_list0 RPAREN
                         {{
                             $$ = {
                                 name: 'CALL_EXPR',
+                                loc: location(file, @$),
                                 id: $1,
                                 args: $3
                             }

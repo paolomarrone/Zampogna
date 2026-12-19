@@ -17,8 +17,9 @@
 
 // Each output defines a signal. Inputs, captures and initializers refer to
 // signals by ID, even when their producer has several outputs.
-function build(tree) {
+function build(tree, files) {
 	const definitions = []
+	const sourceMap = files && { files: Object.fromEntries(files), definitions: {}, nodes: {} }
 	let nextNode = 0
 	let nextSignal = 0
 
@@ -26,6 +27,11 @@ function build(tree) {
 		const def = { id: definitions.length, name, parent, inputs: [], outputs: [], nodes: [] }
 		definitions.push(def)
 		return def
+	}
+
+	function record(node, expr) {
+		if (sourceMap)
+			(sourceMap.nodes[node.id] ??= []).push(expr.loc)
 	}
 
 	function buildBody(def, block, outer) {
@@ -38,15 +44,16 @@ function build(tree) {
 			return node
 		}
 
-		function variable(name) {
-			const node = add('VAR', { name })
-			scope[name] = node
+		function variable(arg) {
+			const node = add('VAR', { name: arg.val })
+			scope[arg.val] = node
+			record(node, arg)
 			return node.outputs[0]
 		}
 
 		if (!outer)
 			scope.fs = add('SAMPLERATE', { name: 'fs' })
-		def.inputs = block.inputs.map(arg => variable(arg.val))
+		def.inputs = block.inputs.map(variable)
 
 		// Declare the whole scope before resolving forward references.
 		for (const stmt of block.body) {
@@ -55,9 +62,14 @@ function build(tree) {
 			else
 				for (const output of stmt.outputs)
 					if (!output.init && output.val !== '_')
-						variable(output.val)
+						variable(output)
 		}
 		def.outputs = block.outputs.map(arg => scope[arg.val].outputs[0])
+		if (sourceMap && def.name) {
+			sourceMap.definitions[def.id] = block.id.loc
+			for (const arg of block.outputs)
+				record(scope[arg.val], arg)
+		}
 
 		function nested(block) {
 			const child = define('', def.id)
@@ -66,7 +78,9 @@ function build(tree) {
 		}
 
 		function input(expr) {
-			return expression(expr).outputs[0]
+			const node = expression(expr)
+			record(node, expr)
+			return node.outputs[0]
 		}
 
 		function expression(expr, count = 1) {
@@ -107,14 +121,16 @@ function build(tree) {
 				}, count)
 			else
 				source = add('BLOCK_CALL', { definition: nested(stmt) }, count)
+			record(source, stmt.expr || stmt)
 
 			for (const [i, output] of stmt.outputs.entries()) {
 				if (output.val === '_')
 					continue
 				const node = scope[output.val]
-				if (output.init)
+				if (output.init) {
+					record(node, output)
 					node.initial = source.outputs[i]
-				else
+				} else
 					node.inputs.push(source.outputs[i])
 			}
 		}
@@ -122,7 +138,7 @@ function build(tree) {
 
 	const globals = define('', null)
 	buildBody(globals, { inputs: [], outputs: [], body: tree.stmts }, null)
-	return { definitions }
+	return sourceMap ? { definitions, sourceMap } : { definitions }
 }
 
 function flatten({ definitions }, entry) {
