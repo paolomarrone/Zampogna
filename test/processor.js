@@ -18,7 +18,7 @@ function compile(example, target) {
 	}
 }
 
-function loadProcessor(files, sampleRate, externals = {}) {
+function loadProcessor(files, sampleRate = 48000, externals = {}) {
 	const source = files.find(file => file.name === 'processor.js')
 	let Processor
 

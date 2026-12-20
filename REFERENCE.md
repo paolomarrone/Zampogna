@@ -77,12 +77,12 @@ Zampogna maps these calls to the target's math library.
 - One argument — `abs`, `atan`, `ceil`, `cos`, `exp`, `floor`, `log`, `log2`, `log10`, `sin`, `sqrt`, `tan`, `tanh`.
 - Two arguments — `atan2(y, x)`, `max(a, b)`, `min(a, b)`, `pow(x, y)`.
 
-To use Brickworks for `tan` in the [three-band EQ](examples/filters/eq3),
+To use Brickworks for `tan` in the [three-band EQ](examples/filters/eq3.crm),
 run this from the repository root.
 
 ```sh
 node src/zampogna-cli.js -t C -i eq3 -c bass,mid,treble,trim \
-    -B tan=bw_tanf -H bw_math.h examples/filters/eq3/eq3.crm
+    -B tan=bw_tanf -H bw_math.h examples/filters/eq3.crm
 ```
 
 Pass the Brickworks include directory to the C compiler. Link with `-lm`

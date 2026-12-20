@@ -193,7 +193,7 @@ test('each instance shares its own reset call with its initializer', () => {
 })
 
 test('inspection shares the cutoff across three filters and keeps their state separate', () => {
-	const filename = path.join(__dirname, '../examples/wdf/rc_lowpass/rc_lowpass.crm')
+	const filename = path.join(__dirname, '../examples/wdf/rc_lowpass.crm')
 	const program = buildGraph(fs.readFileSync(filename, 'utf8'), { filename })
 	const flat = flatten(program, 'rc_lowpass3')
 	const saved = roundTrip(flat)

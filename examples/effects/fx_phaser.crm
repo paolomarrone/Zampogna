@@ -1,0 +1,24 @@
+# Reimplemented from Orastron's Brickworks.
+
+include <filters.crm>
+include <osc.crm>
+
+y = fx_phaser(x, rate, amount, center) {
+	phase = phase_accum(rate / fs)
+	lfo = sin(6.283185307179586 * phase)
+	target = center * pow(2, amount * lfo)
+
+	# 5 ms glide, snapping to the target within 0.1%.
+	d = (delay1(fc) - target) * (1 - 1 / (1 + 0.005 * fs))
+	fc = if (abs(d) <= 0.001 * target) {
+		fc = target
+	} else {
+		fc = target + d
+	}
+	@fc = center
+	f = min(fc, 0.499 * fs)
+	a = ap1(x, f)
+	b = ap1(a, f)
+	c = ap1(b, f)
+	y = x + ap1(c, f)
+}

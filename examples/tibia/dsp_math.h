@@ -8,7 +8,7 @@
 #define dsp_cos bw_cosf
 #define dsp_min bw_minf
 
-// Both EQs use pow only for decibels.
+// These examples use only base 10.
 static inline float dsp_pow(float base, float exponent) {
 	if (base != 10.f)
 		__builtin_trap();

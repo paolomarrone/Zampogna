@@ -73,7 +73,7 @@ npm test
 ```
 
 Use `node src/zampogna-cli.js` in place of `zampogna`.
-Try the [sawtooth oscillator](examples/synth/saw) in your browser,
+Try the [examples](examples),
 explore the [wave digital filters](examples/wdf) or
 [build a plugin with Tibia](examples/tibia).
 

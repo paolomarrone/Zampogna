@@ -1,7 +1,7 @@
 # Tibia
 
-Build the [RC lowpass](../wdf/rc_lowpass), [stereo Regalia](../filters/regalia)
-or [three-band EQ](../filters/eq3) as a plugin, app or firmware.
+Build the [RC lowpass](../wdf/rc_lowpass.crm), [stereo Regalia](../filters/regalia.crm)
+or [three-band EQ](../filters/eq3.crm) as a plugin, app or firmware.
 
 Run `npm ci` at the repository root. Clone [Tibia](https://github.com/paolomarrone/tibia/tree/perone)
 (branch `perone`) beside Zampogna or set `TIBIA_DIR` to its checkout.
@@ -29,7 +29,7 @@ Each project lives in `build/<effect>/<format>/`.
 | `ios` | miniaudio, XcodeGen and Xcode |
 | `daisy-seed` | Arm GNU Toolchain and a built [libDaisy](https://github.com/electro-smith/libDaisy) |
 
-Both Wasm targets use Clang and LLD. The EQs also use [Brickworks](https://github.com/Orastron/brickworks)
+Both Wasm targets use Clang and LLD. The examples use [Brickworks](https://github.com/Orastron/brickworks)
 for [math functions](dsp_math.h) on Wasm. Put dependencies beside Zampogna
 or override their paths in [vars-pre.mk](vars-pre.mk).
 
@@ -38,13 +38,12 @@ or override their paths in [vars-pre.mk](vars-pre.mk).
 From the repository root, generate a Tibia wrapper with `-t tibia`.
 
 ```sh
-node src/zampogna-cli.js -t tibia -i eq3 -c bass,mid,treble,trim examples/filters/eq3/eq3.crm
+node src/zampogna-cli.js -t tibia -i eq3 -c bass,mid,treble,trim examples/filters/eq3.crm
 ```
 
 `build/tibia/` contains the C processor, `plugin.h` and a starter `product.json`.
 Compile the wrapper once. It includes the processor's `.c` file directly.
 
-For custom ranges, labels and units, put a [product.json](../filters/eq3/product.json)
-beside the `.crm` file. Keep parameters in block order. [gen.sh](gen.sh) uses
-this file when present and reads IDs and pin assignments from a separate
-file such as [eq3.json](eq3.json).
+[gen.sh](gen.sh) loads `<block>.json` last. To customize ranges, labels or
+units, include the full `product` object as in [eq3.json](eq3.json).
+Keep parameters in block order.

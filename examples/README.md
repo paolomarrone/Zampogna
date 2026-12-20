@@ -1,17 +1,29 @@
 # Ciaramella examples
 
-Run `npm ci` at the repository root, then follow the README in each example's
-directory. The [sawtooth oscillator](synth/saw) plays in the browser without
-a microphone.
-
-| | Examples |
+| Group | Try |
 | --- | --- |
-| Basics | [Gain](basic/amp) · [Stereo balance](basic/stereo_amp) · [Sample and hold](basic/sample_hold) |
-| Filters | [Three-band EQ](filters/eq3) · [Regalia EQ](filters/regalia) |
-| Synthesis | [Saw](synth/saw) · [Simple lead](brickworks/synth_simple) · [Mono bass](brickworks/synth_mono) |
-| Effects | [Phaser](brickworks/fx_phaser) · [Cabinet](brickworks/fx_cab) · [EQ](brickworks/fx_eq_3band) · [Compressor](brickworks/fx_comp) · [Noise gate](brickworks/fx_noise_gate) |
-| Plugins and apps | [Build with Tibia](tibia) |
-| Wave digital filters | [Circuits and physical models](wdf) · [wdf_compiler benchmarks](wdf_comp) |
+| [basic](basic) | [Tremolo](basic/tremolo.crm) · [Sample rate reducer](basic/sample_hold.crm) |
+| [synth](synth) | [Sawtooth](synth/saw.crm) · [Mono bass](synth/synth_mono.crm) |
+| [filters](filters) | [Three-band EQ](filters/eq3.crm) · [Parametric EQ](filters/fx_eq_3band.crm) |
+| [effects](effects) | [Phaser](effects/fx_phaser.crm) · [Compressor](effects/fx_comp.crm) |
+| [guitar](guitar) | [Cabinet](guitar/fx_cab.crm) |
+| [wdf](wdf) | [RC lowpass](wdf/rc_lowpass.crm) · [Guitar pickup](wdf/guitar_pickup.crm) |
 
-Run `npm run plot:impulse` from the repository root to plot impulse responses
-in `build/plots/`.
+## Compile from the repository root
+
+Run `npm ci` once.
+
+```sh
+node src/zampogna-cli.js -t C -i rc_lowpass3 -c cutoff -V cutoff=0.5 \
+    -o build/examples/rc_lowpass3 examples/wdf/rc_lowpass.crm
+```
+
+In [index.js](index.js), `entry` selects the block (`-i`), `controls` lists
+its control inputs (`-c`) and `initial` sets their starting values (`-V`).
+
+## Other tools
+
+Run `npm run plot:impulse` to write impulse responses to `build/plots/`.
+
+[Building plugins with Tibia](tibia) and [benchmarking wdf_compiler](wdf_comp)
+have separate build instructions.

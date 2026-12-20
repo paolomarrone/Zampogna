@@ -1,0 +1,10 @@
+include <osc.crm>
+
+y = tremolo(x, enabled, rate) {
+	y = if (enabled) {
+		p, _ = phase_gen(rate)
+		y = x * abs(2 * p - 1)
+	} else {
+		y = x
+	}
+}

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { targets } = require('../src/zampogna')
+const examples = require('../examples')
 const { compile, loadProcessor, createProcessor, renderBlock, near, magnitude } = require('./processor')
 
 const baxandallMidpointMatrix48k = [
@@ -36,62 +37,62 @@ const sampleRate = 48000
 const impulse = new Float32Array(4096)
 impulse[0] = 1
 
-function example(group, entry, initial, outputs = ['y']) {
-	return {
-		name: group === 'wdf' ? 'wdf_' + entry : entry,
-		file: `examples/${group}/${entry}/${entry}.crm`,
-		entry,
-		controls: Object.keys(initial),
-		sampleRate,
-		initial,
-		outputs
-	}
+function example(entry, params, outputs = ['y']) {
+	const preset = examples[entry]
+	const name = preset.group === 'wdf' ? 'wdf_' + entry : entry
+	return { ...preset, initial: { ...preset.initial, ...params }, name, sampleRate, outputs }
 }
 
 function comparison(name, initial = {}, externals = {}) {
 	return {
-		...example('wdf_comp/crm', name, initial),
 		name: 'wdf_comp_' + name,
+		file: `examples/wdf_comp/crm/${name}/${name}.crm`,
 		entry: 'paper_' + name,
+		controls: Object.keys(initial),
+		initial,
+		sampleRate,
+		outputs: ['y'],
 		externals
 	}
 }
 
-const amp = example('basic', 'amp', { level: 0.5 })
-const stereo = example('basic', 'stereo_amp', { level: 0.5, position: 0.5 })
-const hold = example('basic', 'sample_hold', { bypass: 0 })
-const saw = example('synth', 'saw', { enable: 1, frequency: 0.5, antialias: 1 })
-const eq3 = example('filters', 'eq3', { bass: 6, mid: -3, treble: 3, trim: 0 })
-const regalia = example('filters', 'regalia', { low: 0.5, high: 0.5, peak: 1 })
-const rc = example('wdf', 'rc_lowpass', { cutoff: 0.5 }, ['low'])
-const rl = example('wdf', 'rl_split', { cutoff: 0.5 }, ['low', 'high'])
-const seriesRLC = example('wdf', 'series_rlc', { frequency: 0.35, q: 0.5 }, ['low', 'band', 'high'])
-const parallelRLC = example('wdf', 'parallel_rlc', { frequency: 0.35, q: 0.5 }, ['band', 'notch'])
-const allpass = example('wdf', 'allpass', { cutoff: 0.5 }, ['allpass'])
+const amp = example('amp')
+const stereo = example('stereo_amp')
+const hold = example('sample_hold')
+const tremolo = example('tremolo')
+const saw = example('saw')
+const eq3 = example('eq3')
+const regalia = example('regalia', { peak: 1 })
+const equalizer = example('fx_eq_3band')
 
-const phaser = example('brickworks', 'fx_phaser', { rate: 1, amount: 2, center: 1000 })
-const cabinet = example('brickworks', 'fx_cab', { cutoff_low: 50, cutoff_high: 50, tone: 50 })
-const equalizer = example('brickworks', 'fx_eq_3band', {
-	ls_cutoff: 120, ls_gain: 6, ls_q: 0.7,
-	peak_cutoff: 1000, peak_gain: -6, peak_bw: 1,
-	hs_cutoff: 8000, hs_gain: 3, hs_q: 0.7
-})
-const compressor = example('brickworks', 'fx_comp', { threshold: -26, ratio: 4, attack: 4, release: 120, gain: 3 })
-const noiseGate = example('brickworks', 'fx_noise_gate', { threshold: -28, ratio: 4, attack: 2, release: 90 })
+const rc = example('rc_lowpass', {}, ['low'])
+const rcHigh = example('rc_highpass', {}, ['high'])
+const rl = example('rl_split', {}, ['low', 'high'])
+const seriesRLC = example('series_rlc', {}, ['low', 'band', 'high'])
+const parallelRLC = example('parallel_rlc', {}, ['band', 'notch'])
+const allpass = example('allpass', {}, ['allpass'])
 
-const impulseExamples = [
-	eq3, regalia, phaser, cabinet, equalizer, compressor, noiseGate,
-	rc, rl, seriesRLC, parallelRLC, allpass,
-	example('wdf', 'rc_highpass', { cutoff: 0.5 }, ['high']),
-	example('wdf', 'lc_ladder', { cutoff: 0.35 }, ['low']),
-	example('wdf', 'guitar_pickup', { tone: 0.5 }),
-	example('wdf', 'mass_spring_damper', { frequency: 0.2, damping: 0.3 }, ['position']),
+const phaser = example('fx_phaser')
+const compressor = example('fx_comp')
+const noiseGate = example('fx_noise_gate')
+const cabinet = example('fx_cab')
+
+const comparisons = [
 	comparison('rc_lowpass'),
 	comparison('preamp_eq'),
 	comparison('diode_clipper', {}, { wdf_log: Math.log, wdf_sign: Math.sign, wdf_omega4: omega4 }),
 	comparison('baxandall_eq', { bass: 0.5, treble: 0.5 }, {
 		baxandall_scattering: index => baxandallMidpointMatrix48k[index]
 	})
+]
+
+const impulseExamples = [
+	tremolo, eq3, regalia, phaser, cabinet, equalizer, compressor, noiseGate,
+	rc, rcHigh, rl, seriesRLC, parallelRLC, allpass,
+	example('lc_ladder', {}, ['low']),
+	example('guitar_pickup'),
+	example('mass_spring_damper', {}, ['position']),
+	...comparisons
 ]
 
 function compileProcessor(entry, source, externals = {}) {
@@ -426,7 +427,7 @@ test('a generator needs no audio input and accepts numeric slider values', () =>
 
 function referenceImpulse(length, sampleRate, cutoff) {
 	const capacitance = 1e-6
-	const frequency = (0.1 + 0.3 * cutoff) * sampleRate
+	const frequency = 80 * 100 ** cutoff
 	const resistance = 1 / (2 * Math.PI * frequency * capacitance)
 	const portResistance = 0.5 / (capacitance * sampleRate)
 	const reflection = portResistance / (resistance + portResistance)
@@ -685,9 +686,17 @@ test('normalized feedback takes the matching value from each branch', () => {
 	assert.deepEqual(render(processor, input, [3, 3]), Float32Array.of(0, 1, 0, -2, -2, 1))
 })
 
+test('sample and hold repeats samples across buffer boundaries', () => {
+	const x = Float32Array.from({ length: 128 }, (_, i) => i)
+	for (const period of [1, 2, 7, 16, 64]) {
+		const p = effect(hold, { period })
+		assert.deepEqual(render(p, x, [9, 54, 65]), x.map((_, i) => x[i - i % period]))
+	}
+})
+
 test('sample and hold freezes its state during bypass', () => {
 	for (const optimizations of [false, true]) {
-		const processor = createProcessor({ ...hold, optimizations })
+		const processor = effect({ ...hold, optimizations }, { period: 2 })
 		function run(bypass, ...samples) {
 			processor.instance.bypass = bypass
 			return Array.from(renderBlock(processor, [samples])[0])
@@ -875,10 +884,10 @@ test('an external without arguments is ready before control expressions use it',
 })
 
 test('examples generate every target', () => {
-	for (const example of [amp, stereo, hold, saw, ...impulseExamples, { ...regalia, entry: 'regalia_stereo' }]) {
+	for (const example of [...Object.values(examples), ...comparisons]) {
 		for (const target of targets) {
 			const files = compile(example, target)
-			assert.ok(files.length > 0, `${example.name} generated no ${target} files`)
+			assert.ok(files.length > 0, `${example.entry} generated no ${target} files`)
 			assert.ok(files.every(file => file.name && typeof file.str === 'string'))
 		}
 	}
@@ -950,7 +959,7 @@ test('Regalia stays flat at midpoint and peaks at 1 kHz across sample rates', ()
 })
 
 test('EQ3 product metadata follows the generated control order', () => {
-	const { product } = require('../examples/filters/eq3/product.json')
+	const { product } = require('../examples/tibia/eq3.json')
 	const json = compile({ ...eq3, initial: {} }, 'tibia').at(-1)
 	const generated = JSON.parse(json.str).product
 	const controls = p => p.parameters.map(param => [param.id, param.defaultValue])
@@ -966,6 +975,19 @@ test('eq3 starts flat and smooths changes in linear output gain', () => {
 	const a = 1 / (1 + 0.01 * sampleRate)
 	assert.equal(step[0], Math.fround(1 + a))
 	assert.equal(step[1], Math.fround(1 + a + a * (1 - a)))
+})
+
+test('RC and RL controls sweep the same analog cutoff across sample rates', () => {
+	for (const rate of [44100, 48000, 96000]) {
+		for (const [cutoff, hz] of [[0, 80], [0.5, 800], [1, 8000]]) {
+			const digital = rate / Math.PI * Math.atan(Math.PI * hz / rate)
+			for (const circuit of [rc, rcHigh, rl]) {
+				const p = effect({ ...circuit, sampleRate: rate }, { cutoff })
+				for (const h of renderBlock(p, [impulse], circuit.outputs.length))
+					near(magnitude(h, digital, rate), Math.SQRT1_2)
+			}
+		}
+	}
 })
 
 test('RL and parallel RLC outputs sum to the input', () => {
@@ -1106,6 +1128,7 @@ test('gate attack and release use 10–90% times in milliseconds', () => {
 test('control changes take effect and rendering is independent of buffer size', () => {
 	const x = Float32Array.from({ length: 4096 }, (_, i) => 0.5 * Math.sin(0.15 * i))
 	for (const [example, change] of [
+		[tremolo, { enabled: 0 }],
 		[phaser, { center: 2000 }],
 		[cabinet, { tone: 100 }],
 		[equalizer, { peak_gain: 9 }],

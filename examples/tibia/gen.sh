@@ -21,9 +21,7 @@ generate() {
 
 	node "$root/src/zampogna-cli.js" -t tibia -i "$name" -o "$out" "$@" "$crm"
 	cp "$dir/dsp_math.h" "$out/tibia/"
-	product="${crm%/*}/product.json"
-	[ -f "$product" ] || product="$out/tibia/product.json"
-	json="$product,$dir/common.json,$dir/$name.json"
+	json="$out/tibia/product.json,$dir/common.json,$dir/$name.json"
 	node "$tibia/tibia" "$json" "$tibia/templates/api" "$out/tibia"
 
 	for target in $targets; do
@@ -46,7 +44,7 @@ generate() {
 	done
 }
 
-generate rc_lowpass wdf/rc_lowpass/rc_lowpass.crm -c cutoff -V cutoff=0.5
 set -- -B tan=dsp_tan,cos=dsp_cos,min=dsp_min,pow=dsp_pow -H dsp_math.h
-generate regalia_stereo filters/regalia/regalia.crm -c low,high,peak -V low=0.5,high=0.5,peak=0.5 "$@"
-generate eq3 filters/eq3/eq3.crm -c bass,mid,treble,trim "$@"
+generate rc_lowpass wdf/rc_lowpass.crm -c cutoff -V cutoff=0.5 "$@"
+generate regalia_stereo filters/regalia.crm -c low,high,peak -V low=0.5,high=0.5,peak=0.5 "$@"
+generate eq3 filters/eq3.crm -c bass,mid,treble,trim "$@"

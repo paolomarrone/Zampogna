@@ -1,0 +1,17 @@
+y = sample_hold(x, period, bypass) {
+	y = if (bypass < 0.5) {
+		left = delay1(next)
+		previous = delay1(y)
+		y, next = if (left < 1) {
+			y = x
+			next = period - 1
+		} else {
+			y = previous
+			next = left - 1
+		}
+		@next = 0
+		@y = 0
+	} else {
+		y = x
+	}
+}

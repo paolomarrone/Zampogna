@@ -60,7 +60,7 @@ See [math functions](../REFERENCE.md#math-and-external-functions) for custom bin
 | `db_to_lin(db)` | Linear amplitude gain, `10^(db / 20)` |
 
 Shelves reach half the specified dB gain at `fc`.
-See the [three-band EQ](https://github.com/paolomarrone/Zampogna/blob/main/examples/brickworks/fx_eq_3band/fx_eq_3band.crm) for bandwidth in octaves.
+See the [three-band EQ](https://github.com/paolomarrone/Zampogna/blob/main/examples/filters/fx_eq_3band.crm) for bandwidth in octaves.
 
 ## IIR
 
@@ -95,7 +95,7 @@ bu, b1, b2, b3, R0 = wdf_4port_series(au, a1, a2, a3, R1, R2, R3)
 bu, b1, b2, b3, R0 = wdf_4port_parallel(au, a1, a2, a3, R1, R2, R3)
 ```
 
-See the [RC lowpass](https://github.com/paolomarrone/Zampogna/blob/main/examples/wdf/rc_lowpass/rc_lowpass.crm)
+See the [RC lowpass](https://github.com/paolomarrone/Zampogna/blob/main/examples/wdf/rc_lowpass.crm)
 for a complete circuit.
 
 ## Oscillators
@@ -139,7 +139,7 @@ a linear attack from the current level, even during release.
 Release time is measured from sustain to zero. With zero sustain, closing
 the gate silences the envelope immediately.
 
-See the [synth examples](https://github.com/paolomarrone/Zampogna/tree/main/examples/brickworks#synths).
+See the [synth examples](https://github.com/paolomarrone/Zampogna/tree/main/examples/synth).
 
 ## Control
 

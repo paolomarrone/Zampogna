@@ -1,33 +1,14 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { targets } = require('../src/zampogna')
-const { compile, createProcessor, renderBlock, near, magnitude } = require('./processor')
+const examples = require('../examples')
+const { createProcessor, renderBlock, near, magnitude } = require('./processor')
 
 const sampleRate = 48000
-const simple = 'examples/brickworks/synth_simple/synth_simple.crm'
-const mono = 'examples/brickworks/synth_mono/synth_mono.crm'
+const synths = [examples.synth_simple, examples.synth_mono]
 
 function block(file, entry, initial) {
 	return { file, entry, initial, controls: Object.keys(initial), sampleRate }
 }
-
-const synths = [
-	block(simple, 'synth_simple', {
-		note: 69, gate: 0, volume: 50, master_tune: 440, portamento: 0, pulse_width: 50,
-		cutoff: 20000, resonance: 0, attack: 2, decay: 2, sustain: 100, release: 2
-	}),
-	block(mono, 'synth_mono', {
-		note: 69, gate: 0, pitch_bend: 0, mod_wheel: 0,
-		volume: 50, master_tune: 440, portamento: 0, mod_mix: 0,
-		vco1_mod: 0, vco1_coarse: 0, vco1_fine: 0, vco1_wave: 1, vco1_pw: 50, vco1_level: 100,
-		vco2_mod: 0, vco2_coarse: 0, vco2_fine: 0, vco2_wave: 1, vco2_pw: 50, vco2_level: 0,
-		vco3_kbd_ctrl: 1, vco3_coarse: 0, vco3_fine: 0, vco3_wave: 1, vco3_pw: 50, vco3_level: 0,
-		noise_color: 1, noise_level: 0, vcf_mod: 0, vcf_kbd_ctrl: 1,
-		vcf_cutoff: 20000, vcf_resonance: 0, vcf_contour: 0,
-		vcf_attack: 0, vcf_decay: 0, vcf_sustain: 100, vcf_release: 0,
-		vca_attack: 2, vca_decay: 2, vca_sustain: 100, vca_release: 2, a440: 0
-	})
-]
 
 function play(p, n, params = {}) {
 	Object.assign(p.instance, params)
@@ -102,7 +83,7 @@ test('white noise fills the bipolar range and repeats on reset', () => {
 })
 
 test('filter modulation samples the current envelope every millisecond', () => {
-	const p = createProcessor(block(mono, 'vcf_frequency', {
+	const p = createProcessor(block(examples.synth_mono.file, 'vcf_frequency', {
 		note: 60, tracking: 1, cutoff: 100, contour: 100, depth: 0, mod: 0
 	}))
 	const [a] = renderBlock(p, [new Float32Array(13)])
@@ -113,16 +94,14 @@ test('filter modulation samples the current envelope every millisecond', () => {
 })
 
 for (const synth of synths) {
-	test(synth.entry + ' generates every target and follows note and gate', () => {
-		for (const target of targets)
-			assert.ok(compile(synth, target).length)
+	test(synth.entry + ' follows note and gate', () => {
 		const p = createProcessor(synth)
 		assert.ok(play(p, 128).every(x => x === 0))
 		for (const [note, hz] of [[69, 440], [81, 880]]) {
 			play(p, 256, { note, gate: 1 })
 			const y = play(p, 4800)
 			// Square and saw fundamentals at 50% volume (cubic gain).
-			const expected = (synth.file === simple ? 4 : 2) / Math.PI * 0.5 ** 3
+			const expected = (synth === examples.synth_simple ? 4 : 2) / Math.PI * 0.5 ** 3
 			assert.ok(Math.abs(2 * magnitude(y, hz) / y.length - expected) < 0.001)
 			near(magnitude(y, hz / 2), 0)
 		}
@@ -143,11 +122,8 @@ test('a single pulse in synth_mono matches synth_simple across legato and releas
 })
 
 test('the browser patches reset and play the same across buffer boundaries', () => {
-	for (const patch of [
-		block(simple, 'simple_lead', { key: 0.5, gate: 0.5, tone: 0.5 }),
-		block(mono, 'mono_bass', { key: 0.5, gate: 0.5, tone: 0.5, wheel: 0.5 })
-	]) {
-		const p = createProcessor(patch)
+	for (const patch of [examples.simple_lead, examples.mono_bass]) {
+		const p = createProcessor({ ...patch, initial: { ...patch.initial, gate: 0.5 } })
 		assert.ok(play(p, 128).every(x => x === 0))
 		p.instance.reset()
 		const whole = play(p, 4096, { gate: 1 })
