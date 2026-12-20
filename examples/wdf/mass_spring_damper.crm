@@ -1,3 +1,4 @@
+include <osc.crm>
 include <wdf.crm>
 
 position = mass_spring_damper(force, frequency, damping) {
@@ -24,4 +25,25 @@ f, stiffness = spring_force(force, angular, ratio) {
 	@aK = 0
 
 	f = -0.5 * (aK + bK)
+}
+
+y = spring(rate, pitch, damping) {
+	p, _ = phase_gen(rate)
+	gate = p < 0.5
+	hit = max(0, gate - delay1(gate))
+	@gate = 0
+
+	# Retune only on impact.
+	note = hit * pitch + (1 - hit) * delay1(note)
+	@note = pitch
+
+	body = strike(hit, note, damping)
+	ring = strike(hit, 2.71 * note, 0.5 * damping)
+	y = 0.5 * body + 0.2 * ring
+}
+
+y = strike(hit, hz, damping) {
+	omega = 6.283185307179586 * max(20, hz)
+	f, _ = spring_force(hit, omega, max(0.002, damping))
+	y = f * fs / omega
 }

@@ -1,7 +1,7 @@
-include "../guitar/fx_drive.crm"
-include "../guitar/fx_dist.crm"
-include "../guitar/fx_fuzz.crm"
-include "../guitar/fx_cab.crm"
+include "fx_drive.crm"
+include "fx_dist.crm"
+include "fx_fuzz.crm"
+include "fx_cab.crm"
 
 y = guitar_rig(x, pedal, amount, cabinet) {
 	drive = fx_drive(x, amount, 62, 63)

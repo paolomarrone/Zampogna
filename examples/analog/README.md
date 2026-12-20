@@ -1,12 +1,13 @@
 # Analog circuits
 
-[Pluck](pluck.crm) sends two oscillators through the Buchla gate. Set `dry`
-to 1 to hear the oscillators alone. The gate takes audio and a control
-voltage (−10 to +10 V). Modes 1–3 select lowpass, VCA or both.
+Run `buchla` for the eight-step sequence. Set `dry` to 1 to hear just the
+oscillators. To drive the gate yourself, use `buchla_lpg` with audio and
+a control voltage (−10 to +10 V). Modes 1–3 select lowpass, VCA or both.
 
 The circuit models use volts. For the common collector, drive the base
 between 0 and 9 V. For the diode clipper, try a pair of 1 V sine waves
-at 110 and 150 Hz.
+at 110 and 150 Hz. To compare the circuit with tanh, run `clipper` with
+`drive=6` and switch `diodes` between 1 (circuit) and 0 (tanh).
 
 | Circuit | Reference |
 | --- | --- |

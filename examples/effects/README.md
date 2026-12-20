@@ -9,6 +9,7 @@
 release times in ms.
 
 Use `fx_comp_sc` or `fx_noise_gate_sc` for a separate detector input.
-The [sidechain patch](../patches/sidechain.crm) uses a silent pulse as the key.
+In `sidechain`, a silent pulse triggers the compressor on each beat.
+Match `bpm` to the input and try a 120 ms `release`.
 
 [Orastron Brickworks examples](https://github.com/Orastron/brickworks/tree/f412e503a08c3ee2656561890eef64365b5a76b7/examples)

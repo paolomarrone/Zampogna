@@ -83,6 +83,12 @@ const groups = {
 			initial: { threshold: -26, ratio: 4, attack: 4, release: 120, gain: 3 }
 		},
 		{
+			file: 'examples/effects/fx_comp.crm',
+			entry: 'sidechain',
+			controls: ['bpm', 'release'],
+			initial: { bpm: 115, release: 120 }
+		},
+		{
 			file: 'examples/effects/fx_noise_gate.crm',
 			entry: 'fx_noise_gate',
 			controls: ['threshold', 'ratio', 'attack', 'release'],
@@ -126,6 +132,18 @@ const groups = {
 			entry: 'fx_wah',
 			controls: ['wah'],
 			initial: { wah: 50 }
+		},
+		{
+			file: 'examples/guitar/fx_wah.crm',
+			entry: 'auto_wah',
+			controls: ['position', 'sensitivity'],
+			initial: { position: 0.1, sensitivity: 2 }
+		},
+		{
+			file: 'examples/guitar/guitar_rig.crm',
+			entry: 'guitar_rig',
+			controls: ['pedal', 'amount', 'cabinet'],
+			initial: { pedal: 1, amount: 65, cabinet: 1 }
 		}
 	],
 
@@ -248,6 +266,12 @@ const groups = {
 			entry: 'mass_spring_damper',
 			controls: ['frequency', 'damping'],
 			initial: { frequency: 0.2, damping: 0.3 }
+		},
+		{
+			file: 'examples/wdf/mass_spring_damper.crm',
+			entry: 'spring',
+			controls: ['rate', 'pitch', 'damping'],
+			initial: { rate: 3, pitch: 250, damping: 0.012 }
 		}
 	],
 
@@ -271,6 +295,12 @@ const groups = {
 			initial: {}
 		},
 		{
+			file: 'examples/analog/diode_clipper.crm',
+			entry: 'clipper',
+			controls: ['drive', 'diodes'],
+			initial: { drive: 6, diodes: 1 }
+		},
+		{
 			file: 'examples/analog/common_collector.crm',
 			entry: 'common_collector',
 			controls: [],
@@ -278,48 +308,15 @@ const groups = {
 		},
 		{
 			file: 'examples/analog/buchla_lpg.crm',
+			entry: 'buchla',
+			controls: ['speed', 'strike', 'decay', 'resonance', 'dry'],
+			initial: { speed: 0.4, strike: 0.8, decay: 0.36, resonance: 0.7, dry: 0 }
+		},
+		{
+			file: 'examples/analog/buchla_lpg.crm',
 			entry: 'buchla_lpg',
 			controls: ['offset', 'trim', 'fb', 'mode', 'fbnorm', 'nl'],
 			initial: { offset: 0, trim: 0.5, fb: 0.7, mode: 1, fbnorm: 1, nl: 1 }
-		},
-		{
-			file: 'examples/analog/pluck.crm',
-			entry: 'pluck',
-			controls: ['speed', 'strike', 'decay', 'resonance', 'dry'],
-			initial: { speed: 0.4, strike: 0.8, decay: 0.36, resonance: 0.7, dry: 0 }
-		}
-	],
-
-	patches: [
-		{
-			file: 'examples/patches/guitar_rig.crm',
-			entry: 'guitar_rig',
-			controls: ['pedal', 'amount', 'cabinet'],
-			initial: { pedal: 1, amount: 65, cabinet: 1 }
-		},
-		{
-			file: 'examples/patches/auto_wah.crm',
-			entry: 'auto_wah',
-			controls: ['position', 'sensitivity'],
-			initial: { position: 0.1, sensitivity: 2 }
-		},
-		{
-			file: 'examples/patches/clipper.crm',
-			entry: 'clipper',
-			controls: ['drive', 'diodes'],
-			initial: { drive: 6, diodes: 1 }
-		},
-		{
-			file: 'examples/patches/sidechain.crm',
-			entry: 'sidechain',
-			controls: ['bpm', 'release'],
-			initial: { bpm: 115, release: 120 }
-		},
-		{
-			file: 'examples/patches/spring.crm',
-			entry: 'spring',
-			controls: ['rate', 'pitch', 'damping'],
-			initial: { rate: 3, pitch: 250, damping: 0.012 }
 		}
 	]
 }

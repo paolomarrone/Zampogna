@@ -1,8 +1,0 @@
-include <osc.crm>
-include "../effects/fx_comp.crm"
-
-y = sidechain(x, bpm, release) {
-	p, _ = phase_gen(bpm / 60)
-	kick = exp(-12 * p)
-	y = fx_comp_sc(x, kick, -20, 6, 2, release, 0)
-}

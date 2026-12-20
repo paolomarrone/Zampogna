@@ -1,5 +1,14 @@
-# After Parker & D'Angelo, DAFx-13 and buchla_lp_gate.m (see buchla_lpg.LICENSE).
+include <osc.crm>
 
+y = buchla(speed, strike, decay, resonance, dry) {
+	step, t = step_clock(speed)
+	x = oscillators(step)
+	cv = cv_pulse(t, strike, decay)
+	wet = buchla_lpg(x, cv, 0, 0.5, resonance, 1, 1, 1)
+	y = 0.6 * ((1 - dry) * wet + dry * 0.5 * x)
+}
+
+# After Parker & D'Angelo, DAFx-13 and buchla_lp_gate.m (see buchla_lpg.LICENSE).
 y = buchla_lpg(x, cv, offset, trim, fb, mode, fbnorm, nl) {
 	i, rising = led_current(cv, offset, trim)
 	R = vactrol(i, rising)
@@ -119,4 +128,27 @@ y = lpg_filter(x, R, fb, mode, fbnorm, nl) {
 	next_d = -sd - 2 * u
 	next_x = sx + 2 * (B * (x - 2 * yx + y) + D * (sd + u))
 	next_o = 2 * y - so
+}
+
+# Eight-step sequence
+step, t = step_clock(speed) {
+	rate = 2 + 6 * speed
+	phase, _ = phase_gen(rate / 8)
+	step = floor(8 * phase)
+	t = (8 * phase - step) / rate
+}
+
+x = oscillators(step) {
+	note = 7 * (step == 1 || step == 3) + 12 * (step == 2 || step == 5) ...
+	     + 15 * (step == 4) + 19 * (step == 6) + 10 * (step == 7)
+	hz = 110 * pow(2, note / 12)
+	p, dp = phase_gen(hz)
+	q, dq = phase_gen(2.003 * hz)
+	x = 0.7 * osc_saw(p, dp) + 0.3 * osc_pulse(q, dq, 0.4)
+}
+
+cv = cv_pulse(t, strike, decay) {
+	attack = 0.016
+	tau = 0.008 + 0.1 * decay
+	cv = (3 + 6 * strike) * min(t / attack, 1) * exp(-max(0, t - attack) / tau)
 }

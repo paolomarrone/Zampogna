@@ -86,7 +86,7 @@ const nonInverting = example('noninv_distortion')
 const clipper = example('diode_clipper')
 const collector = example('common_collector')
 const lpg = example('buchla_lpg', { offset: 0.0625, fb: 0.625 })
-const pluck = example('pluck')
+const buchla = example('buchla')
 const rig = example('guitar_rig')
 const autoWah = example('auto_wah')
 const clipCompare = example('clipper')
@@ -1253,10 +1253,10 @@ test('Buchla gate follows buchla_lp_gate.m through CV pulses and releases', () =
 	}
 })
 
-test('the Buchla pluck decays while its oscillators keep playing', () => {
+test('the Buchla gate closes while both oscillators keep playing', () => {
 	function tail(dry) {
 		const y = new Float32Array(9600)
-		effect(pluck, { dry }).process([], [[y]], {})
+		effect(buchla, { dry }).process([], [[y]], {})
 		const energy = x => x.reduce((sum, v) => sum + v * v, 0)
 		return energy(y.subarray(8640)) / energy(y.subarray(960, 1920))
 	}

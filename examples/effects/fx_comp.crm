@@ -1,5 +1,6 @@
 # Reimplemented from Orastron's Brickworks.
 
+include <osc.crm>
 include "dynamics.crm"
 
 y = fx_comp_sc(x, key, threshold, ratio, attack, release, gain) {
@@ -14,4 +15,10 @@ y = fx_comp_sc(x, key, threshold, ratio, attack, release, gain) {
 
 y = fx_comp(x, threshold, ratio, attack, release, gain) {
 	y = fx_comp_sc(x, x, threshold, ratio, attack, release, gain)
+}
+
+y = sidechain(x, bpm, release) {
+	p, _ = phase_gen(bpm / 60)
+	kick = exp(-12 * p)
+	y = fx_comp_sc(x, kick, -20, 6, 2, release, 0)
 }

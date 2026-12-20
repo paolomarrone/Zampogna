@@ -1,6 +1,14 @@
+include <control.crm>
 include "diodes.crm"
 
 y = diode_clipper(x) {
 	R = 2200
 	y = diode_network(x / R, R, 10e-9, 0, 1e-16, 0.026)
+}
+
+y = clipper(x, drive, diodes) {
+	v = drive * x
+	soft = 0.8 * tanh(v / 0.8)
+	circuit = diode_clipper(v)
+	y = 0.25 * (soft + one_pole(diodes, 0.005) * (circuit - soft))
 }

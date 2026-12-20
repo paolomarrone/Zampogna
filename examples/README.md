@@ -5,7 +5,7 @@ Run `npm ci` once at the repository root.
 ```sh
 npm run examples -- --list
 npm run examples -- -t C fx_drive
-npm run examples -- -t js pluck spring
+npm run examples -- -t js buchla spring
 npm run examples -- guitar
 npm run examples
 ```
@@ -14,8 +14,8 @@ Select blocks or groups by name. With no names, Zampogna generates all
 examples. The default target is `cpp`. Use `-t` for any [compiler target](../REFERENCE.md).
 Generated sources go to `build/examples/<block>/<target>/`.
 
-To hear the Buchla patch after generating `pluck`, run
-`python3 -m http.server 8000 --bind 127.0.0.1 --directory build/examples/pluck/js`
+To hear the [Buchla patch](analog/buchla_lpg.crm) after generating `buchla`, run
+`python3 -m http.server 8000 --bind 127.0.0.1 --directory build/examples/buchla/js`
 and open [main.html](http://127.0.0.1:8000/main.html).
 
 | Group | Try |
@@ -23,11 +23,10 @@ and open [main.html](http://127.0.0.1:8000/main.html).
 | [basic](basic) | [Tremolo](basic/tremolo.crm) · [Sample rate reducer](basic/sample_hold.crm) |
 | [synth](synth) | [Sawtooth](synth/saw.crm) · [Mono bass](synth/synth_mono.crm) |
 | [filters](filters) | [Three-band EQ](filters/eq3.crm) · [Parametric EQ](filters/fx_eq_3band.crm) |
-| [effects](effects) | [Phaser](effects/fx_phaser.crm) · [Compressor](effects/fx_comp.crm) |
-| [guitar](guitar) | [Overdrive](guitar/fx_drive.crm) · [Fuzz](guitar/fx_fuzz.crm) |
-| [analog](analog) | [Buchla lowpass-gate](analog/pluck.crm) · [Diode clipper](analog/diode_clipper.crm) |
-| [wdf](wdf) | [RC lowpass](wdf/rc_lowpass.crm) · [Guitar pickup](wdf/guitar_pickup.crm) |
-| [patches](patches) | [Guitar rig](patches/guitar_rig.crm) · [Sidechain](patches/sidechain.crm) · [Spring percussion](patches/spring.crm) |
+| [effects](effects) | [Phaser](effects/fx_phaser.crm) · [Compressor and sidechain](effects/fx_comp.crm) |
+| [guitar](guitar) | [Guitar rig](guitar/guitar_rig.crm) · [Auto-wah](guitar/fx_wah.crm) |
+| [analog](analog) | [Buchla lowpass-gate](analog/buchla_lpg.crm) · [Diode clipper](analog/diode_clipper.crm) |
+| [wdf](wdf) | [RC lowpass](wdf/rc_lowpass.crm) · [Guitar pickup](wdf/guitar_pickup.crm) · [Spring percussion](wdf/mass_spring_damper.crm) |
 
 ## Compile by hand
 

@@ -1,9 +1,0 @@
-include <control.crm>
-include "../analog/diode_clipper.crm"
-
-y = clipper(x, drive, diodes) {
-	v = drive * x
-	soft = 0.8 * tanh(v / 0.8)
-	circuit = diode_clipper(v)
-	y = 0.25 * (soft + one_pole(diodes, 0.005) * (circuit - soft))
-}

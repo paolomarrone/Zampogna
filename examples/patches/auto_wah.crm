@@ -1,7 +1,0 @@
-include "../guitar/fx_wah.crm"
-
-y = auto_wah(x, position, sensitivity) {
-	env = env_follow(x, 0.005, 0.08)
-	wah = min(1, position + sensitivity * env)
-	y = 0.35 * fx_wah(x, 100 * wah)
-}

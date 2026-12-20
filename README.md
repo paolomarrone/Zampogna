@@ -70,7 +70,7 @@ git clone https://github.com/paolomarrone/Zampogna.git
 cd Zampogna
 npm ci
 npm test
-npm run examples -- -t js pluck
+npm run examples -- -t js buchla
 ```
 
 Use `node src/zampogna-cli.js` in place of `zampogna`.
