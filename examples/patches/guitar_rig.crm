@@ -1,0 +1,20 @@
+include "../guitar/fx_drive.crm"
+include "../guitar/fx_dist.crm"
+include "../guitar/fx_fuzz.crm"
+include "../guitar/fx_cab.crm"
+
+y = guitar_rig(x, pedal, amount, cabinet) {
+	drive = fx_drive(x, amount, 62, 63)
+	dist = fx_dist(x, amount, 44, 55)
+	fuzz = fx_fuzz(x, amount, 58)
+	wet = pedal_switch(pedal, drive, dist, fuzz)
+	cab = fx_cab(wet, 50, 50, 50)
+	y = wet + one_pole(cabinet, 0.005) * (cab - wet)
+}
+
+# Crossfade without resetting the pedals.
+y = pedal_switch(pedal, drive, dist, fuzz) {
+	a = one_pole(pedal == 1, 0.005)
+	b = one_pole(pedal == 3, 0.005)
+	y = a * drive + (1 - a - b) * dist + b * fuzz
+}

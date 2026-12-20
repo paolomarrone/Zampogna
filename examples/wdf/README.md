@@ -13,7 +13,7 @@ Use `rc_lowpass3` for three stages in cascade.
 | [Parallel RLC](parallel_rlc.crm) | Bandpass and complementary notch. |
 | [LC ladder](lc_ladder.crm) | Third-order Butterworth. Matched terminations halve the DC voltage. |
 | [Guitar pickup](guitar_pickup.crm) | The coil drives a 570 pF cable and a 333 kΩ load. |
-| [Mass–spring–damper](mass_spring_damper.crm) | Displacement of a 10 g mass in metres. |
+| [Mass–spring–damper](mass_spring_damper.crm) | Displacement of a 10 g mass in metres. Try [spring percussion](../patches/spring.crm). |
 
 Controls run from 0 to 1. An analog frequency `f` maps to
 `fs / π × atan(π f / fs)` after discretization.

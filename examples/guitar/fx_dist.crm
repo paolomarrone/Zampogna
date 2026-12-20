@@ -1,0 +1,34 @@
+# Reimplemented from Orastron's Brickworks.
+
+include "pedal.crm"
+
+y = fx_dist(x, distortion, tone, volume) {
+	boost = pedal_peak(hp1(x, 7), 2000, 10, 0.6 * distortion)
+	clipped = 4.25 * clip_aa(boost / 4.25, 0.75 / 4.25)
+	wet = 0.7 * satur_aa(clipped / 0.7, 0)
+
+	t = 0.01 * tone
+	fc = one_pole(475 + 19525 * t * t * t, 0.005)
+	y = pedal_volume(lp1(wet, min(fc, 0.499 * fs)), volume)
+}
+
+f = clip_area(x) {
+	t = min(1, abs(x))
+	f = t * (abs(x) - 0.5 * t)
+}
+
+y = clip_aa(x, bias) {
+	u = x + bias
+	f = clip_area(u)
+	@u = bias
+	@f = clip_area(bias)
+	prev = delay1(u)
+	diff = f - delay1(f)
+	d = u - prev
+	v = if (abs(d) < 0.001) {
+		v = max(-1, min(1, 0.5 * (u + prev)))
+	} else {
+		v = diff / d
+	}
+	y = v - bias
+}

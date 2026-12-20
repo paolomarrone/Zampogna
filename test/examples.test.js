@@ -76,6 +76,22 @@ const phaser = example('fx_phaser')
 const compressor = example('fx_comp')
 const noiseGate = example('fx_noise_gate')
 const cabinet = example('fx_cab')
+const drive = example('fx_drive')
+const distortion = example('fx_dist')
+const fuzz = example('fx_fuzz')
+const wah = example('fx_wah')
+
+const inverting = example('inv_distortion')
+const nonInverting = example('noninv_distortion')
+const clipper = example('diode_clipper')
+const collector = example('common_collector')
+const lpg = example('buchla_lpg', { offset: 0.0625, fb: 0.625 })
+const pluck = example('pluck')
+const rig = example('guitar_rig')
+const autoWah = example('auto_wah')
+const clipCompare = example('clipper')
+const sidechain = example('sidechain')
+const spring = example('spring')
 
 const comparisons = [
 	comparison('rc_lowpass'),
@@ -87,7 +103,9 @@ const comparisons = [
 ]
 
 const impulseExamples = [
-	tremolo, eq3, regalia, phaser, cabinet, equalizer, compressor, noiseGate,
+	tremolo, rig, autoWah, clipCompare, sidechain,
+	eq3, regalia, phaser, cabinet, equalizer, compressor, noiseGate,
+	drive, distortion, fuzz, wah, inverting, nonInverting, clipper, collector,
 	rc, rcHigh, rl, seriesRLC, parallelRLC, allpass,
 	example('lc_ladder', {}, ['low']),
 	example('guitar_pickup'),
@@ -1125,15 +1143,146 @@ test('gate attack and release use 10–90% times in milliseconds', () => {
 	near(fall[n - 1], rise[n - 1] * decay(20))
 })
 
+test('each guitar rig setting selects the corresponding pedal and optional cabinet', () => {
+	const x = Float32Array.from({ length: 2048 }, (_, i) => 0.2 * Math.sin(0.13 * i))
+	const pedals = [
+		[drive, { drive: 65 }],
+		[distortion, { distortion: 65 }],
+		[fuzz, { fuzz: 65, volume: 58 }]
+	]
+	for (const [i, [pedal, params]] of pedals.entries()) {
+		const [dry] = renderBlock(effect(pedal, params), [x])
+		const [wet] = renderBlock(createProcessor(cabinet), [dry])
+		for (const [enabled, expected] of [dry, wet].entries()) {
+			const [y] = renderBlock(effect(rig, { pedal: i + 1, cabinet: enabled }), [x])
+			for (let j = 0; j < y.length; j++) near(y[j], expected[j])
+		}
+	}
+})
+
+test('spring percussion starts on the first beat and rings at both pitches', () => {
+	for (const rate of [44100, 48000, 96000]) {
+		const p = createProcessor({ ...spring, sampleRate: rate })
+		const y = new Float32Array(rate / 2)
+		p.process([], [[y]], {})
+		const first = y.subarray(0, rate / 3)
+		const peak = samples => samples.reduce((m, s) => Math.max(m, Math.abs(s)), 0)
+		assert.ok(peak(first) > 0.5)
+		assert.ok(peak(first.subarray(rate / 4)) < 0.02)
+		assert.ok(peak(y.subarray(rate / 3)) > 0.5)
+		for (const hz of [250, 2.71 * 250])
+			assert.ok(magnitude(first, hz, rate) > 5 * magnitude(first, hz + 60, rate))
+	}
+})
+
+test('spring pitch changes take effect on the next hit', () => {
+	const p = effect(spring, { pitch: 800 })
+	const ref = effect(spring, { pitch: 800 })
+	function run(processor, length) {
+		const y = new Float32Array(length)
+		processor.process([], [[y]], {})
+		return y
+	}
+	const beat = sampleRate / spring.initial.rate
+	run(p, 128)
+	run(ref, 128)
+	p.instance.pitch = 100
+	// phase_gen advances before emitting its first sample.
+	const tail = beat - 1 - 128
+	assert.deepEqual(run(p, tail), run(ref, tail))
+	const next = run(p, beat)
+	assert.ok(magnitude(next, 100) > 5 * magnitude(next, 800))
+})
+
+test('wah peaks at the pedal frequency with a gain of nine', () => {
+	for (const position of [0, 50, 100]) {
+		const [h] = renderBlock(effect(wah, { wah: position }), [impulse])
+		const fc = 400 + 1600 * (position / 100) ** 3
+		assert.ok(Math.abs(magnitude(h, fc) - 9) < 0.001)
+	}
+})
+
+test('pedal levels match the Brickworks modules on a 440 Hz sine', () => {
+	const x = Float32Array.from({ length: sampleRate }, (_, i) => 0.2 * Math.sin(2 * Math.PI * 440 * i / sampleRate))
+	for (const [pedal, rms] of [[drive, 0.14269], [distortion, 0.10763], [fuzz, 0.14420]]) {
+		const [y] = renderBlock(createProcessor(pedal), [x])
+		const tail = y.subarray(sampleRate / 2)
+		const power = tail.reduce((sum, v) => sum + v * v, 0) / tail.length
+		assert.ok(Math.abs(Math.sqrt(power) / rms - 1) < 0.01, pedal.name)
+	}
+})
+
+test('analog circuits follow the published Octave models', () => {
+	const sine = (hz, i) => Math.sin(2 * Math.PI * hz * i / sampleRate)
+	const signal = f => Float32Array.from({ length: 1024 }, (_, i) => f(i))
+	const chord = signal(i => 0.25 * sine(110, i) + 0.1 * sine(150, i) + 0.05 * sine(2401, i))
+	const pair = signal(i => sine(110, i) + sine(150, i))
+	const base = signal(i => 4.5 + 4.5 * sine(440, i))
+	// Samples 31, 255 and 1023 with the principal Lambert W branch.
+	for (const [circuit, x, expected] of [
+		[inverting, chord, [-0.216107, 0.549845, -0.272571]],
+		[nonInverting, chord, [-0.145162, -0.579755, 0.600738]],
+		[clipper, pair, [0.724347, -0.748992, 0.758185]],
+		[collector, base, [8.064416, 7.506456, 6.803738]]
+	]) {
+		const [y] = renderBlock(createProcessor(circuit), [x])
+		for (const [j, i] of [31, 255, 1023].entries())
+			assert.ok(Math.abs(y[i] - expected[j]) < 1e-5, circuit.name)
+	}
+})
+
+test('Buchla gate follows buchla_lp_gate.m through CV pulses and releases', () => {
+	const cv = new Float32Array(5120)
+	cv.fill(6, 512, 1728)
+	cv.fill(4, 3328, 3520)
+	cv.fill(8, 4608)
+	const x = Float32Array.from(cv, (_, i) => {
+		const t = 2 * Math.PI * i / sampleRate
+		return 0.5 * Math.sin(110 * t) + 0.3 * Math.sin(660 * t) + 0.1 * Math.sin(2401 * t)
+	})
+	for (const [params, expected] of [
+		[{ nl: 0 }, [0.41546059, 0.05064793, -0.01474993, -0.03019056]],
+		[{ nl: 1 }, [0.39259339, 0.02487554, -0.01465366, -0.02980045]],
+		[{ fbnorm: 0, fb: 0.875 }, [0.36381609, 0.00200721, -0.01002521, -0.03002411]],
+		[{ mode: 2 }, [-0.00115832, -0.00051960, 0.00051123, 0.00035225]],
+		[{ mode: 3 }, [0.23341612, -0.09088846, 0.09831863, -0.07954104]]
+	]) {
+		const [y] = renderBlock(effect(lpg, params), [x, cv])
+		for (const [j, i] of [639, 2111, 4095, 4831].entries())
+			near(y[i], expected[j])
+	}
+})
+
+test('the Buchla pluck decays while its oscillators keep playing', () => {
+	function tail(dry) {
+		const y = new Float32Array(9600)
+		effect(pluck, { dry }).process([], [[y]], {})
+		const energy = x => x.reduce((sum, v) => sum + v * v, 0)
+		return energy(y.subarray(8640)) / energy(y.subarray(960, 1920))
+	}
+	assert.ok(tail(0) < 0.01)
+	assert.ok(tail(1) > 0.5)
+})
+
 test('control changes take effect and rendering is independent of buffer size', () => {
 	const x = Float32Array.from({ length: 4096 }, (_, i) => 0.5 * Math.sin(0.15 * i))
 	for (const [example, change] of [
 		[tremolo, { enabled: 0 }],
+		[rig, { pedal: 3 }],
+		[autoWah, { sensitivity: 0 }],
+		[clipCompare, { diodes: 0 }],
+		[sidechain, { bpm: 160 }],
 		[phaser, { center: 2000 }],
 		[cabinet, { tone: 100 }],
 		[equalizer, { peak_gain: 9 }],
 		[compressor, { threshold: -6 }],
-		[noiseGate, { threshold: -3 }]
+		[noiseGate, { threshold: -3 }],
+		[drive, { drive: 0 }],
+		[distortion, { tone: 0 }],
+		[fuzz, { fuzz: 0 }],
+		[wah, { wah: 100 }],
+		[inverting, { dist: 0.1 }],
+		[nonInverting, { dist: 0 }]
 	]) {
 		const { name } = example
 		const p = createProcessor(example)

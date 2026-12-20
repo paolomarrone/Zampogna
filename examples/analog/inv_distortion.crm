@@ -1,0 +1,22 @@
+include "diodes.crm"
+
+y = inv_distortion(x, dist) {
+	p = max(0.001, min(0.999, dist))
+	i = input_current(x, 220e3 * (1 - p))
+	y = diode_network(i, 220e3 * p, 47e-12, 8.163, 16.88e-9, 9.626 * 25.85e-3)
+}
+
+i = input_current(x, R) {
+	b1, Rc1 = wdf_capacitor(a1, 47e-9)
+	b2, Rc2 = wdf_capacitor(a2, 1e-9)
+	@a1 = 0
+	@a2 = 0
+
+	bP2, a2, _, Rp2 = wdf_3port_parallel(aP2, b2, 0, Rc2, R)
+	bS2, aR, aP2, Rs2 = wdf_3port_series(aS2, 0, bP2, 12000, Rp2)
+	bP1, _, aS2, Rp1 = wdf_3port_parallel(aP1, 0, bS2, 22000, Rs2)
+	bS1, aP1, a1, _ = wdf_3port_series(aS1, bP1, b1, Rp1, Rc1)
+	# Negative source polarity per the authors' erratum.
+	aS1 = wdf_voltage_source_root(bS1, -x)
+	i = aR / (2 * 12000)
+}

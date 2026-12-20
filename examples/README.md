@@ -6,8 +6,10 @@
 | [synth](synth) | [Sawtooth](synth/saw.crm) · [Mono bass](synth/synth_mono.crm) |
 | [filters](filters) | [Three-band EQ](filters/eq3.crm) · [Parametric EQ](filters/fx_eq_3band.crm) |
 | [effects](effects) | [Phaser](effects/fx_phaser.crm) · [Compressor](effects/fx_comp.crm) |
-| [guitar](guitar) | [Cabinet](guitar/fx_cab.crm) |
+| [guitar](guitar) | [Overdrive](guitar/fx_drive.crm) · [Fuzz](guitar/fx_fuzz.crm) |
+| [analog](analog) | [Buchla lowpass-gate](analog/pluck.crm) · [Diode clipper](analog/diode_clipper.crm) |
 | [wdf](wdf) | [RC lowpass](wdf/rc_lowpass.crm) · [Guitar pickup](wdf/guitar_pickup.crm) |
+| [patches](patches) | [Guitar rig](patches/guitar_rig.crm) · [Sidechain](patches/sidechain.crm) · [Spring percussion](patches/spring.crm) |
 
 ## Compile from the repository root
 

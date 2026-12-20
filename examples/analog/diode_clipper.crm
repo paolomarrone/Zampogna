@@ -1,0 +1,6 @@
+include "diodes.crm"
+
+y = diode_clipper(x) {
+	R = 2200
+	y = diode_network(x / R, R, 10e-9, 0, 1e-16, 0.026)
+}

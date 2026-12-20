@@ -1,0 +1,122 @@
+# After Parker & D'Angelo, DAFx-13 and buchla_lp_gate.m (see buchla_lpg.LICENSE).
+
+y = buchla_lpg(x, cv, offset, trim, fb, mode, fbnorm, nl) {
+	i, rising = led_current(cv, offset, trim)
+	R = vactrol(i, rising)
+	y = lpg_filter(x, R, fb, mode, fbnorm, nl)
+}
+
+i, rising = led_current(cv, offset, trim) {
+	R3 = 150e3
+	R4 = 470e3
+	R5 = 100e3
+	R = 33e3 + 20e3 * min(1, max(0, trim))
+	Cc = 2e-9
+	VB = 3.9
+	G = 2e5
+
+	# High shelf on the CV input.
+	v = min(10, max(-10, cv))
+	k = 2 * fs * Cc
+	dv = v - delay1(v)
+	z = delay1(hp)
+	hp = ((k * R4 - 1) * z + k * R5 * dv) / (1 + k * R4)
+	@v = 0
+	@hp = 0
+	Ia = (v + hp) / R5 + 15 * min(1, max(0, offset)) / R3
+
+	# The entire knee around zero falls below the 10 µA floor.
+	alpha = 1 + R * (1 / R3 + 1 / R5)
+	beta = (1 / alpha - 1) / R - 1 / 4700
+	current = if (Ia * R <= VB) {
+		V3 = 6.386 * alpha * 3.9696 * 0.026 / G - Ia * R
+		current = beta * V3 + Ia / alpha
+	} else {
+		current = 0.001 * G * (Ia * R - VB) / (alpha * 470) - beta * VB + Ia / alpha
+	}
+	i = min(40e-3, max(10e-6, current))
+
+	# Preserve the direction of tiny CV changes lost to rounding in R.
+	rising = dv + (hp - z) > 0 && i > 10e-6 && i < 40e-3
+}
+
+R = vactrol(i, rising) {
+	target = 3.464 / pow(i, 1.4) + 1136.212
+	prev = delay1(target)
+	@target = 0
+	tau = if (target < prev || (target == prev && rising)) {
+		tau = 0.0024
+	} else {
+		tau = 0.05
+	}
+	z = delay1(R)
+	R = z + (target + prev - 2 * z) / (1 + 2 * fs * tau)
+	@R = 0
+}
+
+A, B, D, K, gain = lpg_coeffs(R, fb, mode, fbnorm, nl) {
+	C1 = 1e-9
+	C2 = 220e-12
+	C3 = 4.7e-9
+	Ra = if (mode == 2) {
+		Ra = 5e3
+	} else {
+		Ra = 5e6
+	}
+
+	h = 1 / (2 * fs)
+	A = h / (R * C1)
+	B = h / (R * C2)
+	D = (mode == 1) * (C3 / C2)
+	K = 1 / (1 + A + h / (Ra * C1))
+
+	scale, limit = if (mode == 1 && fbnorm) {
+		scale = (2 * C1 + (C2 + C3) * (1 + R / Ra)) / C3
+		limit = 1
+	} else {
+		scale = 1
+		limit = 1 + (2 * C1 + C2) / C3
+	}
+	gain = if (mode == 1 && nl == 0) {
+		gain = min(fb, limit) * scale
+	} else {
+		gain = fb * scale
+	}
+}
+
+y = lpg_filter(x, R, fb, mode, fbnorm, nl) {
+	A, B, D, K, gain = lpg_coeffs(R, fb, mode, fbnorm, nl)
+
+	# Linearize the feedback at the previous output.
+	prev = delay1(y)
+	@y = 0
+	slope, bias, sign = if (nl) {
+		t = tanh(prev)
+		slope = 1 - t * t
+		bias = t - slope * prev
+		sign = -1
+	} else {
+		slope = 1
+		bias = 0
+		sign = 1
+	}
+
+	# Trapezoidal equations with sd scaled by 1 / (2 fs).
+	so = delay1(next_o)
+	sx = delay1(next_x)
+	sd = delay1(next_d)
+	@next_o = 0
+	@next_x = 0
+	@next_d = 0
+
+	# In buchla_lp_gate.m only the denominator flips the sign of F.
+	F = D * gain * slope
+	num = sx + B * x + D * (sd + gain * bias) + (B + F) * K * so
+	den = 1 + 2 * B + D - (B + sign * F) * K * A
+	yx = num / den
+	y = K * (so + A * yx)
+	u = gain * (bias + slope * y) - yx
+	next_d = -sd - 2 * u
+	next_x = sx + 2 * (B * (x - 2 * yx + y) + D * (sd + u))
+	next_o = 2 * y - so
+}

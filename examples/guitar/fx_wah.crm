@@ -1,0 +1,10 @@
+# Reimplemented from Orastron's Brickworks.
+
+include <control.crm>
+include <filters.crm>
+
+y = fx_wah(x, wah) {
+	p = 0.01 * wah
+	fc = one_pole(400 + 1600 * p * p * p, 0.005)
+	y = bp2(x, min(fc, 0.499 * fs), 9)
+}
