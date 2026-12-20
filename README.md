@@ -70,10 +70,11 @@ git clone https://github.com/paolomarrone/Zampogna.git
 cd Zampogna
 npm ci
 npm test
+npm run examples -- -t js pluck
 ```
 
 Use `node src/zampogna-cli.js` in place of `zampogna`.
-Try the [examples](examples),
+Play the [Buchla patch](examples) in your browser,
 explore the [wave digital filters](examples/wdf) or
 [build a plugin with Tibia](examples/tibia).
 
