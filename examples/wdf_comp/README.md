@@ -12,6 +12,10 @@ The script compiles the C++ checked into [crm/](crm/) and downloads the
 on first use. Each circuit compares 8,192 samples before timing. The maximum
 absolute error must stay within `1e-5`.
 
+The [RC lowpass](crm/rc_lowpass) runs twice. The first version uses a
+generic series adaptor. The second combines the source and resistor.
+Both use the same reduced `wdf_compiler` reference.
+
 - The default build needs Git, Clang with C++20 and LLD. Run `./prepare.sh` to build only.
 - Plots need Python 3 and gnuplot. Set `WDF_BENCH_PLOTS=0` to skip them.
 - Use `./benchmark.sh 1000000 3` for three runs of one million samples.
@@ -68,6 +72,22 @@ for RC lowpass. The pinned reference (`b358f22`) uses a resistive source.
 
 All 24 output checks passed. For the diode clipper, the faster implementation
 varied between executions in both builds.
+
+### RC lowpass with a resistive source
+
+We measured both [RC variants](crm/rc_lowpass) again on the same Cortex-A720
+with the same compiler, build flags and timing protocol. Each row includes
+its own measurement of the reduced reference.
+
+| Ciaramella variant | Build | Ciaramella | wdf_compiler | Ratio |
+| --- | --- | ---: | ---: | ---: |
+| Generic | Native + ThinLTO | 5.220 | 1.872 | 2.788 |
+| Reduced | Native + ThinLTO | 1.868 | 1.869 | 0.999 |
+| Generic | `-O3` | 5.952 | 1.867 | 3.188 |
+| Reduced | `-O3` | 2.473 | 1.866 | 1.325 |
+
+The reduced variant matched the reference on all 8,192 validation samples
+at 48 kHz in both builds. See the [12 measurements](results-2027-01-01-rc-reduced.csv).
 
 ## Impulse spectra
 

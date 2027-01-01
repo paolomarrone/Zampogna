@@ -1,0 +1,13 @@
+profile,execution,circuit,ciaramella_ns_per_sample,wdf_compiler_ns_per_sample,max_error
+native_lto,1,RC lowpass,5.212,1.867,2.98023224e-08
+native_lto,1,RC lowpass (reduced),1.868,1.867,0
+o3,1,RC lowpass,5.960,1.867,2.98023224e-08
+o3,1,RC lowpass (reduced),2.507,1.891,0
+native_lto,2,RC lowpass,5.222,1.872,2.98023224e-08
+native_lto,2,RC lowpass (reduced),1.868,1.869,0
+o3,2,RC lowpass,5.927,1.871,2.98023224e-08
+o3,2,RC lowpass (reduced),2.471,1.866,0
+native_lto,3,RC lowpass,5.220,1.931,2.98023224e-08
+native_lto,3,RC lowpass (reduced),1.870,1.871,0
+o3,3,RC lowpass,5.952,1.865,2.98023224e-08
+o3,3,RC lowpass (reduced),2.473,1.866,0
