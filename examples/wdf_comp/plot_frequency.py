@@ -9,6 +9,7 @@ import sys
 
 CIRCUITS = {
 	"rc_lowpass": "RC lowpass",
+	"rc_lowpass_reduced": "RC lowpass (reduced)",
 	"preamp_eq": "Pre-amp EQ",
 	"diode_clipper": "Diode clipper, 1 V impulse",
 	"baxandall_eq": "Baxandall EQ, controls at 0.5",

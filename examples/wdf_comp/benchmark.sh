@@ -42,6 +42,7 @@ run_benchmark() {
 }
 
 run_benchmark rc_lowpass
+run_benchmark rc_lowpass_reduced
 run_benchmark preamp_eq
 run_benchmark diode_clipper
 run_benchmark baxandall_eq

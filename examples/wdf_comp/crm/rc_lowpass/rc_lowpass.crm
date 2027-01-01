@@ -29,3 +29,18 @@ y = paper_rc_lowpass(x) {
 
 	y = 0.5 * (aC + bC)
 }
+
+# The source and its series resistor share a single port.
+b = wdf_resistive_voltage_source_root(a, voltage, R, R0) {
+	ce = 2 * R0 / (R + R0)
+	ca = 1 - ce
+	b = ca * a - ce * voltage
+}
+
+y = paper_rc_lowpass_reduced(x) {
+	bC, RC = wdf_capacitor(aC, 1e-6)
+	aC = wdf_resistive_voltage_source_root(bC, x, 1000, RC)
+	@aC = 0
+
+	y = 0.5 * (aC + bC)
+}

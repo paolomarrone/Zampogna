@@ -93,8 +93,10 @@ const clipCompare = example('clipper')
 const sidechain = example('sidechain')
 const spring = example('spring')
 
+const paperRC = comparison('rc_lowpass')
+const reducedRC = { ...paperRC, name: 'wdf_comp_rc_lowpass_reduced', entry: 'paper_rc_lowpass_reduced' }
 const comparisons = [
-	comparison('rc_lowpass'),
+	paperRC, reducedRC,
 	comparison('preamp_eq'),
 	comparison('diode_clipper', {}, { wdf_log: Math.log, wdf_sign: Math.sign, wdf_omega4: omega4 }),
 	comparison('baxandall_eq', { bass: 0.5, treble: 0.5 }, {
@@ -899,6 +901,27 @@ test('an external without arguments is ready before control expressions use it',
 		assert.equal(output[0], g + 2)
 	}
 	assert.equal(calls, 1)
+})
+
+test('both RC topologies follow the signed bilinear lowpass across buffers', () => {
+	const input = Float32Array.from({ length: 2048 }, (_, i) => i < 1024 ? 1 : Math.sin(i * 0.17))
+	for (const sampleRate of [44100, 48000, 96000]) {
+		// Direct form for the reference polarity, H(s) = -1 / (1 + s RC).
+		const b = 1 / (1 + 2 * sampleRate * 1000 * 1e-6)
+		const expected = new Float64Array(input.length)
+		expected[0] = -b * input[0]
+		for (let i = 1; i < input.length; i++)
+			expected[i] = (1 - 2 * b) * expected[i - 1] - b * (input[i] + input[i - 1])
+
+		for (const circuit of [paperRC, reducedRC]) {
+			const processor = createProcessor({ ...circuit, sampleRate })
+			const output = render(processor, input, [1, 63, 960, 128, 896])
+			for (let i = 0; i < input.length; i++)
+				near(output[i], expected[i])
+			processor.instance.reset()
+			assert.deepEqual(render(processor, input, [input.length]), output)
+		}
+	}
 })
 
 test('examples generate every target', () => {

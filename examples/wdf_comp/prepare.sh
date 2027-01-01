@@ -68,13 +68,15 @@ if [[ -n ${CXXFLAGS:-} ]]; then
 fi
 printf 'flags: %s\n' "${flags[*]}"
 
-"$cxx" "${flags[@]}" \
-	-I "$benchmark_dir" \
-	-I "$crm_dir/rc_lowpass/generated" \
-	-I "$reference_dir/tests/rc_lowpass" \
-	"$benchmark_dir/rc_lowpass.cpp" \
-	"$crm_dir/rc_lowpass/generated/paper_rc_lowpass.cpp" \
-	-o "$binary_dir/rc_lowpass"
+for circuit in rc_lowpass rc_lowpass_reduced; do
+	"$cxx" "${flags[@]}" \
+		-I "$benchmark_dir" \
+		-I "$crm_dir/rc_lowpass/generated" \
+		-I "$reference_dir/tests/rc_lowpass" \
+		"$benchmark_dir/$circuit.cpp" \
+		"$crm_dir/rc_lowpass/generated/paper_$circuit.cpp" \
+		-o "$binary_dir/$circuit"
+done
 
 "$cxx" "${flags[@]}" \
 	-I "$benchmark_dir" \
