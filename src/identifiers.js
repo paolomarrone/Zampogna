@@ -57,7 +57,7 @@ const targets = {
 	},
 	MATLAB: {
 		keywords: matlabKeywords,
-		reserved: ['length', 'zeros', 'mod', 'rem', 'int32', 'int64', 'double', 'single',
+		reserved: ['length', 'zeros', 'mod', 'rem', 'int64', 'double', 'single',
 			'fix', 'bitand', 'min', 'max', 'abs']
 	}
 }

@@ -10,7 +10,7 @@ const { compile } = require('../src/zampogna')
 const source = `int a, int b, bool active = probe(int x, int n, bool on) {
 	a = delay1(n) % 10
 	b = if (on) {
-		b = (x / (-1)) % 10
+		b = (x / (-2)) % 10
 	} else {
 		b = n % 10
 	}
@@ -42,7 +42,7 @@ int main(void) {
 			${c ? 'probe_reset(&p);' : 'p.reset();'}
 		${c ? 'probe_process(&p, ' : 'p.process('}x, a, b, active, 2);
 		assert(a[0] == 7 && a[1] == (i == 0 ? 7 : -2));
-		assert(b[0] == (i == 0 ? -8 : -2) && b[1] == (i == 0 ? -9 : -2));
+		assert(b[0] == (i == 0 ? 4 : -2) && b[1] == (i == 0 ? -9 : -2));
 		assert(active[0] == (i == 0) && active[1] == active[0]);
 	}
 	return 0;

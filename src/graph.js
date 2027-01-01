@@ -31,9 +31,15 @@ function reads(node) {
 	return node.guards?.length ? node.inputs.concat(node.guards.map(([s]) => s)) : node.inputs
 }
 
+// The enclosing tests may exclude a zero divisor or an out-of-range cast.
+function guardedInteger({ guards, type, op }) {
+	return guards?.length && type === 'int' &&
+		(op === 'DIV_EXPR' || op === 'MOD_EXPR' || op === 'CAST_EXPR')
+}
+
 // A reset call needs its activation signal even when it has no arguments.
 function operands(node) {
-	return node.resetCall === undefined ? node.inputs : reads(node)
+	return node.resetCall !== undefined || guardedInteger(node) ? reads(node) : node.inputs
 }
 
 function consumers(graph) {
@@ -224,4 +230,4 @@ function prune(graph, state = []) {
 	return { ...graph, nodes }
 }
 
-module.exports = { prepare, producers, consumers, reads, operands, valueNumbers, commonPrefix, prune }
+module.exports = { prepare, producers, consumers, reads, operands, guardedInteger, valueNumbers, commonPrefix, prune }

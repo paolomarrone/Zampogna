@@ -61,21 +61,6 @@ function numbers(target, unique, symbols) {
 		return text + (/[.e]/.test(text) ? 'f' : '.0f')
 	}
 
-	// Emit a helper only if the graph uses it. Its arguments are evaluated once.
-	function call(key, parameters, body, args) {
-		if (!names.has(key)) {
-			const name = unique('crm_' + key)
-			names.set(key, name)
-			if (matlab)
-				helpers.push('function y = ' + name + '(' + parameters + ')\n' + body + '\nend')
-			else {
-				const prefix = d ? 'private static int ' : 'static inline int32_t '
-				helpers.push(prefix + name + '(' + parameters + ') {\n' + body + '\n}')
-			}
-		}
-		return names.get(key) + '(' + args.join(', ') + ')'
-	}
-
 	function cast(to, from, x) {
 		if (to === from)
 			return x
@@ -88,58 +73,33 @@ function numbers(target, unique, symbols) {
 				return '(' + x + ' ? 1 : 0)'
 			return '(' + x + ' ? 1.0f : 0.0f)'
 		}
-		if (to === 'float') {
-			if (js)
-				return 'Math.fround(' + x + ')'
-			if (matlab)
-				return 'double(single(' + x + '))'
-			return (d ? 'cast(float)(' : '(float)(') + x + ')'
-		}
-
-		// Truncate toward zero. Saturate before converting to avoid an
-		// out-of-range C cast, and map NaN to zero on every target.
 		if (js)
-			return '(Math.max(-2147483648, Math.min(2147483647, ' + x + ')) | 0)'
+			return to === 'int' ? '(' + x + ' | 0)' : 'Math.fround(' + x + ')'
 		if (matlab)
-			return 'double(int32(fix(' + x + ')))'
-		return call('int', 'float x',
-			'\tif (x != x) return 0;\n' +
-			'\tif (x >= 2147483648.0f) return 2147483647;\n' +
-			'\tif (x <= -2147483648.0f) return -2147483647 - 1;\n' +
-			'\treturn ' + (d ? 'cast(int)x' : '(int32_t)x') + ';', [x])
+			return to === 'int' ? '(fix(' + x + ') + 0)' : 'double(single(' + x + '))'
+		return (d ? 'cast' : '') + '(' + type(to) + ')(' + x + ')'
 	}
 
 	function builtin(name, args) {
-		if (js) {
-			const expr = 'Math.' + name + '(' + args.join(', ') + ')'
-			return name === 'abs' ? '(' + expr + ' | 0)' : expr
+		if (js || matlab) {
+			const expr = (js ? 'Math.' : '') + name + '(' + args.join(', ') + ')'
+			if (name !== 'abs')
+				return expr
+			return js ? '(' + expr + ' | 0)' : wrap(expr)
 		}
-		if (matlab) {
-			const expr = name + '(' + args.join(', ') + ')'
-			return name === 'abs' ? wrap(expr) : expr
-		}
-		if (name === 'abs')
-			return call('abs', integer + ' a',
-				'\tif (a == (-2147483647 - 1)) return a;\n\treturn a < 0 ? -a : a;', args)
-		const cmp = name === 'min' ? '<' : '>'
-		return call(name, integer + ' a, ' + integer + ' b', '\treturn a ' + cmp + ' b ? a : b;', args)
-	}
 
-	function divide(op, a, b) {
-		if (js)
-			return '((' + a + ' ' + op + ' ' + b + ') | 0)'
-		const div = op === '/'
-		const key = div ? 'div' : 'rem'
-		if (matlab) {
-			// A negative multiple can give rem() a negative zero. Ints have one zero.
-			const result = div ? wrap('fix(a / b)') : 'rem(a, b) + 0'
-			return call(key, 'a, b', '  if b == 0\n    y = 0;\n  else\n    y = ' +
-				result + ';\n  end', [a, b])
+		// Native helpers evaluate each operand once.
+		if (!names.has(name)) {
+			const id = unique('crm_' + name)
+			const prefix = d ? 'private static int ' : 'static inline int32_t '
+			const params = args.length === 1 ? integer + ' a' : integer + ' a, ' + integer + ' b'
+			const body = name === 'abs'
+				? '\tif (a == (-2147483647 - 1)) return a;\n\treturn a < 0 ? -a : a;'
+				: '\treturn a ' + (name === 'min' ? '<' : '>') + ' b ? a : b;'
+			helpers.push(prefix + id + '(' + params + ') {\n' + body + '\n}')
+			names.set(name, id)
 		}
-		return call(key, integer + ' a, ' + integer + ' b',
-			'\tif (b == 0) return 0;\n' +
-			'\tif (a == (-2147483647 - 1) && b == -1) return ' + (div ? 'a' : '0') + ';\n' +
-			'\treturn a ' + op + ' b;', [a, b])
+		return names.get(name) + '(' + args.join(', ') + ')'
 	}
 
 	function wrap(x) {
@@ -147,19 +107,23 @@ function numbers(target, unique, symbols) {
 	}
 
 	function arithmetic(op, a, b) {
-		if (op === '/' || op === '%')
-			return divide(op, a, b)
-		if (js && op === '*')
-			return 'Math.imul(' + a + ', ' + b + ')'
-		if (matlab && op === '*')
-			return wrap('double(bitand(int64(' + a + ') * int64(' + b + '), int64(4294967295)))')
-		// Unsigned arithmetic avoids signed overflow in C and C++.
-		if (c || cpp)
-			return '((int32_t)((uint32_t)(' + a + ') ' + op + ' (uint32_t)(' + b + ')))'
 		const expr = '(' + a + ' ' + op + ' ' + b + ')'
-		if (matlab)
+		if (js)
+			return op === '*' ? 'Math.imul(' + a + ', ' + b + ')' : '(' + expr + ' | 0)'
+		if (matlab) {
+			// Normalize negative zero after truncation and remainder.
+			if (op === '/')
+				return '(fix(' + expr + ') + 0)'
+			if (op === '%')
+				return '(rem(' + a + ', ' + b + ') + 0)'
+			if (op === '*')
+				return wrap('double(bitand(int64(' + a + ') * int64(' + b + '), int64(4294967295)))')
 			return wrap(expr)
-		return js ? '(' + expr + ' | 0)' : expr
+		}
+		if (d || op === '/' || op === '%')
+			return expr
+		// Unsigned arithmetic avoids signed overflow in C and C++.
+		return '((int32_t)((uint32_t)(' + a + ') ' + op + ' (uint32_t)(' + b + ')))'
 	}
 
 	function expression(node, args, inputType) {

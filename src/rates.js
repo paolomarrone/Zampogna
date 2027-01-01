@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { producers, consumers, reads } = require('./graph')
+const { producers, consumers, guardedInteger, reads } = require('./graph')
 
 const rank = { constant: 0, sampleRate: 1, control: 2, audio: 3 }
 
@@ -52,12 +52,6 @@ function updateRates(graph, state) {
 					? fastest(rates, inputs, 'sampleRate')
 					: fastest(rates, reads(node), 'control')
 				break
-			case 'CAST_EXPR':
-			case 'DIV_EXPR':
-			case 'MOD_EXPR':
-				// Integer conversions and division may need a runtime helper.
-				rates[output] = fastest(rates, inputs, node.type === 'int' ? 'sampleRate' : 'constant')
-				break
 			case 'MIN_EXPR':
 			case 'MAX_EXPR':
 			case 'ABS_EXPR':
@@ -65,7 +59,10 @@ function updateRates(graph, state) {
 				rates[output] = fastest(rates, inputs, 'sampleRate')
 				break
 			default:
-				rates[output] = fastest(rates, inputs)
+				// Static initializers cannot be guarded, even by a constant test.
+				rates[output] = guardedInteger(node)
+					? fastest(rates, reads(node), 'sampleRate')
+					: fastest(rates, inputs)
 		}
 	}
 	return rates

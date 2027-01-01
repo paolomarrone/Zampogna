@@ -15,6 +15,7 @@
 
 'use strict'
 
+const { validNumber } = require('./semantics')
 const { producers, valueNumbers, commonPrefix, prune } = require('./graph')
 
 const passes = ['foldConstants', 'simplifyAlgebra', 'copyPropagation', 'constantBranches', 'cse', 'sink']
@@ -62,12 +63,22 @@ const operations = {
 function cast(type, value) {
 	if (type === 'bool')
 		return Number(value !== 0)
-	if (type === 'int')
-		return Math.max(-2147483648, Math.min(2147483647, value)) | 0
+	if (type === 'int') {
+		const n = Math.trunc(value)
+		if (!validNumber('int', n))
+			throw new Error('Constant out of range for int: ' + value)
+		return n | 0
+	}
 	return Math.fround(value)
 }
 
 function fold({ op, type }, args, inputType) {
+	if (type === 'int' && (op === 'DIV_EXPR' || op === 'MOD_EXPR')) {
+		if (args[1] === 0)
+			throw new Error('Integer division by zero')
+		if (args[0] === -2147483648 && args[1] === -1)
+			throw new Error('Integer division overflow')
+	}
 	if (!args.every(Number.isFinite))
 		return
 	if (op === 'CAST_EXPR') {
@@ -84,7 +95,7 @@ function fold({ op, type }, args, inputType) {
 	if (!evaluate)
 		return
 	if (inputType === 'int') {
-		// Truncate quotients, wrap overflow and map division by zero to 0.
+		// Truncate quotients and wrap arithmetic to 32 bits.
 		if (op === 'TIMES_EXPR')
 			return Math.imul(...args)
 		return evaluate(...args) | 0
@@ -158,12 +169,15 @@ function simplify(graph, options, keep) {
 				continue
 			}
 		}
-		if (!options.foldConstants)
+		// A guard can rule out invalid operands, e.g. a zero divisor at reset.
+		if (node.guards?.some(([s, side]) => constants[resolve(s)] === side))
 			continue
+		// Check constant operands even when folding is disabled.
 		const value = fold(node, inputs.map(s => constants[s]), source[input].type)
 		if (value !== undefined) {
 			constants[output] = value
-			folded.set(node.id, value)
+			if (options.foldConstants)
+				folded.set(node.id, value)
 		}
 	}
 

@@ -120,19 +120,27 @@ Arithmetic and ordered comparisons require matching numeric types.
 error. Equality also accepts booleans. Comparisons return `bool`, the
 required type for conditions and the operands of `!`, `&&` and `||`.
 
-Integer arithmetic wraps at 32 bits. Integer division truncates toward zero.
-The remainder operator `%` takes integers and follows the dividend's sign.
-Integer division and remainder return zero for a zero divisor.
+Integer addition, subtraction, negation and multiplication wrap at 32 bits.
+Integer division truncates toward zero. The remainder operator `%` takes
+integers and follows the dividend's sign.
 `abs`, `min` and `max` accept integers as well as floats. The absolute value
 of the most negative integer wraps to that same integer.
+
+Integer `/` and `%` follow C. The divisor must be nonzero and the quotient
+must fit in a signed 32-bit integer. This excludes `-2147483648 / -1`
+and `-2147483648 % -1`.
 
 Conversions are explicit.
 
 - `bool(x)` tests for a nonzero value.
-- `int(x)` truncates a float toward zero, clamps to the signed 32-bit range
-  and maps NaN to zero.
+- `int(x)` truncates toward zero. The input must be finite and the truncated
+  value must fit in a signed 32-bit integer.
 - `float(n)` rounds an integer to single precision.
 - `int(b)` and `float(b)` convert false and true to zero and one.
+
+Zampogna diagnoses invalid constant operands where possible. Generated
+code performs no range or divisor checks. Violating these preconditions
+at runtime gives undefined behavior.
 
 C, C++ and D use single precision for `float`. JavaScript and MATLAB use
 double precision for intermediate arithmetic. Audio inputs convert per

@@ -76,22 +76,78 @@ test('casts and constants of different types keep separate graph identities', ()
 	check(source, [[-1.9, 0, 0.3]], [[0, 1, 1], [0, 1, 1], [1, 0, 1]])
 })
 
-test('integer operations use 32 bits and division truncates toward zero', () => {
-	check(`int q, int r, int product, bool wraps, int low = probe(int n, int d) {
+test('integer division and casts truncate toward zero', () => {
+	check(`int q, int r, int n = probe(x, int d) {
+		n = int(x)
 		q = n / d
 		r = n % d
+	}`, [[-7.9, 7.9, -6.5, 0.1, -2147483648], [3, -3, -3, 1, 2]],
+	[[-2, -2, 2, 0, -1073741824], [-1, 1, 0, 0, 0], [-7, 7, -6, 0, -2147483648]])
+})
+
+test('integer addition, negation and multiplication wrap at 32 bits', () => {
+	check(`int product, bool wraps, int low = probe(int n) {
 		product = (n * 2147483647) % 17
 		wraps = 2147483647 + 1 == -2147483648
 		low = -(-2147483648)
-	}`, [[-7, 7, 0, -2147483648, 16777215], [3, -3, 0, -1, 1]],
-	[[-2, -2, 0, -2147483648, 16777215], [-1, 1, 0, 0, 0],
-		[-7, 7, 0, -2147483648, 16777215].map(x => Math.imul(x, 2147483647) % 17),
-		[1, 1, 1, 1, 1], Array(5).fill(-2147483648)])
+	}`, [[-7, 7, 16777215]], [[-7, 7, 16777215].map(x => Math.imul(x, 2147483647) % 17),
+		[1, 1, 1], Array(3).fill(-2147483648)])
 })
 
-test('float to int saturates and maps NaN to zero', () => {
-	check('int y = probe(x) { y = int(x) % 100; }',
-		[[Infinity, -Infinity, NaN, -2.9, 1.8]], [[47, -48, 0, -2, 1]])
+test('invalid constant operands fail independently of optimization', () => {
+	for (const [expr, error] of [
+		['n / 0', /division by zero/],
+		['n % (2 - 2)', /division by zero/],
+		['-2147483648 / -1', /division overflow/],
+		['-2147483648 % -1', /division overflow/],
+		['int(2147483648.0)', /out of range/],
+		['int(-2147483904.0)', /out of range/]
+	]) {
+		const source = `int y = probe(int n) { _ = n; y = ${expr}; }`
+		for (const optimizations of [false, true])
+			assert.throws(() => zampogna.compile(source, 'probe', 'C', { optimizations }), error)
+	}
+})
+
+test('native casts, division and remainder use the target operators directly', () => {
+	const source = 'int q, int r = probe(x, int d) { q = int(x) / d; r = int(x) % d; }'
+	for (const target of ['C', 'cpp', 'd']) {
+		const code = zampogna.compile(source, 'probe', target).at(-1).str
+		assert.doesNotMatch(code, /crm_|214748364/)
+		assert.match(code, target === 'd' ? /cast\(int\)/ : /\(int32_t\)/)
+		assert.match(code, / \/ /)
+		assert.match(code, / % /)
+	}
+})
+
+test('a faster guard keeps integer operations in the active branch', () => {
+	const source = `int y = probe(bool enabled, int d, x) {
+		y = if (on) { y = int(x) / d + 10 % d; } else { y = 0; }
+		bool on = enabled && d != 0
+	}`
+	const flat = zampogna.flatten(zampogna.buildGraph(source), 'probe')
+	for (const optimizations of [false, true]) {
+		const { process } = zampogna.inspect(flat, { controls: ['d', 'x'], optimizations }).optimized
+		const on = process.nodes.find(n => n.name === 'on').outputs[0]
+		for (const op of ['CAST_EXPR', 'DIV_EXPR', 'MOD_EXPR']) {
+			const node = process.nodes.find(n => n.op === op)
+			assert.equal(process.rates[node.outputs[0]], 'audio')
+			assert.deepEqual(node.guards, [[on, 0]])
+		}
+	}
+})
+
+test('invalid constant operands in a dead branch are never evaluated', () => {
+	check(`int y = probe(int n) {
+		y = if (true) { y = n; } else { y = int(2147483648.0) % 0; }
+	}`, [[1, -2]], [[1, -2]])
+})
+
+test('a zero initial divisor is valid in an inactive reset branch', () => {
+	check(`int y = probe(int d) {
+		int q = if (d != 0) { q = 10 / d; } else { q = 5; }
+		y = delay1(q)
+	}`, [[5, 0, 2, 1]], [[5, 2, 5, 5]])
 })
 
 test('typed delay state survives inactive arms, block boundaries and reset', () => {
@@ -149,7 +205,7 @@ test('integer control defaults and delay initializers keep the same low bits', (
 	assert.match(header.str, /int32_t n;/)
 	assert.match(header.str, /int32_t n_z1;/)
 	assert.match(code.str, /instance->n = 16777217;/)
-	assert.match(code.str, /instance->n = crm_int\(value\);/)
+	assert.match(code.str, /instance->n = \(int32_t\)\(value\);/)
 })
 
 test('type errors identify the source file, line and operation', () => {
