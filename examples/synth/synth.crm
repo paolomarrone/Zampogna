@@ -6,9 +6,9 @@ include <osc.crm>
 include <env.crm>
 
 hz = synth_pitch(note, tune, portamento) {
-	target = tune * pow(2, (note - 69) / 12)
+	target = tune * pow(2.0, (note - 69.0) / 12.0)
 	# Portamento is the 0–90% glide time in ms.
-	hz = one_pole(target, 0.001 * portamento / log(10))
+	hz = one_pole(target, 0.001 * portamento / log(10.0))
 }
 
 y = synth_filter(x, cutoff, resonance) {

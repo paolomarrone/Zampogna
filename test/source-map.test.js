@@ -4,7 +4,7 @@ const { buildGraph, flatten, inspect, compileGraph } = require('../src/zampogna'
 
 test('a range indexes the original file, including comments, CRLF and continuations', () => {
 	const main = 'include "gain.crm"\r\ny = main(x) { y = gain(x); }'
-	const gain = '# 🎧\r\ny = gain(x) { y = x * ...\r\n  delay1(y); @y = 0; }'
+	const gain = '# 🎧\r\ny = gain(x) { y = x * ...\r\n  delay1(y); @y = 0.0; }'
 	const options = {
 		filename: 'input.crm', resolve: (_, path) => path,
 		readFile: path => path === 'gain.crm' ? gain : undefined
@@ -46,7 +46,7 @@ test('multiple calls share computations but keep separate state and source ident
 })
 
 test('init and process have separate sets of common expressions', () => {
-	const code = 'y = main(x) { y = delay1(a) + delay1(b); a = x * 2; b = x * 3; @a = 1; @b = 1; }'
+	const code = 'y = main(x) { y = delay1(a) + delay1(b); a = x * 2.0; b = x * 3.0; @a = 1.0; @b = 1.0; }'
 	const flat = flatten(buildGraph(code), 'main')
 	const { sourceMap, prepared, optimized } = inspect(flat, { sourceMap: true })
 	const constants = prepared.init.nodes.filter(n => n.value === 1)
@@ -59,8 +59,8 @@ test('init and process have separate sets of common expressions', () => {
 test('references bind to their own scope even when names repeat', () => {
 	const code = `y = main(x) {
 		y = inner(x) { y = x + a; }
-		y = if (x) { y = inner(x); } else { y = a; }
-		a = 1
+		y = if (bool(x)) { y = inner(x); } else { y = a; }
+		a = 1.0
 	}`
 	const { definitions, sourceMap } = buildGraph(code, { sourceMap: true })
 	const [, main, inner] = definitions

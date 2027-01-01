@@ -5,7 +5,7 @@ y = gain(x, level) {
 }
 
 y = dry_wet(dry, wet, mix) {
-	y = if (mix == 1) {
+	y = if (mix == 1.0) {
 		y = wet
 	} else {
 		y = dry + mix * (wet - dry)
@@ -21,12 +21,12 @@ l, r = pan(x, position) {
 }
 
 l, r = balance(xl, xr, position) {
-	gl, gr = if (position > 0) {
-		gl = 1 - position
-		gr = 1
+	gl, gr = if (position > 0.0) {
+		gl = 1.0 - position
+		gr = 1.0
 	} else {
-		gl = 1
-		gr = 1 + position
+		gl = 1.0
+		gr = 1.0 + position
 	}
 	l = xl * gl
 	r = xr * gr

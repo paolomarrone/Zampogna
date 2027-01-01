@@ -30,6 +30,69 @@ zampogna -i lowpass -c a -V a=0.25 -t C lowpass.crm
 Put each include on its own line outside blocks. Files share one global scope
 and load once per compilation.
 
+## Types
+
+An omitted type means `float` on inputs, outputs, local signals and constants.
+Declare each type once. A block body uses the output types from its signature.
+In an `if`, both branches use the types on the left of the `if`.
+
+| Type | Literals | Meaning |
+| --- | --- | --- |
+| `float` | `0.0`, `1.5`, `1e-6` | Floating point, also the type of `fs` |
+| `int` | `0`, `-1`, `48000` | Signed 32-bit integer |
+| `bool` | `true`, `false` | Logical value |
+
+```text
+int index, bool wrap = counter(int length) {
+    int prev = delay1(index)
+    index = (prev + 1) % length
+    wrap = index == 0
+    @index = -1
+}
+```
+
+`delay1` preserves its input type. An initializer such as `@index` must have
+the same type as its signal. A block may have several definitions with
+different input types or arities. Calls select an exact match. An entry
+selected by name must have a single definition.
+
+Arithmetic and ordered comparisons require two numbers of the same type.
+Equality also accepts two booleans. Comparisons produce `bool`. Conditions
+and the operands of `!`, `&&` and `||` must be boolean. For example, use
+`float(x > 0.0)` to turn a positive sample into a gain of one.
+
+Integer arithmetic wraps at 32 bits. Integer division truncates toward zero.
+The remainder operator `%` takes integers and follows the dividend's sign.
+Integer division and remainder return zero for a zero divisor.
+`abs`, `min` and `max` accept integers as well as floats. The absolute value
+of the most negative integer wraps to that same integer.
+
+Conversions are explicit.
+
+- `bool(x)` tests for a nonzero value.
+- `int(x)` truncates a float toward zero, clamps to the signed 32-bit range
+  and maps NaN to zero.
+- `float(n)` rounds an integer to single precision.
+- `int(b)` and `float(b)` convert false and true to zero and one.
+
+C, C++ and D use single precision for float signals. JavaScript and MATLAB
+keep their usual double precision for intermediate float arithmetic.
+Audio buffers and parameter APIs stay numeric. Each audio input converts
+to its declared type per sample. Native setters convert controls on write.
+JavaScript and MATLAB convert controls once per buffer. Boolean outputs
+produce zero or one. Integer defaults retain all 32 bits internally.
+A float parameter API can lose precision for integers above 2²⁴.
+For `-V`, use `0` or `1` for a boolean and an in-range integer for an
+integer input. The JavaScript API also accepts boolean initial values.
+
+### Migrating float-only code
+
+Write `1.0 - a` and `@y = 0.0` for float signals. Scientific notation
+already denotes a float. Declare flags as `bool` or convert a numeric
+condition explicitly. Use `float(flag)` when a flag enters a numeric
+expression. In particular, `1 / 2` now evaluates to zero. Write
+`1.0 / 2.0` to obtain one half.
+
 ## Controls and state
 
 Initialize each C instance once. C++ does this on construction.
@@ -58,11 +121,11 @@ when its branch runs. Reset initializes all live delays on the next buffer,
 including those in inactive branches.
 
 ```text
-y = gated(x, enabled) {
+y = gated(x, bool enabled) {
     y = if (enabled) {
         y = delay1(x)
     } else {
-        y = 0
+        y = 0.0
     }
 }
 ```
@@ -88,8 +151,10 @@ node src/zampogna-cli.js -t C -i eq3 -c bass,mid,treble,trim \
 Pass the Brickworks include directory to the C compiler. Link with `-lm`
 where required.
 
-Ciaramella blocks take precedence over bindings. Unknown calls retain their
-name and produce a warning. Supply a matching function in the target language.
+External functions accept and return floats. Bindings for `abs`, `min` and
+`max` apply to their float signatures. Ciaramella blocks take precedence
+over bindings. Unknown calls retain their name and produce a warning.
+Supply a matching function in the target language.
 
 External functions with arguments must be pure. Zampogna may share identical
 calls. A zero-argument external call such as `seed()` runs on first use and
@@ -100,8 +165,8 @@ Independent calls can run in either order.
 
 | Pass | Effect |
 | --- | --- |
-| `foldConstants` | Evaluate constants when float and double results agree at float precision |
-| `simplifyAlgebra` | Simplify `-(-x)`, `1 * x`, `x * 1`, `x / 1` and `x - 0` |
+| `foldConstants` | Evaluate integer constants, and fold float expressions and casts when target precisions agree |
+| `simplifyAlgebra` | Simplify double negation, multiplication or division by one and subtraction of positive zero |
 | `copyPropagation` | Remove private aliases such as `t = x` |
 | `constantBranches` | Select the live arm of an `if` with a known condition |
 | `cse` | Share common expressions within a branch and rate |
@@ -166,6 +231,8 @@ Each output of an `if` has its own node with inputs `[condition, then, else]`.
 | Field | Meaning |
 | --- | --- |
 | `node.inputs`, `node.outputs` | Signal IDs read and produced by a node |
+| `node.types` | In `buildGraph` and `flatten`, one type per output in `node.outputs` order. |
+| `node.type` | In `inspect`, each node has one output and a single type. |
 | `node.guards` | Optional enclosing branches, outermost first. Each pair is `[conditionSignal, arm]`, with 0 for then and 1 for else. |
 | `rates[signalId]` | `constant`, `sampleRate`, `control` or `audio` |
 | `controls[nodeId]` | Control dependencies in the optimized graph |
@@ -176,7 +243,8 @@ Each output of an `if` has its own node with inputs `[condition, then, else]`.
 Pass `sourceMap: true` to `buildGraph` to get `program.sourceMap`.
 `definitions[id]` locates a block name. `nodes[id]` lists the occurrences
 of a node, including references to a variable. Use the definition node ID
-or a flat node's `origin`. Each range selects `files[file].slice(start, end)`.
+or a flat node's `origin`. Each location includes a one-based `line` and
+a range that selects `files[file].slice(start, end)`.
 
 With the same option, `inspect` returns a separate `sourceMap`.
 For a shared expression, `sourceMap.process[id]` or `sourceMap.init[id]`

@@ -1,5 +1,5 @@
 b, R0 = wdf_resistor(_, R) {
-	b = 0
+	b = 0.0
 	R0 = R
 }
 
@@ -9,7 +9,7 @@ b, R0 = wdf_capacitor(a, C) {
 }
 
 b = wdf_voltage_source_root(a, voltage) {
-	b = 2 * voltage - a
+	b = 2.0 * voltage - a
 }
 
 bu, bl, br, R0 = wdf_3port_series(au, al, ar, Rl, Rr) {
@@ -21,26 +21,26 @@ bu, bl, br, R0 = wdf_3port_series(au, al, ar, Rl, Rr) {
 }
 
 y = paper_rc_lowpass(x) {
-	bR, RR = wdf_resistor(aR, 1000)
+	bR, RR = wdf_resistor(aR, 1000.0)
 	bC, RC = wdf_capacitor(aC, 1e-6)
 	bV = wdf_voltage_source_root(aV, x)
 	aV, aR, aC, _ = wdf_3port_series(bV, bR, bC, RR, RC)
-	@aC = 0
+	@aC = 0.0
 
 	y = 0.5 * (aC + bC)
 }
 
 # The source and its series resistor share a single port.
 b = wdf_resistive_voltage_source_root(a, voltage, R, R0) {
-	ce = 2 * R0 / (R + R0)
-	ca = 1 - ce
+	ce = 2.0 * R0 / (R + R0)
+	ca = 1.0 - ce
 	b = ca * a - ce * voltage
 }
 
 y = paper_rc_lowpass_reduced(x) {
 	bC, RC = wdf_capacitor(aC, 1e-6)
-	aC = wdf_resistive_voltage_source_root(bC, x, 1000, RC)
-	@aC = 0
+	aC = wdf_resistive_voltage_source_root(bC, x, 1000.0, RC)
+	@aC = 0.0
 
 	y = 0.5 * (aC + bC)
 }

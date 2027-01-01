@@ -5,12 +5,12 @@ g = prewarp(fc) {
 }
 
 y = lp1_g(x, g) {
-	a = g / (1 + g)
+	a = g / (1.0 + g)
 	z = delay1(s)
 	v = a * (x - z)
 	y = z + v
 	s = y + v
-	@s = 0
+	@s = 0.0
 }
 
 y = lp1(x, fc) {
@@ -22,7 +22,7 @@ y = hp1(x, fc) {
 }
 
 y = ap1(x, fc) {
-	y = 2 * lp1(x, fc) - x
+	y = 2.0 * lp1(x, fc) - x
 }
 
 y = mm1(x, fc, cx, clp) {
@@ -31,7 +31,7 @@ y = mm1(x, fc, cx, clp) {
 
 # Two trapezoidal integrators. k = 1 / Q.
 lp, bp, hp = svf_g(x, g, k) {
-	a1 = 1 / (1 + g * (g + k))
+	a1 = 1.0 / (1.0 + g * (g + k))
 	a2 = g * a1
 	a3 = g * a2
 	z1 = delay1(s1)
@@ -40,14 +40,14 @@ lp, bp, hp = svf_g(x, g, k) {
 	bp = a1 * z1 + a2 * d
 	lp = z2 + a2 * z1 + a3 * d
 	hp = x - k * bp - lp
-	s1 = 2 * bp - z1
-	s2 = 2 * lp - z2
-	@s1 = 0
-	@s2 = 0
+	s1 = 2.0 * bp - z1
+	s2 = 2.0 * lp - z2
+	@s1 = 0.0
+	@s2 = 0.0
 }
 
 lp, bp, hp = svf(x, fc, q) {
-	lp, bp, hp = svf_g(x, prewarp(fc), 1 / q)
+	lp, bp, hp = svf_g(x, prewarp(fc), 1.0 / q)
 }
 
 y = lp2(x, fc, q) {
@@ -63,11 +63,11 @@ y = hp2(x, fc, q) {
 }
 
 y = notch(x, fc, q) {
-	y = x - (1 / q) * bp2(x, fc, q)
+	y = x - (1.0 / q) * bp2(x, fc, q)
 }
 
 y = ap2(x, fc, q) {
-	y = x - 2 * (1 / q) * bp2(x, fc, q)
+	y = x - 2.0 * (1.0 / q) * bp2(x, fc, q)
 }
 
 y = mm2(x, fc, q, cx, clp, cbp, chp) {

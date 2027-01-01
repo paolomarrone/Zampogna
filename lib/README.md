@@ -44,7 +44,7 @@ See [math functions](../REFERENCE.md#math-and-external-functions) for custom bin
 | `mm2(x, fc, q, cx, clp, cbp, chp)` | Weighted sum of input, lowpass, bandpass and highpass |
 
 `prewarp(fc)` returns `g = tan(π fc / fs)`. If you already have `g`, use
-`lp1_g(x, g)` or `lp, bp, hp = svf_g(x, g, k)` with `k = 1 / q`.
+`lp1_g(x, g)` or `lp, bp, hp = svf_g(x, g, k)` with `k = 1.0 / q`.
 
 ## EQ
 

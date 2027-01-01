@@ -1,14 +1,14 @@
 include "diodes.crm"
 
 y = noninv_distortion(x, dist) {
-	v = rc_high(x, 10000, 1e-6)
-	i = rc_high(v, 4700, 4.7e-9) / 4700
+	v = rc_high(x, 10000.0, 1e-6)
+	i = rc_high(v, 4700.0, 4.7e-9) / 4700.0
 	y = v + diode_network(i, 500e3 * dist, 51e-12, 0.568, 2.52e-9, 1.752 * 25.86e-3)
 }
 
 v = rc_high(x, R, C) {
 	b, Rc = wdf_capacitor(a, C)
 	v = R * (x - b) / (R + Rc)
-	a = 2 * (x - v) - b
-	@a = 0
+	a = 2.0 * (x - v) - b
+	@a = 0.0
 }

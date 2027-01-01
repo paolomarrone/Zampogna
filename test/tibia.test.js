@@ -28,7 +28,7 @@ test('Tibia control ranges include the initial values', () => {
 })
 
 test('Tibia generators have no input bus and can have more than two outputs', () => {
-	const source = 'a, b, c = source() { a = 1; b = 2; c = 3; }'
+	const source = 'a, b, c = source() { a = 1.0; b = 2.0; c = 3.0; }'
 	const [, , plugin, json] = compile(source, 'source', 'tibia')
 	assert.doesNotMatch(plugin.str, /inputs\[/)
 	const { buses, parameters } = JSON.parse(json.str).product

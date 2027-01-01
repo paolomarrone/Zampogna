@@ -3,8 +3,12 @@
 #include <{{=h}}>
 {{~}}
 
+{{~it.helpers:h}}
+{{=h}}
+
+{{~}}
 {{~it.constant_rate:c}}
-static const float {{=c}};
+static const {{=c}};
 {{~}}
 
 void {{=it.class_name}}_init({{=it.class_name}} *instance) {
@@ -38,7 +42,7 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 	(void){{=x}};
 	{{~}}
 	{{~it.tracked:c}}
-	if (instance->{{=it.firstRun}} || memcmp(&instance->{{=c.field}}, &instance->{{=c.previous}}, sizeof(float)))
+	if (instance->{{=it.firstRun}} || memcmp(&instance->{{=c.field}}, &instance->{{=c.previous}}, sizeof({{=c.type}})))
 		instance->{{=c.changed}} = 1;
 	{{~}}
 	{{~it.controls_rate:c}}
@@ -59,10 +63,10 @@ void {{=it.class_name}}_process({{=it.class_name}} *instance, {{~it.audio_inputs
 	}
 	{{?}}
 	{{~it.delay_locals:d}}
-	float {{=d.local}} = {{=d.field}};
+	{{=d.type}} {{=d.local}} = {{=d.field}};
 	{{~}}
 	{{~it.test_locals:t}}
-	const float {{=t.local}} = {{=t.condition}};
+	const unsigned char {{=t.local}} = {{=t.condition}};
 	{{~}}
 	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {
 		{{~it.audio_rate:a}}
@@ -89,7 +93,7 @@ float {{=it.class_name}}_get_parameter({{=it.class_name}} *instance, int index) 
 	switch (index) {
 		{{~it.control_inputs:c}}
 		case {{=it.parameter(c)}}:
-			return instance->{{=it.control[c]}};
+			return {{=it.parameters[c].read}};
 		{{~}}
 
 		default:
@@ -102,7 +106,7 @@ void {{=it.class_name}}_set_parameter({{=it.class_name}} *instance, int index, f
 	switch (index) {
 		{{~it.control_inputs:c}}
 		case {{=it.parameter(c)}}:
-			instance->{{=it.control[c]}} = value;
+			instance->{{=it.control[c]}} = {{=it.parameters[c].write}};
 			break;
 		{{~}}
 

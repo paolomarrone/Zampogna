@@ -5,12 +5,12 @@ include <filters.crm>
 
 y = fx_wah(x, wah) {
 	p = 0.01 * wah
-	fc = one_pole(400 + 1600 * p * p * p, 0.005)
-	y = bp2(x, min(fc, 0.499 * fs), 9)
+	fc = one_pole(400.0 + 1600.0 * p * p * p, 0.005)
+	y = bp2(x, min(fc, 0.499 * fs), 9.0)
 }
 
 y = auto_wah(x, position, sensitivity) {
 	env = env_follow(x, 0.005, 0.08)
-	wah = min(1, position + sensitivity * env)
-	y = 0.35 * fx_wah(x, 100 * wah)
+	wah = min(1.0, position + sensitivity * env)
+	y = 0.35 * fx_wah(x, 100.0 * wah)
 }

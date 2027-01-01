@@ -37,28 +37,28 @@ function build(tree, files) {
 	function buildBody(def, block, outer) {
 		const scope = Object.create(outer)
 
-		function add(op, fields, count = 1) {
-			const outputs = Array.from({ length: count }, () => nextSignal++)
-			const node = { id: nextNode++, op, inputs: [], outputs, ...fields }
+		function add(op, fields, types) {
+			const outputs = types.map(() => nextSignal++)
+			const node = { id: nextNode++, op, inputs: [], outputs, types, ...fields }
 			def.nodes.push(node)
 			return node
 		}
 
 		function variable(arg) {
-			const node = add('VAR', { name: arg.val })
+			const node = add('VAR', { name: arg.val }, [arg.type])
 			scope[arg.val] = node
 			record(node, arg)
 			return node.outputs[0]
 		}
 
 		if (!outer)
-			scope.fs = add('SAMPLERATE', { name: 'fs' })
+			scope.fs = add('SAMPLERATE', { name: 'fs' }, ['float'])
 		def.inputs = block.inputs.map(variable)
 
 		// Declare the whole scope before resolving forward references.
 		for (const stmt of block.body) {
 			if (stmt.name === 'BLOCK_DEF')
-				scope[stmt.id.val] = define(stmt.id.val, def.id)
+				scope[stmt.key] = define(stmt.id.val, def.id)
 			else
 				for (const output of stmt.outputs)
 					if (!output.init && output.val !== '_')
@@ -83,44 +83,43 @@ function build(tree, files) {
 			return node.outputs[0]
 		}
 
-		function expression(expr, count = 1) {
+		function expression(expr) {
 			if (expr.name === 'ID' || expr.name === 'SAMPLERATE')
 				return scope[expr.val]
-			if (expr.name === 'NUMBER') {
-				if (!Number.isFinite(expr.val))
-					throw new Error("Invalid number: " + expr.val)
-				return add('NUMBER', { value: expr.val })
-			}
+			if (expr.name === 'UPLUS_EXPR')
+				return expression(expr.args[0])
+			if (expr.name === 'NUMBER')
+				return add('NUMBER', { value: expr.val }, expr.types)
 
 			// Number calls from the outside in, as in the source.
 			if (expr.kind === 'BLOCK_CALL') {
-				const call = add('BLOCK_CALL', { definition: scope[expr.id.val].id }, count)
+				const call = add('BLOCK_CALL', { definition: scope[expr.key].id }, expr.types)
 				call.inputs = expr.args.map(input)
 				return call
 			}
 			const inputs = expr.args.map(input)
 			if (expr.kind === 'FUNC_CALL')
-				return add('EXTERNAL_FUNC_CALL', { name: expr.id.val, inputs })
-			return add(expr.kind || expr.name, { inputs })
+				return add('EXTERNAL_FUNC_CALL', { name: expr.id.val, inputs }, expr.types)
+			return add(expr.kind || expr.name, { inputs }, expr.types)
 		}
 
 		for (const stmt of block.body) {
 			if (stmt.name === 'BLOCK_DEF') {
-				buildBody(scope[stmt.id.val], stmt, scope)
+				buildBody(scope[stmt.key], stmt, scope)
 				continue
 			}
 
-			const count = stmt.outputs.length
+			const types = stmt.outputs.map(p => p.type)
 			let source
 			if (stmt.name === 'ASSIGNMENT')
-				source = expression(stmt.expr, count)
+				source = expression(stmt.expr)
 			else if (stmt.name === 'IF_THEN_ELSE')
 				source = add('IF_THEN_ELSE', {
 					inputs: [input(stmt.condition)],
 					branches: [nested(stmt.if), nested(stmt.else)]
-				}, count)
+				}, types)
 			else
-				source = add('BLOCK_CALL', { definition: nested(stmt) }, count)
+				source = add('BLOCK_CALL', { definition: nested(stmt) }, types)
 			record(source, stmt.expr || stmt)
 
 			for (const [i, output] of stmt.outputs.entries()) {
@@ -143,7 +142,9 @@ function build(tree, files) {
 
 function flatten({ definitions }, entry) {
 	const entries = definitions.filter(d => d.parent === 0)
-	const main = entries.find(d => d.name === entry)
+	const [main, other] = entries.filter(d => d.name === entry)
+	if (other)
+		throw new Error("Ambiguous initial block: " + entry)
 	if (!main)
 		throw new Error("Undefined initial block: " + entry + ". Available blocks: " + entries.map(d => d.name))
 
@@ -171,7 +172,7 @@ function flatten({ definitions }, entry) {
 
 			const copy = {
 				id: nodes.length, op: node.op, instance, origin: node.id,
-				inputs: [], outputs: []
+				inputs: [], outputs: [], types: node.types
 			}
 			nodes.push(copy)
 			for (let i = 0; i < node.outputs.length; i++) {

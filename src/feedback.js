@@ -64,7 +64,7 @@ function component(pending, dependents, start) {
 	return group
 }
 
-// g and !!g select the same arm, but can have different numeric values.
+// Group tests that select the same arm, including repeated negations.
 function predicates(order) {
 	const value = valueNumbers(order)
 	const negations = []

@@ -15,6 +15,8 @@
 
 'use strict'
 
+const { validNumber } = require('./semantics')
+
 // These indexes belong to a single pass. Rebuild them after rewiring.
 function producers(graph) {
 	const index = []
@@ -60,7 +62,7 @@ function valueNumbers(order) {
 			continue
 
 		const literal = op === 'EXTERNAL_FUNC_CALL' ? node.name : node.value
-		const key = [op, literal, ...inputs.map(value)].join(':')
+		const key = [op, node.type, literal, ...inputs.map(value)].join(':')
 		if (!expressions.has(key))
 			expressions.set(key, out)
 		numbers[out] = expressions.get(key)
@@ -81,19 +83,21 @@ function initializeInputs(graph, inputs, initial, ids) {
 			throw new Error("Unknown input for initial value: " + name)
 
 	for (const [name, node] of inputs) {
-		const raw = Object.hasOwn(initial, name) ? initial[name] : 0
+		let raw = Object.hasOwn(initial, name) ? initial[name] : 0
+		if (node.type === 'bool' && typeof raw === 'boolean')
+			raw = Number(raw)
 		const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw
-		if (!Number.isFinite(value))
+		if (!validNumber(node.type, value))
 			throw new Error("Invalid initial value for " + name + ": " + raw)
-		if (Object.is(value, -0)) {
+		if (node.type === 'float' && Object.is(value, -0)) {
 			// JSON drops the sign of -0. Represent it as -(0), as in the source.
 			const zero = ids.signal++
-			graph.nodes.push({ id: ids.node++, op: 'NUMBER', inputs: [], outputs: [zero], value: 0 })
+			graph.nodes.push({ id: ids.node++, op: 'NUMBER', type: 'float', inputs: [], outputs: [zero], value: 0 })
 			node.op = 'UMINUS_EXPR'
 			node.inputs = [zero]
 		} else {
 			node.op = 'NUMBER'
-			node.value = value
+			node.value = value || 0
 		}
 	}
 }
@@ -114,14 +118,14 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 			ids.signal = Math.max(ids.signal, s + 1)
 	}
 
-	for (const { initial, ...node } of flat.nodes) {
+	for (const { initial, types, ...node } of flat.nodes) {
 		if (node.op === 'EXTERNAL_FUNC_CALL' && !node.inputs.length)
 			node.resetCall = node.id
 		if (node.op === 'DELAY1_EXPR')
 			initializers.set(node.outputs[0], node.inputs[0])
 
 		// Split before making the two graphs so both keep the same IDs.
-		for (const scalar of splitOutputs(node, ids)) {
+		for (const scalar of splitOutputs(node, types, ids)) {
 			process.nodes.push(scalar)
 			init.nodes.push(initial === undefined ? { ...scalar } : { ...scalar, inputs: [initial] })
 		}
@@ -151,14 +155,16 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 }
 
 // Each output has its own dependencies. Keep the signal IDs from flattening.
-function splitOutputs(node, ids) {
+function splitOutputs(node, types, ids) {
 	const width = node.outputs.length
-	if (width === 1)
+	if (width === 1) {
+		node.type = types[0]
 		return [node]
+	}
 	const [condition, ...arms] = node.inputs
 	return node.outputs.map((signal, i) => {
 		const inputs = [condition, arms[i], arms[width + i]]
-		return { ...node, id: i ? ids.node++ : node.id, inputs, outputs: [signal] }
+		return { ...node, type: types[i], id: i ? ids.node++ : node.id, inputs, outputs: [signal] }
 	})
 }
 
@@ -197,7 +203,7 @@ function routeDelayUpdates(nodes, ids) {
 			const [condition, branch] = node.guards[i]
 			const inputs = branch === 0 ? [condition, next, state] : [condition, state, next]
 			next = ids.signal++
-			const merge = { id: ids.node++, op: 'IF_THEN_ELSE', inputs, outputs: [next] }
+			const merge = { id: ids.node++, op: 'IF_THEN_ELSE', type: node.type, inputs, outputs: [next] }
 			if (i)
 				merge.guards = node.guards.slice(0, i)
 			nodes.push(merge)

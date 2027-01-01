@@ -2,7 +2,7 @@ include <control.crm>
 include <mix.crm>
 
 l, r = stereo_amp(xl, xr, level, position) {
-	g = one_pole(2 * level, 0.01)
-	p = one_pole(2 * position - 1, 0.01)
+	g = one_pole(2.0 * level, 0.01)
+	p = one_pole(2.0 * position - 1.0, 0.01)
 	l, r = balance(xl * g, xr * g, p)
 }

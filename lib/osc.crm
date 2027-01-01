@@ -9,55 +9,55 @@ phase = phase_accum(step) {
 	sum = prev + inc
 	error = (sum - prev) - inc
 	phase = sum - floor(sum)
-	@phase = 0
-	@error = 0
+	@phase = 0.0
+	@error = 0.0
 }
 
 phase, step = phase_gen(hz) {
-	step = min(0.5, max(0, hz / fs))
+	step = min(0.5, max(0.0, hz / fs))
 	phase = phase_accum(step)
 }
 
 # One-sided PolyBLEP and PolyBLAMP (cubic B-spline).
 y = blep(distance, step) {
-	y = if (distance < 2 * step) {
+	y = if (distance < 2.0 * step) {
 		t = distance / step
-		a = 2 - t
-		b = max(0, 1 - t)
-		y = (a * a * a * a - 4 * b * b * b * b) / 12
+		a = 2.0 - t
+		b = max(0.0, 1.0 - t)
+		y = (a * a * a * a - 4.0 * b * b * b * b) / 12.0
 	} else {
-		y = 0
+		y = 0.0
 	}
 }
 
 y = blamp(distance, step) {
-	y = if (distance < 2 * step) {
+	y = if (distance < 2.0 * step) {
 		t = distance / step
-		a = 2 - t
-		b = max(0, 1 - t)
-		y = (a * a * a * a * a - 4 * b * b * b * b * b) / 60
+		a = 2.0 - t
+		b = max(0.0, 1.0 - t)
+		y = (a * a * a * a * a - 4.0 * b * b * b * b * b) / 60.0
 	} else {
-		y = 0
+		y = 0.0
 	}
 }
 
 y = osc_saw(phase, step) {
-	y = 2 * phase - 1 + blep(phase, step) - blep(1 - phase, step)
+	y = 2.0 * phase - 1.0 + blep(phase, step) - blep(1.0 - phase, step)
 }
 
 y = osc_pulse(phase, step, width) {
 	d = phase - width
 	shifted = d - floor(d)
-	y = osc_saw(shifted, step) - osc_saw(phase, step) + 2 * width - 1
+	y = osc_saw(shifted, step) - osc_saw(phase, step) + 2.0 * width - 1.0
 }
 
 y = osc_tri(phase, step, slope) {
 	w = min(0.999, max(0.001, slope))
-	tri = 2 * min(phase / w, (1 - phase) / (1 - w)) - 1
+	tri = 2.0 * min(phase / w, (1.0 - phase) / (1.0 - w)) - 1.0
 	d = abs(phase - w)
-	valley = blamp(phase, step) + blamp(1 - phase, step)
-	peak = blamp(d, step) + blamp(1 - d, step)
-	y = tri + step * (valley - peak) / (w * (1 - w))
+	valley = blamp(phase, step) + blamp(1.0 - phase, step)
+	peak = blamp(d, step) + blamp(1.0 - d, step)
+	y = tri + step * (valley - peak) / (w * (1.0 - w))
 }
 
 y = osc_filt(x) {

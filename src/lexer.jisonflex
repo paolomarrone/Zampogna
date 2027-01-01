@@ -39,6 +39,12 @@ line_end                    [ \t]*";"?[ \t]*("#"|[\r\n]|$)
 "="                         return 'ASSIGN';
 "{"                         return 'LBRACE';
 "}"                         return 'RBRACE';
+"int"                       return 'TYPE';
+"float"                     return 'TYPE';
+"bool"                      return 'TYPE';
+"true"                      return 'BOOLEAN';
+"false"                     return 'BOOLEAN';
+"%"                         return 'MOD';
 {float}                     return 'NUMBER';
 
 "fs"                        return 'SAMPLERATE';

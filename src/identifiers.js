@@ -43,18 +43,23 @@ const matlabKeywords = `break case catch classdef continue else elseif end for f
 const methods = ['reset', 'setSampleRate', 'process']
 const jsMembers = [...methods, 'init', '__proto__']
 // C headers are also included from C++.
-const cNames = [...commonKeywords, ...cOnly, ...cppOnly]
+const fixedWidth = ['int32_t', 'uint32_t']
+const cNames = [...commonKeywords, ...cOnly, ...cppOnly, ...fixedWidth]
 const targets = {
-	C: { keywords: [...commonKeywords, ...cOnly], reserved: [...cppOnly, 'memcmp'], fields: cNames },
-	cpp: { keywords: [...commonKeywords, ...cppOnly], reserved: methods },
+	C: { keywords: [...commonKeywords, ...cOnly, ...fixedWidth], reserved: [...cppOnly, 'memcmp'], fields: cNames },
+	cpp: { keywords: [...commonKeywords, ...cppOnly, ...fixedWidth], reserved: methods },
 	d: { keywords: dKeywords, reserved: methods },
 	js: {
 		keywords: jsKeywords,
-		reserved: [...jsMembers, 'Map', 'Object', 'Number', 'Plugin', 'PluginProcessor',
+		reserved: [...jsMembers, 'Map', 'Math', 'Object', 'Number', 'Plugin', 'PluginProcessor',
 			'AudioWorkletProcessor', 'registerProcessor'],
 		fields: jsMembers
 	},
-	MATLAB: { keywords: matlabKeywords, reserved: ['length', 'zeros'] }
+	MATLAB: {
+		keywords: matlabKeywords,
+		reserved: ['length', 'zeros', 'mod', 'rem', 'int32', 'int64', 'double', 'single',
+			'fix', 'bitand', 'min', 'max', 'abs']
+	}
 }
 
 function identifiers(target, entry, controls, symbols) {

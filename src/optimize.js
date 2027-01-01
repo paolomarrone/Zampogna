@@ -44,6 +44,10 @@ const operations = {
 	MINUS_EXPR: (a, b) => a - b,
 	TIMES_EXPR: (a, b) => a * b,
 	DIV_EXPR: (a, b) => a / b,
+	MOD_EXPR: (a, b) => a % b,
+	MIN_EXPR: Math.min,
+	MAX_EXPR: Math.max,
+	ABS_EXPR: Math.abs,
 	EQUAL_EXPR: (a, b) => Number(a === b),
 	NOTEQUAL_EXPR: (a, b) => Number(a !== b),
 	LESS_EXPR: (a, b) => Number(a < b),
@@ -55,10 +59,36 @@ const operations = {
 	OR_EXPR: (a, b) => Number(Boolean(a || b))
 }
 
-function fold(op, args) {
-	const evaluate = operations[op]
-	if (!evaluate || !args.every(Number.isFinite))
+function cast(type, value) {
+	if (type === 'bool')
+		return Number(value !== 0)
+	if (type === 'int')
+		return Math.max(-2147483648, Math.min(2147483647, value)) | 0
+	return Math.fround(value)
+}
+
+function fold({ op, type }, args, inputType) {
+	if (!args.every(Number.isFinite))
 		return
+	if (op === 'CAST_EXPR') {
+		const x = args[0]
+		if (inputType === type)
+			return x
+		const result = cast(type, x)
+		// Near a boundary the float and double targets can disagree.
+		if (inputType !== 'float' || result === cast(type, Math.fround(x)))
+			return result
+		return
+	}
+	const evaluate = operations[op]
+	if (!evaluate)
+		return
+	if (inputType === 'int') {
+		// Truncate quotients, wrap overflow and map division by zero to 0.
+		if (op === 'TIMES_EXPR')
+			return Math.imul(...args)
+		return evaluate(...args) | 0
+	}
 	const value = evaluate(...args)
 	// JSON loses negative zero. A single graph must also work for float targets.
 	const rounded = Math.fround(value)
@@ -79,11 +109,6 @@ function identity(op, [a, b], constants, negated) {
 	// Adding zero can change the sign of -0.
 	if (op === 'MINUS_EXPR' && Object.is(constants[b], 0))
 		return a
-}
-
-// Both float and double targets must select the same arm.
-function knownCondition(value) {
-	return value !== undefined && Boolean(value) === Boolean(Math.fround(value))
 }
 
 // Resolve each substitution as we go, including chains of aliases.
@@ -116,7 +141,7 @@ function simplify(graph, options, keep) {
 		}
 		if (op === 'IF_THEN_ELSE') {
 			const condition = constants[input]
-			if (options.constantBranches && knownCondition(condition)) {
+			if (options.constantBranches && condition !== undefined) {
 				const side = condition ? 0 : 1
 				replacements.set(output, resolve(node.inputs[1 + side]))
 				removed.add(node.inputs[0])
@@ -135,7 +160,7 @@ function simplify(graph, options, keep) {
 		}
 		if (!options.foldConstants)
 			continue
-		const value = fold(op, inputs.map(s => constants[s]))
+		const value = fold(node, inputs.map(s => constants[s]), source[input].type)
 		if (value !== undefined) {
 			constants[output] = value
 			folded.set(node.id, value)

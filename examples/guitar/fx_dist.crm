@@ -3,17 +3,17 @@
 include "pedal.crm"
 
 y = fx_dist(x, distortion, tone, volume) {
-	boost = pedal_peak(hp1(x, 7), 2000, 10, 0.6 * distortion)
+	boost = pedal_peak(hp1(x, 7.0), 2000.0, 10.0, 0.6 * distortion)
 	clipped = 4.25 * clip_aa(boost / 4.25, 0.75 / 4.25)
-	wet = 0.7 * satur_aa(clipped / 0.7, 0)
+	wet = 0.7 * satur_aa(clipped / 0.7, 0.0)
 
 	t = 0.01 * tone
-	fc = one_pole(475 + 19525 * t * t * t, 0.005)
+	fc = one_pole(475.0 + 19525.0 * t * t * t, 0.005)
 	y = pedal_volume(lp1(wet, min(fc, 0.499 * fs)), volume)
 }
 
 f = clip_area(x) {
-	t = min(1, abs(x))
+	t = min(1.0, abs(x))
 	f = t * (abs(x) - 0.5 * t)
 }
 
@@ -26,7 +26,7 @@ y = clip_aa(x, bias) {
 	diff = f - delay1(f)
 	d = u - prev
 	v = if (abs(d) < 0.001) {
-		v = max(-1, min(1, 0.5 * (u + prev)))
+		v = max(-1.0, min(1.0, 0.5 * (u + prev)))
 	} else {
 		v = diff / d
 	}

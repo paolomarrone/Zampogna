@@ -4,18 +4,18 @@ include <filters.crm>
 include <control.crm>
 
 f = cab_cutoff(percent, base) {
-	t = percent / 100
-	hz = base * (1 + t + 2 * t * t)
+	t = percent / 100.0
+	hz = base * (1.0 + t + 2.0 * t * t)
 	f = min(one_pole(hz, 0.005), 0.499 * fs)
 }
 
 y = fx_cab(x, cutoff_low, cutoff_high, tone) {
-	f1 = cab_cutoff(cutoff_low, 50)
-	f2 = cab_cutoff(cutoff_high, 2000)
+	f1 = cab_cutoff(cutoff_low, 50.0)
+	f2 = cab_cutoff(cutoff_high, 2000.0)
 	t = one_pole(0.015 * tone, 0.05)
 
 	band = hp2(lp2(x, f2, 0.5), f1, 0.5)
 	bass = bp2(band, f1, 0.5)
 	treble = bp2(band, f2, 0.5)
-	y = 0.45 * band + (3 - t) * bass + (3 + t) * treble
+	y = 0.45 * band + (3.0 - t) * bass + (3.0 + t) * treble
 }

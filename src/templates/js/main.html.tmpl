@@ -8,7 +8,7 @@
 	<h1>{{=it.class_name}}</h1>
 	{{~it.control_inputs:c}}
 	<label for="{{=c}}">{{=c}}</label>
-	<input type="range" id="{{=c}}" name="{{=c}}" min="{{=Math.min(0, it.defaults[c])}}" max="{{=Math.max(1, it.defaults[c])}}" value="{{=it.defaults[c]}}" step="any"><br>
+	<input type="range" id="{{=c}}" name="{{=c}}" min="{{=Math.min(0, it.defaults[c])}}" max="{{=Math.max(1, it.defaults[c])}}" value="{{=it.defaults[c]}}" step="{{=it.parameters[c].type === 'float' ? 'any' : '1'}}"><br>
 	{{~}}
 	<button>Start</button>
 	<output></output>

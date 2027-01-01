@@ -4,89 +4,89 @@ y = buchla(speed, strike, decay, resonance, dry) {
 	step, t = step_clock(speed)
 	x = oscillators(step)
 	cv = cv_pulse(t, strike, decay)
-	wet = buchla_lpg(x, cv, 0, 0.5, resonance, 1, 1, 1)
-	y = 0.6 * ((1 - dry) * wet + dry * 0.5 * x)
+	wet = buchla_lpg(x, cv, 0.0, 0.5, resonance, 1.0, 1.0, 1.0)
+	y = 0.6 * ((1.0 - dry) * wet + dry * 0.5 * x)
 }
 
 # After Parker & D'Angelo, DAFx-13 and buchla_lp_gate.m (see buchla_lpg.LICENSE).
 y = buchla_lpg(x, cv, offset, trim, fb, mode, fbnorm, nl) {
-	i, rising = led_current(cv, offset, trim)
+	i, bool rising = led_current(cv, offset, trim)
 	R = vactrol(i, rising)
 	y = lpg_filter(x, R, fb, mode, fbnorm, nl)
 }
 
-i, rising = led_current(cv, offset, trim) {
+i, bool rising = led_current(cv, offset, trim) {
 	R3 = 150e3
 	R4 = 470e3
 	R5 = 100e3
-	R = 33e3 + 20e3 * min(1, max(0, trim))
+	R = 33e3 + 20e3 * min(1.0, max(0.0, trim))
 	Cc = 2e-9
 	VB = 3.9
 	G = 2e5
 
 	# High shelf on the CV input.
-	v = min(10, max(-10, cv))
-	k = 2 * fs * Cc
+	v = min(10.0, max(-10.0, cv))
+	k = 2.0 * fs * Cc
 	dv = v - delay1(v)
 	z = delay1(hp)
-	hp = ((k * R4 - 1) * z + k * R5 * dv) / (1 + k * R4)
-	@v = 0
-	@hp = 0
-	Ia = (v + hp) / R5 + 15 * min(1, max(0, offset)) / R3
+	hp = ((k * R4 - 1.0) * z + k * R5 * dv) / (1.0 + k * R4)
+	@v = 0.0
+	@hp = 0.0
+	Ia = (v + hp) / R5 + 15.0 * min(1.0, max(0.0, offset)) / R3
 
 	# The entire knee around zero falls below the 10 µA floor.
-	alpha = 1 + R * (1 / R3 + 1 / R5)
-	beta = (1 / alpha - 1) / R - 1 / 4700
+	alpha = 1.0 + R * (1.0 / R3 + 1.0 / R5)
+	beta = (1.0 / alpha - 1.0) / R - 1.0 / 4700.0
 	current = if (Ia * R <= VB) {
 		V3 = 6.386 * alpha * 3.9696 * 0.026 / G - Ia * R
 		current = beta * V3 + Ia / alpha
 	} else {
-		current = 0.001 * G * (Ia * R - VB) / (alpha * 470) - beta * VB + Ia / alpha
+		current = 0.001 * G * (Ia * R - VB) / (alpha * 470.0) - beta * VB + Ia / alpha
 	}
 	i = min(40e-3, max(10e-6, current))
 
 	# Preserve the direction of tiny CV changes lost to rounding in R.
-	rising = dv + (hp - z) > 0 && i > 10e-6 && i < 40e-3
+	rising = dv + (hp - z) > 0.0 && i > 10e-6 && i < 40e-3
 }
 
-R = vactrol(i, rising) {
+R = vactrol(i, bool rising) {
 	target = 3.464 / pow(i, 1.4) + 1136.212
 	prev = delay1(target)
-	@target = 0
+	@target = 0.0
 	tau = if (target < prev || (target == prev && rising)) {
 		tau = 0.0024
 	} else {
 		tau = 0.05
 	}
 	z = delay1(R)
-	R = z + (target + prev - 2 * z) / (1 + 2 * fs * tau)
-	@R = 0
+	R = z + (target + prev - 2.0 * z) / (1.0 + 2.0 * fs * tau)
+	@R = 0.0
 }
 
 A, B, D, K, gain = lpg_coeffs(R, fb, mode, fbnorm, nl) {
 	C1 = 1e-9
 	C2 = 220e-12
 	C3 = 4.7e-9
-	Ra = if (mode == 2) {
+	Ra = if (mode == 2.0) {
 		Ra = 5e3
 	} else {
 		Ra = 5e6
 	}
 
-	h = 1 / (2 * fs)
+	h = 1.0 / (2.0 * fs)
 	A = h / (R * C1)
 	B = h / (R * C2)
-	D = (mode == 1) * (C3 / C2)
-	K = 1 / (1 + A + h / (Ra * C1))
+	D = float(mode == 1.0) * (C3 / C2)
+	K = 1.0 / (1.0 + A + h / (Ra * C1))
 
-	scale, limit = if (mode == 1 && fbnorm) {
-		scale = (2 * C1 + (C2 + C3) * (1 + R / Ra)) / C3
-		limit = 1
+	scale, limit = if (mode == 1.0 && bool(fbnorm)) {
+		scale = (2.0 * C1 + (C2 + C3) * (1.0 + R / Ra)) / C3
+		limit = 1.0
 	} else {
-		scale = 1
-		limit = 1 + (2 * C1 + C2) / C3
+		scale = 1.0
+		limit = 1.0 + (2.0 * C1 + C2) / C3
 	}
-	gain = if (mode == 1 && nl == 0) {
+	gain = if (mode == 1.0 && nl == 0.0) {
 		gain = min(fb, limit) * scale
 	} else {
 		gain = fb * scale
@@ -98,50 +98,50 @@ y = lpg_filter(x, R, fb, mode, fbnorm, nl) {
 
 	# Linearize the feedback at the previous output.
 	prev = delay1(y)
-	@y = 0
-	slope, bias, sign = if (nl) {
+	@y = 0.0
+	slope, bias, sign = if (bool(nl)) {
 		t = tanh(prev)
-		slope = 1 - t * t
+		slope = 1.0 - t * t
 		bias = t - slope * prev
-		sign = -1
+		sign = -1.0
 	} else {
-		slope = 1
-		bias = 0
-		sign = 1
+		slope = 1.0
+		bias = 0.0
+		sign = 1.0
 	}
 
 	# Trapezoidal equations with sd scaled by 1 / (2 fs).
 	so = delay1(next_o)
 	sx = delay1(next_x)
 	sd = delay1(next_d)
-	@next_o = 0
-	@next_x = 0
-	@next_d = 0
+	@next_o = 0.0
+	@next_x = 0.0
+	@next_d = 0.0
 
 	# In buchla_lp_gate.m only the denominator flips the sign of F.
 	F = D * gain * slope
 	num = sx + B * x + D * (sd + gain * bias) + (B + F) * K * so
-	den = 1 + 2 * B + D - (B + sign * F) * K * A
+	den = 1.0 + 2.0 * B + D - (B + sign * F) * K * A
 	yx = num / den
 	y = K * (so + A * yx)
 	u = gain * (bias + slope * y) - yx
-	next_d = -sd - 2 * u
-	next_x = sx + 2 * (B * (x - 2 * yx + y) + D * (sd + u))
-	next_o = 2 * y - so
+	next_d = -sd - 2.0 * u
+	next_x = sx + 2.0 * (B * (x - 2.0 * yx + y) + D * (sd + u))
+	next_o = 2.0 * y - so
 }
 
 # Eight-step sequence
 step, t = step_clock(speed) {
-	rate = 2 + 6 * speed
-	phase, _ = phase_gen(rate / 8)
-	step = floor(8 * phase)
-	t = (8 * phase - step) / rate
+	rate = 2.0 + 6.0 * speed
+	phase, _ = phase_gen(rate / 8.0)
+	step = floor(8.0 * phase)
+	t = (8.0 * phase - step) / rate
 }
 
 x = oscillators(step) {
-	note = 7 * (step == 1 || step == 3) + 12 * (step == 2 || step == 5) ...
-	     + 15 * (step == 4) + 19 * (step == 6) + 10 * (step == 7)
-	hz = 110 * pow(2, note / 12)
+	note = 7.0 * float(step == 1.0 || step == 3.0) + 12.0 * float(step == 2.0 || step == 5.0) ...
+	     + 15.0 * float(step == 4.0) + 19.0 * float(step == 6.0) + 10.0 * float(step == 7.0)
+	hz = 110.0 * pow(2.0, note / 12.0)
 	p, dp = phase_gen(hz)
 	q, dq = phase_gen(2.003 * hz)
 	x = 0.7 * osc_saw(p, dp) + 0.3 * osc_pulse(q, dq, 0.4)
@@ -150,5 +150,5 @@ x = oscillators(step) {
 cv = cv_pulse(t, strike, decay) {
 	attack = 0.016
 	tau = 0.008 + 0.1 * decay
-	cv = (3 + 6 * strike) * min(t / attack, 1) * exp(-max(0, t - attack) / tau)
+	cv = (3.0 + 6.0 * strike) * min(t / attack, 1.0) * exp(-max(0.0, t - attack) / tau)
 }

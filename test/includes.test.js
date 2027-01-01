@@ -36,7 +36,7 @@ test('the parser keeps includes in source order without loading files', () => {
 	const source = [
 		'# include "ignored.crm"',
 		'  include "my lib/a.crm"; # local',
-		'k = 2',
+		'k = 2.0',
 		'\tinclude <mix.crm>'
 	].join('\r\n')
 	const { stmts } = parser.parse(source)
@@ -48,9 +48,9 @@ test('the parser keeps includes in source order without loading files', () => {
 test('include paths must be complete and on their own line', () => {
 	for (const line of ['include', 'include\n<a.crm>', 'include ""', 'include <>', 'include "a.crm', 'include <a.crm> k = 1',
 		'include "a.crm"; include "b.crm"', 'include <a.crm\nb.crm>'])
-		assert.throws(() => compile('k = 2\n' + line), /<input>:2: expected include/)
-	assert.throws(() => compile('k = 2; include <mix.crm>'), /<input>:1: include .*on its own line/)
-	assert.throws(() => compile('k = 2 ...\ninclude <mix.crm>'), /<input>:2: include .*on its own line/)
+		assert.throws(() => compile('k = 2.0\n' + line), /<input>:2: expected include/)
+	assert.throws(() => compile('k = 2.0; include <mix.crm>'), /<input>:1: include .*on its own line/)
+	assert.throws(() => compile('k = 2.0 ...\ninclude <mix.crm>'), /<input>:2: include .*on its own line/)
 })
 
 test('CLI resolves nested includes from each file and shares dependencies', t => {
@@ -59,9 +59,9 @@ test('CLI resolves nested includes from each file and shares dependencies', t =>
 	const lib = path.join(src, 'my lib')
 	fs.mkdirSync(lib, { recursive: true })
 
-	const common = 'gain = 2'
+	const common = 'gain = 2.0'
 	const a = 'y = a(x) { y = gain * x; }'
-	const b = 'y = b(x) { y = gain * x + 1; }'
+	const b = 'y = b(x) { y = gain * x + 1.0; }'
 	const main = 'y = main(x) { y = a(x) + b(x); }'
 	fs.writeFileSync(path.join(lib, 'common.crm'), common)
 	fs.writeFileSync(path.join(lib, 'a.crm'), 'include "common.crm"\n' + a)
@@ -94,17 +94,17 @@ test('CLI searches -I directories in order, then the standard library', t => {
 	for (const name of ['src', 'first dir', 'second'])
 		fs.mkdirSync(path.join(dir, name))
 	const main = 'y = main(x) { y = gain(x, factor); }'
-	const wrong = 'factor = 0'
+	const wrong = 'factor = 0.0'
 	fs.writeFileSync(path.join(dir, 'src/main.crm'), 'include <mix.crm>\n' + main)
 	fs.writeFileSync(path.join(dir, 'src/mix.crm'), wrong)
 	fs.writeFileSync(path.join(dir, 'first dir/mix.crm'), 'include "level.crm"\ninclude <gain.crm>')
-	fs.writeFileSync(path.join(dir, 'first dir/level.crm'), 'factor = 3')
+	fs.writeFileSync(path.join(dir, 'first dir/level.crm'), 'factor = 3.0')
 	fs.writeFileSync(path.join(dir, 'second/mix.crm'), wrong)
 	fs.writeFileSync(path.join(dir, 'second/gain.crm'), 'include <control.crm>\ny = gain(x, g) { y = x * g; }')
 
 	const cli = require.resolve('../src/zampogna-cli')
 	execFileSync(process.execPath, [cli, '-i', 'main', '-t', 'C', '-I', 'first dir', '-Isecond', 'src/main.crm'], { cwd: dir })
-	const expected = compile('factor = 3\ny = gain(x, g) { y = x * g; }\n' + main)
+	const expected = compile('factor = 3.0\ny = gain(x, g) { y = x * g; }\n' + main)
 	for (const file of expected)
 		assert.equal(fs.readFileSync(path.join(dir, 'build/C', file.name), 'utf8'), file.str)
 })
@@ -118,9 +118,9 @@ test('quoted includes stay local and share file identity with angle includes', t
 	const dir = tempDir(t)
 	const filename = path.join(dir, 'main.crm')
 	const main = 'y = main(x) { y = x * k; }'
-	fs.writeFileSync(path.join(dir, 'mix.crm'), 'k = 2')
+	fs.writeFileSync(path.join(dir, 'mix.crm'), 'k = 2.0')
 	const both = 'include <mix.crm>\ninclude "./mix.crm"\n' + main
-	assert.deepEqual(compile(both, { filename, includePaths: [dir] }), compile('k = 2\n' + main))
+	assert.deepEqual(compile(both, { filename, includePaths: [dir] }), compile('k = 2.0\n' + main))
 	assert.throws(() => compile('include "filters.crm"', { filename }), /include "filters.crm"/)
 	assert.throws(() => compile('include <mix.crm>\n' + main, { filename }), /ID not found: k/)
 	fs.writeFileSync(filename, 'include <main.crm>')
@@ -131,7 +131,7 @@ test('standard includes work without a filename in Node and the browser', () => 
 	const code = [
 		'include <eq.crm>; # also includes filters',
 		'include <filters.crm>',
-		'y = main(x) { y = peak(x, 1000, 1, 3); }'
+		'y = main(x) { y = peak(x, 1000.0, 1.0, 3.0); }'
 	].join('\n')
 	const run = options => compile(code, options, browser.zampogna)
 	const expected = compile(code)
@@ -153,7 +153,7 @@ test('an async reader cannot silently fall back to the standard library', () => 
 	const options = sources({})
 	options.includePaths = ['/custom']
 	options.readFile = async () => ''
-	assert.throws(() => compile('include <mix.crm>\ny = main(x) { y = gain(x, 2); }', options),
+	assert.throws(() => compile('include <mix.crm>\ny = main(x) { y = gain(x, 2.0); }', options),
 		/readFile.*synchronously/)
 })
 
@@ -200,11 +200,11 @@ test('include and syntax errors identify the source file and line', () => {
 		/\/lib\/a\.crm:2: include "b\.crm"/)
 	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'include ""' })),
 		/\/lib\/a\.crm:1: expected include/)
-	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'x = 1\ny = ;' })),
+	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'x = 1.0\ny = ;' })),
 		/\/lib\/a\.crm:2: Parse error/)
-	assert.throws(() => compile(code + '\ny = ;', sources({ '/lib/a.crm': 'x = 1\n\n' })),
+	assert.throws(() => compile(code + '\ny = ;', sources({ '/lib/a.crm': 'x = 1.0\n\n' })),
 		/\/main\.crm:2: Parse error/)
-	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'x = 1\ny = \n' })),
+	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'x = 1.0\ny = \n' })),
 		/\/lib\/a\.crm:2: Parse error/)
 })
 
@@ -222,7 +222,7 @@ test('each file must parse on its own before any of its dependencies are read', 
 })
 
 test('includes share file scope and reject duplicate definitions', () => {
-	const options = sources({ '/a.crm': 'gain = 2', '/b.crm': 'gain = 3' })
+	const options = sources({ '/a.crm': 'gain = 2.0', '/b.crm': 'gain = 3.0' })
 	assert.throws(() => compile('include "a.crm"\ninclude "b.crm"', options), /ID assigned twice: gain/)
 	assert.throws(() => compile('y = main(x) { # }\ninclude "a.crm"\ny = x;\n}', options),
 		/\/main\.crm:2: include is only allowed at file scope/)
@@ -239,15 +239,15 @@ test('include is a reserved keyword', () => {
 })
 
 test('identifiers starting with include still work in comparisons', () => {
-	const code = 'include_gain = 2\ny = main(x) { y = include_gain < x; }'
+	const code = 'include_gain = 2.0\ny = main(x) { y = float(include_gain < x); }'
 	assert.deepEqual(compile('# include "missing.crm"\n' + code), compile(code))
 	assert.deepEqual(compile(code.replace('= include_gain', '= ...\n include_gain')), compile(code))
 })
 
 test('dots in a library filename do not continue the next line', () => {
-	const options = sources({ '/lib/a...crm': 'a = 1', '/lib/b.crm': 'b = 2' })
+	const options = sources({ '/lib/a...crm': 'a = 1.0', '/lib/b.crm': 'b = 2.0' })
 	options.includePaths = ['/lib']
 	const main = 'y = main(x) { y = a + b + x; }'
 	assert.deepEqual(compile('include <a...crm>\ninclude <b.crm>\n' + main, options),
-		compile('a = 1\nb = 2\n' + main))
+		compile('a = 1.0\nb = 2.0\n' + main))
 })

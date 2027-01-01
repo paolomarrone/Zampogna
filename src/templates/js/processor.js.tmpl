@@ -42,6 +42,9 @@ const Plugin = {
 	},
 
 	process: function ({{=it.audio_inputs.concat(it.outputs).join(', ')}}, {{=it.nSamples}}) {
+		{{~it.control_locals:c}}
+		const {{=c}};
+		{{~}}
 		{{~it.tracked:c}}
 		if (this.{{=it.firstRun}} || !Object.is(this.{{=c.field}}, this.{{=c.previous}}))
 			this.{{=c.changed}} = true;

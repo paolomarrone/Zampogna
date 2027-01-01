@@ -3,12 +3,12 @@
 include "pedal.crm"
 
 y = fx_drive(x, drive, tone, volume) {
-	hp = hp2(0.316 * x, 16, 0.5)
-	shelf = hs1(hp, 200, 20)
-	boost = pedal_peak(shelf, 500, 9.5, 0.2 * drive)
-	wet = hp + satur_aa(1.5 * (boost - hp), 0) / 1.5
+	hp = hp2(0.316 * x, 16.0, 0.5)
+	shelf = hs1(hp, 200.0, 20.0)
+	boost = pedal_peak(shelf, 500.0, 9.5, 0.2 * drive)
+	wet = hp + satur_aa(1.5 * (boost - hp), 0.0) / 1.5
 
 	t = 0.01 * tone
-	fc = one_pole(400 + 4600 * t * t * t, 0.005)
+	fc = one_pole(400.0 + 4600.0 * t * t * t, 0.005)
 	y = pedal_volume(lp1(wet, min(fc, 0.499 * fs)), volume)
 }

@@ -50,9 +50,9 @@ test('one definition serves multiple entries and independent delay instances', (
 
 test('call ports and lexical captures survive serialization', () => {
 	const source = `y = outer(x) {
-		a, b = pair() { a = x; b = 2 * x; }
+		a, b = pair() { a = x; b = 2.0 * x; }
 		y = inner(x) { l, r = pair(); y = r - l + x; }
-		y = inner(3)
+		y = inner(3.0)
 	}`
 	const program = roundTrip(buildGraph(source))
 	const inner = program.definitions.find(d => d.name === 'inner')
@@ -96,12 +96,42 @@ test('discarded inputs keep their channel and control indices', () => {
 	assert.deepEqual(product.parameters.map(p => p.id), ['a', 'b'])
 })
 
+test('inspection splits output types in signal order without changing the flat graph', () => {
+	const source = `int n, bool b = choose(x) {
+		n, b = if (x > 0.0) {
+			n = int(x)
+			b = true
+		} else {
+			n = -1
+			b = false
+		}
+	}`
+	const program = roundTrip(buildGraph(source))
+	const flat = roundTrip(flatten(program, 'choose'))
+	for (const graph of [...program.definitions, flat]) {
+		for (const node of graph.nodes) {
+			assert.equal(node.types.length, node.outputs.length)
+			assert.ok(!('type' in node))
+		}
+	}
+	const branch = flat.nodes.find(n => n.op === 'IF_THEN_ELSE')
+	assert.deepEqual(branch.types, ['int', 'bool'])
+	const saved = structuredClone(flat)
+	const { prepared, optimized } = roundTrip(inspect(flat))
+	for (const { process } of [prepared, optimized]) {
+		const merges = process.nodes.filter(n => n.op === 'IF_THEN_ELSE')
+		assert.deepEqual(merges.map(n => n.type), branch.types)
+		assert.ok(process.nodes.every(n => !('types' in n)))
+	}
+	assert.deepEqual(flat, saved)
+})
+
 test('pruning a middle if output preserves signal IDs and independent rates', () => {
 	const source = `a, b = choose(x, g) {
-		a, unused, b = if (g > 0) {
-			a = g; unused = 1; b = x;
+		a, unused, b = if (g > 0.0) {
+			a = g; unused = 1.0; b = x;
 		} else {
-			a = -g; unused = 2; b = -x;
+			a = -g; unused = 2.0; b = -x;
 		}
 		_ = unused;
 	}`
@@ -136,7 +166,7 @@ test('positive and negative zero stay distinct in serialized initializers', () =
 })
 
 test('changing the sign of a zero control updates cached coefficients', () => {
-	const source = 'y = phase(x, g) { y = x * atan2(g, -1); }'
+	const source = 'y = phase(x, g) { y = x * atan2(g, -1.0); }'
 	const files = compile(source, 'phase', 'js', { controls: ['g'] })
 	const p = loadProcessor(files, 48000)
 	for (const g of [0, -0, 0]) {
@@ -164,7 +194,7 @@ test('a signal can read fs on reset and an audio input during processing', () =>
 
 test('branch guards, feedback and initializers survive serialization', () => {
 	const source = `y = count(x) {
-		y = if (x > 0) { y = delay1(y) + 1; @y = 5; } else { y = 0; }
+		y = if (x > 0.0) { y = delay1(y) + 1.0; @y = 5.0; } else { y = 0.0; }
 	}`
 	const flat = roundTrip(flatten(roundTrip(buildGraph(source)), 'count'))
 	const branch = flat.nodes.find(n => n.op === 'IF_THEN_ELSE')

@@ -13,7 +13,7 @@ function traceCalls(source, options) {
 
 test('a branch can be scheduled before its test and emitted after it', () => {
 	const source = `y = probe(x) {
-		y = if (x * 2 + 1 > 0) { y = f(x) + f(x); } else { y = 0; }
+		y = if (x * 2.0 + 1.0 > 0.0) { y = f(x) + f(x); } else { y = 0.0; }
 	}`
 	const flat = flatten(buildGraph(source, { bindings: { f: 'f' } }), 'probe')
 	for (const optimizations of [false, true]) {
@@ -32,11 +32,11 @@ test('a branch can be scheduled before its test and emitted after it', () => {
 })
 
 test('a nested delay captures the selected value only on active samples', () => {
-	const source = `y = probe(x, a, b) {
+	const source = `y = probe(x, a, bool b) {
 		t = if (!(!b)) { t = a - x; } else { t = a + a; }
-		y = if (x > 0) {
-			y = if (a > 0) { y = delay1(t); } else { y = 0; }
-		} else { y = 0; }
+		y = if (x > 0.0) {
+			y = if (a > 0.0) { y = delay1(t); } else { y = 0.0; }
+		} else { y = 0.0; }
 	}`
 	const flat = flatten(buildGraph(source), 'probe')
 	const samples = [[2, -3, 4, 5, 6], [1, 1, 0, 1, 1], [1, 0, 1, 0, 1]]
@@ -47,12 +47,12 @@ test('a nested delay captures the selected value only on active samples', () => 
 })
 
 test('opposite outer branches can still share an inner condition', () => {
-	const source = `y = probe(x, a, b) {
+	const source = `y = probe(x, bool a, bool b) {
 		t = f(x)
 		y = if (a) {
-			y = if (b) { y = t + t; } else { y = 1; }
+			y = if (b) { y = t + t; } else { y = 1.0; }
 		} else {
-			y = if (!b) { y = 0; } else { y = t + t; }
+			y = if (!b) { y = 0.0; } else { y = t + t; }
 		}
 	}`
 	for (const optimizations of [false, true, ['sink']]) {
@@ -64,14 +64,14 @@ test('opposite outer branches can still share an inner condition', () => {
 })
 
 test('a shared computation needs only one copy of a repeated condition', () => {
-	const source = `y = probe(x, a, b) {
+	const source = `y = probe(x, bool a, bool b) {
 		t = f(x)
 		y = if (a) {
-			y = if (b) { y = t + t; } else { y = 0; }
+			y = if (b) { y = t + t; } else { y = 0.0; }
 		} else {
 			y = if (b) {
-				y = if (!b) { y = 0; } else { y = t + t; }
-			} else { y = 1; }
+				y = if (!b) { y = 0.0; } else { y = t + t; }
+			} else { y = 1.0; }
 		}
 	}`
 	const flat = flatten(buildGraph(source, { bindings: { f: 'f' } }), 'probe')
@@ -81,9 +81,9 @@ test('a shared computation needs only one copy of a repeated condition', () => {
 })
 
 test('CSE shares a call moved into the same arm as another call', () => {
-	const source = `y = probe(x, on) {
+	const source = `y = probe(x, bool on) {
 		t = f(x)
-		y = if (on) { y = t + f(x); } else { y = 0; }
+		y = if (on) { y = t + f(x); } else { y = 0.0; }
 	}`
 	const { processor, calls } = traceCalls(source)
 	assert.deepEqual(renderBlock(processor, [[2, 3, 4], [1, 0, 1]])[0], Float32Array.of(4, 0, 8))
@@ -91,7 +91,7 @@ test('CSE shares a call moved into the same arm as another call', () => {
 })
 
 test('switching branches keeps an independent control coefficient cached', () => {
-	const source = `y = probe(x, g, on) {
+	const source = `y = probe(x, g, bool on) {
 		v = f(g)
 		y = if (on) { y = x * v; } else { y = x; }
 	}`
@@ -105,11 +105,11 @@ test('switching branches keeps an independent control coefficient cached', () =>
 })
 
 test('folding the outer test keeps a local above its inner test without sinking', () => {
-	const source = `y = probe(x, g) {
-		y = if (1) {
+	const source = `y = probe(x, bool g) {
+		y = if (true) {
 			t = f(x)
-			y = if (g) { y = t + t; } else { y = 0; }
-		} else { y = 0; }
+			y = if (g) { y = t + t; } else { y = 0.0; }
+		} else { y = 0.0; }
 	}`
 	const { processor, calls } = traceCalls(source, { optimizations: { sink: false } })
 	assert.deepEqual(renderBlock(processor, [[1, 2], [0, 1]])[0], Float32Array.of(0, 4))
@@ -117,8 +117,8 @@ test('folding the outer test keeps a local above its inner test without sinking'
 })
 
 test('a long chain inside an arm does not exhaust the compiler stack', () => {
-	const steps = Array.from({ length: 3000 }, (_, i) => `v${i + 1} = v${i} + 1;`)
-	const source = `y = probe(x, g) {
+	const steps = Array.from({ length: 3000 }, (_, i) => `v${i + 1} = v${i} + 1.0;`)
+	const source = `y = probe(x, bool g) {
 		y = if (g) { v0 = x; ${steps.join(' ')} y = v3000; } else { y = x; }
 	}`
 	const flat = flatten(buildGraph(source), 'probe')

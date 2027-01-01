@@ -17,12 +17,12 @@ function count(graph, op) {
 
 test('each graph optimization can run alone or be disabled', () => {
 	for (const [name, expr, op, before, after] of [
-		['foldConstants', 'x + (2 * 3)', 'TIMES_EXPR', 1, 0],
+		['foldConstants', 'x + (2.0 * 3.0)', 'TIMES_EXPR', 1, 0],
 		['simplifyAlgebra', '-(-x)', 'UMINUS_EXPR', 2, 0],
-		['simplifyAlgebra', '(1 * x) * 1', 'TIMES_EXPR', 2, 0],
+		['simplifyAlgebra', '(1.0 * x) * 1.0', 'TIMES_EXPR', 2, 0],
 		['copyPropagation', 't; t = x', 'VAR', 3, 2],
-		['constantBranches', 'if (0) { y = 2; } else { y = x; }', 'IF_THEN_ELSE', 1, 0],
-		['cse', '(x + 1) * (x + 1)', 'PLUS_EXPR', 2, 1]
+		['constantBranches', 'if (false) { y = 2.0; } else { y = x; }', 'IF_THEN_ELSE', 1, 0],
+		['cse', '(x + 1.0) * (x + 1.0)', 'PLUS_EXPR', 2, 1]
 	]) {
 		const flat = graph('y = example(x) { y = ' + expr + '; }')
 		const saved = structuredClone(flat)
@@ -48,11 +48,11 @@ test('a shared negation survives when only one use cancels it', () => {
 })
 
 test('a repeated inner test cannot share a local across opposite outer arms', () => {
-	const flat = graph(`y = example(x, a, b) {
+	const flat = graph(`y = example(x, bool a, bool b) {
 		y = if (a) {
-			y = if (b) { y = abs(x) + abs(x); } else { y = 0; }
+			y = if (b) { y = abs(x) + abs(x); } else { y = 0.0; }
 		} else {
-			y = if (b) { y = abs(x) + 1; } else { y = 1; }
+			y = if (b) { y = abs(x) + 1.0; } else { y = 1.0; }
 		}
 	}`)
 	const { process } = inspect(flat).optimized
@@ -64,12 +64,12 @@ test('a repeated inner test cannot share a local across opposite outer arms', ()
 
 test('folding preserves float rounding, signed zero and non-finite arithmetic', () => {
 	const flat = graph(`a, b, c, d, e, f = example(x) {
-		a = (16777216 + 1) - 16777216
-		b = 1 / 0
-		c = -0
-		d = x + 0
-		e = 0 * x
-		f = !(!x)
+		a = (16777216.0 + 1.0) - 16777216.0
+		b = 1.0 / 0.0
+		c = -0.0
+		d = x + 0.0
+		e = 0.0 * x
+		f = float(!(!bool(x)))
 	}`)
 	const { process } = inspect(flat).optimized
 	assert.equal(count(process, 'MINUS_EXPR'), 1)
@@ -87,7 +87,7 @@ test('folding preserves float rounding, signed zero and non-finite arithmetic', 
 })
 
 test('a folded midpoint rounds to float before it is printed', () => {
-	const flat = graph('y = example(x) { y = x == (1 + 1 / 16777216); }')
+	const flat = graph('bool y = example(x) { y = x == (1.0 + 1.0 / 16777216.0); }')
 	for (const target of ['C', 'cpp', 'd']) {
 		const code = compileGraph(flat, target).at(-1).str
 		assert.match(code, /x\[i\] == 1\.0f/)
@@ -98,7 +98,7 @@ test('a folded midpoint rounds to float before it is printed', () => {
 
 test('external functions receive numeric predicates with or without optimization', () => {
 	const flat = graph(`y = example(x) {
-		y = check(1 > 0) + check((x > 0) * 1) + check(!x)
+		y = check(float(1.0 > 0.0)) + check(float(x > 0.0) * 1.0) + check(float(!bool(x)))
 	}`, { check: 'check' })
 	function check(x) {
 		assert.equal(typeof x, 'number')
@@ -112,7 +112,7 @@ test('external functions receive numeric predicates with or without optimization
 
 test('a dead arm cannot consume the next reset value', () => {
 	const flat = graph(`a, b = example(x) {
-		a = if (0) { a = seed(); } else { a = x; }
+		a = if (false) { a = seed(); } else { a = x; }
 		b = seed()
 	}`, { seed: 'seed' })
 	for (const optimizations of [false, ['constantBranches'], true]) {
@@ -127,9 +127,9 @@ test('a dead arm cannot consume the next reset value', () => {
 
 test('constant branches preserve inputs, outer guards and rates for each result', () => {
 	const flat = graph(`a, b = example(x, unused, gain) {
-		a, b = if (2 > 1) {
+		a, b = if (2.0 > 1.0) {
 			a = gain
-			b = if (x > 0) { b = sin(x); } else { b = 0; }
+			b = if (x > 0.0) { b = sin(x); } else { b = 0.0; }
 		} else {
 			a = unused
 			b = cos(x)
@@ -154,7 +154,7 @@ test('constant branches preserve inputs, outer guards and rates for each result'
 
 test('constant selection keeps delay reset and independent state in inactive arms', () => {
 	const flat = graph(`y = example(x) {
-		y = if (1) {
+		y = if (true) {
 			s = x
 			@s = seed()
 			y = delay1(s)
@@ -177,7 +177,7 @@ test('constant selection keeps delay reset and independent state in inactive arm
 })
 
 test('rewritten expressions share work without evaluating target bindings at compile time', () => {
-	const flat = graph('y = example(x) { y = sin(2 + 3) * x + sin(5); }')
+	const flat = graph('y = example(x) { y = sin(2.0 + 3.0) * x + sin(5.0); }')
 	const options = { bindings: { sin: 'custom' } }
 	assert.equal(count(inspect(flat).optimized.process, 'EXTERNAL_FUNC_CALL'), 1)
 	let calls = 0
@@ -195,7 +195,7 @@ test('invalid names and switches are rejected', () => {
 test('CLI and API select the same passes', t => {
 	const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'zampogna-'))
 	t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
-	const source = 'y = example(x) { y = -(-x) + (2 + 3); }'
+	const source = 'y = example(x) { y = -(-x) + (2.0 + 3.0); }'
 	const flat = graph(source)
 	fs.writeFileSync(path.join(cwd, 'example.crm'), source)
 	const cli = require.resolve('../src/zampogna-cli')

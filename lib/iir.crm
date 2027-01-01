@@ -4,13 +4,13 @@
 y = iir1(x, b0, b1, a1) {
 	y = b0 * x + delay1(s)
 	s = b1 * x - a1 * y
-	@s = 0
+	@s = 0.0
 }
 
 y = iir2(x, b0, b1, b2, a1, a2) {
 	y = b0 * x + delay1(s1)
 	s1 = b1 * x - a1 * y + delay1(s2)
 	s2 = b2 * x - a2 * y
-	@s1 = 0
-	@s2 = 0
+	@s1 = 0.0
+	@s2 = 0.0
 }

@@ -5,10 +5,10 @@ include "dynamics.crm"
 
 y = fx_comp_sc(x, key, threshold, ratio, attack, release, gain) {
 	env, level, slope = detector(key, threshold, ratio, attack, release)
-	reduction = if (env > level && slope < 1) {
-		reduction = pow(level / env, 1 - slope)
+	reduction = if (env > level && slope < 1.0) {
+		reduction = pow(level / env, 1.0 - slope)
 	} else {
-		reduction = 1
+		reduction = 1.0
 	}
 	y = x * reduction * one_pole(db_to_lin(gain), 0.05)
 }
@@ -18,7 +18,7 @@ y = fx_comp(x, threshold, ratio, attack, release, gain) {
 }
 
 y = sidechain(x, bpm, release) {
-	p, _ = phase_gen(bpm / 60)
-	kick = exp(-12 * p)
-	y = fx_comp_sc(x, kick, -20, 6, 2, release, 0)
+	p, _ = phase_gen(bpm / 60.0)
+	kick = exp(-12.0 * p)
+	y = fx_comp_sc(x, kick, -20.0, 6.0, 2.0, release, 0.0)
 }

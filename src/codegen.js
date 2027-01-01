@@ -19,35 +19,10 @@ const { producers, consumers } = require('./graph')
 const { cachedOutputs } = require('./rates')
 const bindings = require('./bindings')
 const { identifiers } = require('./identifiers')
+const { numbers } = require('./numeric')
 const templates = require('./templates')
 
 const languages = { C: 'C', cpp: 'cpp', VST2: 'cpp', tibia: 'C', MATLAB: 'MATLAB', js: 'js', d: 'd' }
-
-function getNumber(target, n) {
-	const single = target !== 'MATLAB' && target !== 'js'
-	const value = single ? Math.fround(n) : n
-	if (!Number.isFinite(value))
-		throw new Error("Invalid number: " + n)
-	if (Object.is(value, -0))
-		return single ? '-0.0f' : '-0'
-	if (!single)
-		return String(value)
-
-	// Round to float before printing, then keep just enough digits to read it back.
-	let digits = 1
-	let decimal
-	do {
-		decimal = Number(value.toPrecision(digits++))
-	} while (Math.fround(decimal) !== value)
-	const text = String(decimal)
-	return text + (/[.e]/.test(text) ? 'f' : '.0f')
-}
-
-const arithmetic = { PLUS_EXPR: '+', MINUS_EXPR: '-', TIMES_EXPR: '*', DIV_EXPR: '/' }
-const logical = {
-	OR_EXPR: '||', AND_EXPR: '&&', EQUAL_EXPR: '==', NOTEQUAL_EXPR: '!=',
-	LESS_EXPR: '<', LESSEQUAL_EXPR: '<=', GREATER_EXPR: '>', GREATEREQUAL_EXPR: '>='
-}
 
 // Bound nesting in the generated source for C compilers and JS engines.
 const maxInlineDepth = 64
@@ -95,8 +70,6 @@ function buildProgram(target, { process, init, state }, options) {
 	const matlab = target === 'MATLAB'
 	const js = target === 'js'
 	const useBufferLocals = c || cpp
-	const constType = matlab ? '' : js ? 'const ' : 'const float '
-	const mutable = matlab ? '' : js ? 'let ' : 'float '
 	const indent = matlab ? '  ' : target === 'd' ? '    ' : '\t'
 	const prefix = js ? 'this.' : c ? 'instance->' : ''
 	const run = context(process)
@@ -104,13 +77,28 @@ function buildProgram(target, { process, init, state }, options) {
 	const outputs = new Set(process.outputs)
 
 	const controls = process.inputs.filter(s => process.rates[s] === 'control').map(s => run.source[s].name)
-	const { symbols, headers, math } = bindings.resolve(target, run.order.concat(reset.order), options)
+	const nodes = run.order.concat(reset.order)
+	const { symbols, headers, math } = bindings.resolve(target, nodes, options)
 	const { unique, control, parameter } = identifiers(target, process.name, controls, symbols)
+	const numeric = numbers(target, unique, symbols)
 	const tracked = new Map()
 	const testLocals = new Map()
 
+	function declaration(type, constant) {
+		if (matlab)
+			return ''
+		if (js)
+			return constant ? 'const ' : 'let '
+		return (constant ? 'const ' : '') + numeric.type(type) + ' '
+	}
+
 	const program = {
 		statement,
+		helpers: numeric.helpers,
+		integers: nodes.some(n => n.type === 'int'),
+		fieldTypes: Object.create(null),
+		parameters: Object.create(null),
+		control_locals: [],
 		control,
 		parameter,
 		defaults: Object.create(null),
@@ -140,16 +128,29 @@ function buildProgram(target, { process, init, state }, options) {
 	let serial = 0
 
 	for (const s of process.inputs) {
-		const name = run.source[s].name
+		const { name, type } = run.source[s]
 		if (process.rates[s] === 'control') {
-			run.code[s] = prefix + control[name]
+			const field = prefix + control[name]
+			const param = { type }
+			program.parameters[name] = param
+			run.code[s] = field
+			// Native setters convert once. JS and MATLAB receive raw values
+			// directly, so convert those once per buffer.
+			if (!js && !matlab) {
+				param.read = numeric.cast('float', type, field)
+				param.write = numeric.cast(type, 'float', 'value')
+			} else if (type !== 'float' && run.useCount[s]) {
+				const local = unique(name + '_local')
+				program.control_locals.push(local + ' = ' + numeric.cast(type, 'float', field))
+				run.code[s] = local
+			}
 			continue
 		}
 		const input = unique(name)
 		program.audio_inputs.push(input)
 		if (!run.useCount[s])
 			program.unused_inputs.push(input)
-		run.code[s] = input + index
+		run.code[s] = run.useCount[s] ? numeric.cast(type, 'float', input + index) : input + index
 	}
 
 	const resetCalls = new Map()
@@ -183,13 +184,14 @@ function buildProgram(target, { process, init, state }, options) {
 		if (node.op === 'DELAY1_EXPR')
 			program.reset.push(delayFields[signal] + ' = ' + value)
 		else {
-			program.init.push(prefix + control[node.name] + ' = ' + value)
+			initialize(control[node.name], node.type, value)
 			// Control defaults are literals except for -0, represented as -(0).
 			program.defaults[node.name] = reset.source[initial].value ?? 0
 		}
 	}
 	for (const [i, s] of process.outputs.entries())
-		program.output_updates.push(program.outputs[i] + index + ' = ' + expressionFor(run, s))
+		program.output_updates.push(program.outputs[i] + index + ' = ' +
+			numeric.cast('float', run.source[s].type, expressionFor(run, s)))
 
 	program.controls_rate.sort((a, b) => a.controls.length - b.controls.length)
 	program.tracked = [...tracked.values()]
@@ -202,9 +204,15 @@ function buildProgram(target, { process, init, state }, options) {
 	}
 	return program
 
-	function declare(name) {
+	function initialize(name, type, value) {
+		program.fieldTypes[name] = numeric.type(type)
+		const left = cpp || target === 'd' ? declaration(type, false) : prefix
+		program.init.push(left + name + ' = ' + value)
+	}
+
+	function declare(name, type = 'float') {
 		program.state.push(name)
-		program.init.push(prefix + name + ' = ' + getNumber(target, 0))
+		initialize(name, type, numeric.literal(0, type))
 		return prefix + name
 	}
 
@@ -252,7 +260,8 @@ function buildProgram(target, { process, init, state }, options) {
 	function bodyFor(ctx, node, localName) {
 		let body = statements(ctx, node)
 		// Declare locals before the outermost if, even when reusing it.
-		if (localName && mutable) {
+		if (localName && !matlab) {
+			const mutable = declaration(node.type, false)
 			const test = node.guards?.[0]?.[0] ?? node.inputs[0]
 			if (body.at(-1)?.test === ctx.source[test])
 				body.splice(-1, 0, mutable + localName)
@@ -266,12 +275,16 @@ function buildProgram(target, { process, init, state }, options) {
 
 	// Direct reads in the sample loop need no change tracking.
 	function changeFlag(name) {
-		if (!tracked.has(name))
+		if (!tracked.has(name)) {
+			const { type } = program.parameters[name]
 			tracked.set(name, {
 				field: control[name],
+				type: numeric.type(type),
+				zero: numeric.literal(0, type),
 				previous: unique(name + '_z1'),
 				changed: unique(name + '_CHANGED')
 			})
+		}
 		return prefix + tracked.get(name).changed
 	}
 
@@ -292,7 +305,7 @@ function buildProgram(target, { process, init, state }, options) {
 		const value = declare(id)
 		for (const { ctx, node } of calls)
 			ctx.code[node.outputs[0]] = value
-		const assign = value + ' = ' + formatExpression(calls[0].node, [])
+		const assign = value + ' = ' + numeric.expression(calls[0].node, [])
 		if (calls.some(({ node }) => !node.guards?.length)) {
 			controlBody([]).push(assign)
 			return
@@ -306,13 +319,14 @@ function buildProgram(target, { process, init, state }, options) {
 
 	function planDelay(output, input) {
 		const id = unique('_delayed_' + serial++)
-		const field = declare(id)
+		const type = run.source[output].type
+		const field = declare(id, type)
 		delayFields[output] = field
 
 		// Locals let the compiler keep delay state in registers despite possible aliasing.
 		const local = useBufferLocals ? unique(id + '_local') : null
 		if (local)
-			program.delay_locals.push({ field, local })
+			program.delay_locals.push({ field, local, type: numeric.type(type) })
 		const dest = local || field
 		run.code[output] = dest
 
@@ -321,7 +335,7 @@ function buildProgram(target, { process, init, state }, options) {
 		writers.push(() => {
 			const value = expressionFor(run, input)
 			if (next)
-				program.audio_rate.push(constType + next + ' = ' + value)
+				program.audio_rate.push(declaration(type, true) + next + ' = ' + value)
 			program.delay_updates.push(dest + ' = ' + (next || value))
 		})
 	}
@@ -346,7 +360,7 @@ function buildProgram(target, { process, init, state }, options) {
 		const output = variable.outputs[0]
 		const local = isLocal(ctx, output)
 		const name = unique(variableName(ctx, variable))
-		const dest = local ? name : declare(name)
+		const dest = local ? name : declare(name, node.type)
 		ctx.code[signal] = ctx.code[output] = dest
 		writers.push(() => {
 			const body = bodyFor(ctx, node, local && name)
@@ -395,12 +409,12 @@ function buildProgram(target, { process, init, state }, options) {
 		const input = inputs[0]
 		switch (op) {
 			case 'NUMBER':
-				ctx.code[output] = getNumber(target, node.value)
+				ctx.code[output] = numeric.literal(node.value, node.type)
 				return
 			case 'UMINUS_EXPR':
 				// Shared literals such as -0 must also work in C++ header initializers.
-				if (ctx.source[input].op === 'NUMBER') {
-					ctx.code[output] = getNumber(target, -ctx.source[input].value)
+				if (node.type === 'float' && ctx.source[input].op === 'NUMBER') {
+					ctx.code[output] = numeric.literal(-ctx.source[input].value)
 					return
 				}
 				break
@@ -428,7 +442,7 @@ function buildProgram(target, { process, init, state }, options) {
 		const publicOutput = ctx === run && outputs.has(output)
 		const depth = 1 + inputs.reduce((n, s) => Math.max(n, ctx.inlineDepth[s] || 0), 0)
 		const inline = !publicOutput && !cache && ctx.useCount[output] === 1 && depth < maxInlineDepth
-		const expr = () => formatExpression(node, inputs.map(s => expressionFor(ctx, s)), inline)
+		const expr = () => numeric.expression(node, inputs.map(s => expressionFor(ctx, s)), ctx.source[input]?.type)
 		if (inline) {
 			ctx.inlineDepth[output] = depth
 			if (inputs.some(s => ctx.readsDelay.has(s)))
@@ -439,41 +453,17 @@ function buildProgram(target, { process, init, state }, options) {
 
 		const suffix = ctx === reset ? '_extraI_' : '_extra_'
 		const id = unique(op === 'VAR' ? variableName(ctx, node) : process.name + suffix + serial++)
-		const dest = local || level === 'constant' ? id : declare(id)
+		const dest = local || level === 'constant' ? id : declare(id, node.type)
 		ctx.code[output] = dest
 		writers.push(() => {
 			const guarded = local && node.guards?.length
-			const left = (local && !guarded ? constType : '') + dest
+			let left = dest
+			if (local && !guarded)
+				left = declaration(node.type, true) + dest
+			else if (level === 'constant' && !js && !matlab)
+				left = declaration(node.type, false) + dest
 			bodyFor(ctx, node, guarded && dest).push(left + ' = ' + expr())
 		})
-	}
-
-	function truthValue(expr, inline) {
-		// JS predicates return booleans and && / || return an operand.
-		if (js)
-			return '(' + expr + ' ? 1 : 0)'
-		// In C, C++ and D an inlined predicate can turn division into integer division.
-		if (inline && !matlab)
-			return '(' + expr + ' ? 1.0f : 0.0f)'
-		return expr
-	}
-
-	function formatExpression(node, args, inline) {
-		switch (node.op) {
-			case 'VAR':
-				return args[0]
-			case 'UMINUS_EXPR':
-				return '-(' + args[0] + ')'
-			case 'NOT_EXPR':
-				return truthValue((matlab ? '~(' : '!(') + args[0] + ')', inline)
-			case 'EXTERNAL_FUNC_CALL':
-				return symbols.get(node.name) + '(' + args.join(', ') + ')'
-		}
-		const op = matlab && node.op === 'NOTEQUAL_EXPR' ? '~=' : arithmetic[node.op] || logical[node.op]
-		if (!op)
-			throw new Error("Unexpected block operation: " + node.op)
-		const expr = '(' + args[0] + ' ' + op + ' ' + args[1] + ')'
-		return logical[node.op] ? truthValue(expr, inline) : expr
 	}
 }
 

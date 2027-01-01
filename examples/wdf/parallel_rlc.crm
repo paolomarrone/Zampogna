@@ -5,9 +5,9 @@ band, notch = parallel_rlc(x, frequency, q) {
 	quality = 0.5 + 9.5 * q
 	angular = 6.283185307179586 * f0
 	C = 1e-8
-	L = 1 / (angular * angular * C)
+	L = 1.0 / (angular * angular * C)
 	R = quality / (angular * C)
-	sourceR = 1000
+	sourceR = 1000.0
 
 	bS, RS = wdf_resistor(aS, sourceR)
 	bR, RR = wdf_resistor(aR, R)
@@ -16,8 +16,8 @@ band, notch = parallel_rlc(x, frequency, q) {
 	bP, aR, aL, aC, RP = wdf_4port_parallel(aP, bR, bL, bC, RR, RL, RC)
 	bV = wdf_voltage_source_root(aV, x)
 	aV, aS, aP, _ = wdf_3port_series(bV, bS, bP, RS, RP)
-	@aL = 0
-	@aC = 0
+	@aL = 0.0
+	@aC = 0.0
 
 	band = -0.5 * (aP + bP)
 	notch = -0.5 * (aS + bS)

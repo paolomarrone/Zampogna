@@ -17,16 +17,16 @@ test('independent outputs can run in opposite orders without copying the chain',
 		const a = i ? 'a' + (i - 1) : 'x'
 		const b = i + 1 < conditions.length ? 'b' + (i + 1) : 't'
 		return `a${i}, b${i} = if (${c}) {
-			a${i} = ${a} + 1
-			b${i} = ${b} + 2
+			a${i} = ${a} + 1.0
+			b${i} = ${b} + 2.0
 		} else {
-			a${i} = ${a} - 1
-			b${i} = ${b} - 2
+			a${i} = ${a} - 1.0
+			b${i} = ${b} - 2.0
 		}`
 	})
-	const flat = graph(`y = example(x, ${conditions.join(', ')}) {
+	const flat = graph(`y = example(x, ${conditions.map(c => 'bool ' + c).join(', ')}) {
 		${steps.join('\n')}
-		t = 2 * a7
+		t = 2.0 * a7
 		y = b0
 	}`)
 	const { prepared } = inspect(flat)
@@ -43,13 +43,13 @@ test('independent outputs can run in opposite orders without copying the chain',
 })
 
 test('two merges can reverse their dependency on the same condition', () => {
-	for (const condition of ['g', 'c > 0', 'c > -1', 'c * 2 > 0', 'abs(c + 1) > 0']) {
+	for (const condition of ['g', 'c > 0.0', 'c > -1.0', 'c * 2.0 > 0.0', 'abs(c + 1.0) > 0.0']) {
 		const flat = graph(`a, b = example(c, x) {
-			g = ${condition === 'g' ? 'c > 0' : condition}
+			bool g = ${condition === 'g' ? 'c > 0.0' : condition}
 			a = if (g) { a = x; } else { a = t; }
 			b = if (${condition}) { b = s; } else { b = x; }
-			s = 2 * a
-			t = 3 * b
+			s = 2.0 * a
+			t = 3.0 * b
 		}`)
 		for (const opt of [false, true]) {
 			const [a, b] = renderBlock(processor(flat, opt), [[-1, 1, -1, 1], [1, 2, 3, 4]], 2)
@@ -64,10 +64,10 @@ test('two merges can reverse their dependency on the same condition', () => {
 
 test('the arithmetic choice stays inside the branch that needs it', () => {
 	const first = 'a = if (g) { a = x; } else { a = t; }'
-	const second = 'b = if (g) { b = a + 2; } else { b = x; }'
-	const step = 't = if (c) { t = b + 1; } else { t = b - 1; }'
+	const second = 'b = if (g) { b = a + 2.0; } else { b = x; }'
+	const step = 't = if (c) { t = b + 1.0; } else { t = b - 1.0; }'
 	for (const lines of [[second, first, step], [first, step, second]]) {
-		const flat = graph(`a, b = example(x, g, c) {\n${lines.join('\n')}\n}`)
+		const flat = graph(`a, b = example(x, bool g, bool c) {\n${lines.join('\n')}\n}`)
 		const [a, b] = renderBlock(processor(flat, true), [[1, 2, 3, 4], [1, 0, 0, 1], [1, 0, 1, 0]], 2)
 		assert.deepEqual(a, Float32Array.of(1, 1, 4, 4))
 		assert.deepEqual(b, Float32Array.of(3, 2, 3, 6))
@@ -77,11 +77,11 @@ test('the arithmetic choice stays inside the branch that needs it', () => {
 })
 
 test('opposite guards update a local delay only in its active arm', () => {
-	const flat = graph(`a, b = example(x, g) {
-		a = if (g) { a = x; } else { a = b + 3; }
+	const flat = graph(`a, b = example(x, bool g) {
+		a = if (g) { a = x; } else { a = b + 3.0; }
 		b = if (!g) { b = x; } else {
-			next = a + 2
-			@next = 0
+			next = a + 2.0
+			@next = 0.0
 			b = next + delay1(next)
 		}
 	}`)
@@ -93,11 +93,11 @@ test('opposite guards update a local delay only in its active arm', () => {
 })
 
 test('double negation preserves the branch choice and yields zero or one', () => {
-	const flat = graph(`a, b, flag = example(x, g) {
-		off = !g
+	const flat = graph(`a, b, bool flag = example(x, bool g) {
+		bool off = !g
 		flag = !off
-		a = if (g) { a = x; } else { a = b + 3; }
-		b = if (flag) { b = a + 2; } else { b = x; }
+		a = if (g) { a = x; } else { a = b + 3.0; }
+		b = if (flag) { b = a + 2.0; } else { b = x; }
 	}`)
 	for (const opt of [false, true]) {
 		const [a, b, flag] = renderBlock(processor(flat, opt), [[1, 2, 3], [0, -1, 2]], 3)
@@ -108,9 +108,9 @@ test('double negation preserves the branch choice and yields zero or one', () =>
 })
 
 test('inverting the test alone can introduce a real loop', () => {
-	const flat = graph(`a, b = example(x, g) {
-		a = if (g) { a = x; } else { a = b + 3; }
-		b = if (!g) { b = a + 2; } else { b = x; }
+	const flat = graph(`a, b = example(x, bool g) {
+		a = if (g) { a = x; } else { a = b + 3.0; }
+		b = if (!g) { b = a + 2.0; } else { b = x; }
 	}`)
 	assert.throws(() => inspect(flat), /loop in scheduling/)
 })
@@ -119,21 +119,21 @@ test('separate delay states cannot break an instantaneous cycle', () => {
 	const flat = graph(`a, b = example(c, x) {
 		p = c
 		q = c
-		@p = 0
-		@q = 1
-		a = if (delay1(p)) { a = x; } else { a = b; }
-		b = if (delay1(q)) { b = a; } else { b = x; }
+		@p = 0.0
+		@q = 1.0
+		a = if (bool(delay1(p))) { a = x; } else { a = b; }
+		b = if (bool(delay1(q))) { b = a; } else { b = x; }
 	}`)
 	assert.throws(() => inspect(flat), /loop in scheduling/)
 })
 
 test('folding a specialized cycle preserves the output ports', () => {
 	const flat = graph(`a, b = example(x) {
-		g = 1
+		bool g = true
 		a = if (g) { a = x; } else { a = t; }
 		b = if (g) { b = s; } else { b = x; }
-		s = 2 * a
-		t = 3 * b
+		s = 2.0 * a
+		t = 3.0 * b
 	}`)
 	const { process } = inspect(flat).optimized
 	assert.deepEqual(process.outputs, flat.outputs)
@@ -147,8 +147,8 @@ test('folding a specialized cycle preserves the output ports', () => {
 
 test('a cycle in a single reachable arm is still an error', () => {
 	const flat = graph(`y = example(x) {
-		y = if (x > 0) { y = t; } else { y = x; }
-		t = y + 1
+		y = if (x > 0.0) { y = t; } else { y = x; }
+		t = y + 1.0
 	}`)
 	assert.throws(() => inspect(flat), /loop in scheduling/)
 })
@@ -156,8 +156,8 @@ test('a cycle in a single reachable arm is still an error', () => {
 test('a computation moved into a branch waits for its selector', () => {
 	const flat = graph(`y = example(x) {
 		t = f(x)
-		y = if (g) { y = t + t; } else { y = 0; }
-		g = x + delay1(x) > 0
+		y = if (g) { y = t + t; } else { y = 0.0; }
+		bool g = x + delay1(x) > 0.0
 	}`, { f: 'f' })
 	const { process } = inspect(flat).optimized
 	const call = process.nodes.find(n => n.name === 'f')
@@ -173,12 +173,12 @@ test('a computation moved into a branch waits for its selector', () => {
 })
 
 test('sinking a filter also moves the choice of its previous sample', () => {
-	const flat = graph(`y = example(x, bypass) {
-		g = delay1(bypass)
+	const flat = graph(`y = example(x, bool bypass) {
+		bool g = delay1(bypass)
 		n = delay1(m)
 		r = delay1(q)
-		@m = 0
-		@q = 0
+		@m = 0.0
+		@q = 0.0
 		u = if (g) { u = n; } else { u = r; }
 		v = lp1(x, u)
 		q = if (bypass) { q = r; } else { q = v; }
@@ -205,7 +205,7 @@ test('sinking a filter also moves the choice of its previous sample', () => {
 })
 
 test('a value used to update an unconditional delay stays outside the branch', () => {
-	const flat = graph(`y = example(x, g) {
+	const flat = graph(`y = example(x, bool g) {
 		t = x * x
 		previous = delay1(t)
 		y = if (g) { y = t; } else { y = previous; }
@@ -215,16 +215,16 @@ test('a value used to update an unconditional delay stays outside the branch', (
 })
 
 test('sinking preserves the update conditions of nested counters', () => {
-	const flat = graph(`y = example(a, b) {
+	const flat = graph(`y = example(bool a, bool b) {
 		y = if (a) {
-			p = delay1(p) + 1
-			@p = 0
+			p = delay1(p) + 1.0
+			@p = 0.0
 			y = if (b) {
-				q = delay1(q) + 1
-				@q = 0
-				y = 100 * p + q
-			} else { y = 0; }
-		} else { y = -1; }
+				q = delay1(q) + 1.0
+				@q = 0.0
+				y = 100.0 * p + q
+			} else { y = 0.0; }
+		} else { y = -1.0; }
 	}`)
 	for (const opt of [false, true]) {
 		const p = processor(flat, opt)
@@ -234,13 +234,13 @@ test('sinking preserves the update conditions of nested counters', () => {
 })
 
 test('a repeated guard in an initializer still chooses a single reset call', () => {
-	const flat = graph(`y = example(g) {
+	const flat = graph(`y = example(bool g) {
 		y = if (g) {
 			s = if (g) { s = first(); } else { s = second(); }
-			t = delay1(t) + 1
+			t = delay1(t) + 1.0
 			@t = s
 			y = t
-		} else { y = 0; }
+		} else { y = 0.0; }
 	}`, { first: 'first', second: 'second' })
 	for (const opt of [false, true]) {
 		const calls = []
@@ -252,7 +252,7 @@ test('a repeated guard in an initializer still chooses a single reset call', () 
 
 test('a guarded coefficient follows both its input and its selector', () => {
 	const flat = graph(`y = example(x, g, on) {
-		y = if (on > 0) { y = x * scale(g); } else { y = x; }
+		y = if (on > 0.0) { y = x * scale(g); } else { y = x; }
 	}`, { scale: 'scale' })
 	const files = compileGraph(flat, 'js', { controls: ['g', 'on'] })
 	const calls = []

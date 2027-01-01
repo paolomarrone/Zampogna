@@ -1,15 +1,15 @@
 include <wdf.crm>
 
 y = rc_lowpass(x, cutoff) {
-	fc = 80 * pow(10, 2 * cutoff)
+	fc = 80.0 * pow(10.0, 2.0 * cutoff)
 	C = 1e-6
-	R = 1 / (6.283185307179586 * fc * C)
+	R = 1.0 / (6.283185307179586 * fc * C)
 
 	bR, RR = wdf_resistor(aR, R)
 	bC, RC = wdf_capacitor(aC, C)
 	bV = wdf_voltage_source_root(aV, x)
 	aV, aR, aC, _ = wdf_3port_series(bV, bR, bC, RR, RC)
-	@aC = 0
+	@aC = 0.0
 
 	y = 0.5 * (aC + bC)
 }

@@ -1,9 +1,9 @@
 # D'Angelo et al. (DAFx-19), equations 11 and 12. Repeat the refinement for float precision.
 y = omega_seed(x) {
 	y = if (x <= -3.341459552768620) {
-		y = 0
+		y = 0.0
 	} else {
-		y = if (x >= 8) {
+		y = if (x >= 8.0) {
 			y = x - log(x)
 		} else {
 			a = -0.001314293149877800
@@ -16,7 +16,7 @@ y = omega_seed(x) {
 }
 
 y = omega_step(x, v) {
-	y = v - (v - exp(x - v)) / (v + 1)
+	y = v - (v - exp(x - v)) / (v + 1.0)
 }
 
 y = omega(x) {

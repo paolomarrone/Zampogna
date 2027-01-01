@@ -3,10 +3,10 @@ include <wdf.crm>
 y = lc_ladder(x, cutoff) {
 	frequency = (0.002 + 0.198 * cutoff) * fs
 	angular = 6.283185307179586 * frequency
-	termination = 1000
+	termination = 1000.0
 	sourceR = termination
 	L1 = termination / angular
-	C2 = 2 / (termination * angular)
+	C2 = 2.0 / (termination * angular)
 	L3 = termination / angular
 
 	bLoad, RLoad = wdf_resistor(aLoad, termination)
@@ -21,9 +21,9 @@ y = lc_ladder(x, cutoff) {
 	bV = wdf_voltage_source_root(aV, x)
 	aV, aSource, aL1, aP2, _ = wdf_4port_series(bV, bSource, bL1, bP2, RSource, RL1, RP2)
 
-	@aL1 = 0
-	@aC2 = 0
-	@aL3 = 0
+	@aL1 = 0.0
+	@aC2 = 0.0
+	@aL3 = 0.0
 
 	y = 0.5 * (aLoad + bLoad)
 }

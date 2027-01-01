@@ -91,7 +91,7 @@ function sourceFiles({ filename, resolve, readFile, includePaths = [] }) {
 function parseSource(source, filename = '<input>', files) {
 	try {
 		if (!files)
-			return parser.parse(source)
+			return parser.parse(source, filename)
 		files.set(filename, source)
 		return located.parse(source, filename)
 	} catch (err) {

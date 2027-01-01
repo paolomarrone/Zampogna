@@ -3,8 +3,12 @@
 #include <{{=h}}>
 {{~}}
 
+{{~it.helpers:h}}
+{{=h}}
+
+{{~}}
 {{~it.constant_rate:c}}
-static const float {{=c}};
+static const {{=c}};
 {{~}}
 
 void {{=it.class_name}}::reset()
@@ -33,7 +37,7 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 	(void){{=x}};
 	{{~}}
 	{{~it.tracked:c}}
-	if ({{=it.firstRun}} || std::memcmp(&{{=c.field}}, &{{=c.previous}}, sizeof(float)))
+	if ({{=it.firstRun}} || std::memcmp(&{{=c.field}}, &{{=c.previous}}, sizeof({{=c.type}})))
 		{{=c.changed}} = 1;
 	{{~}}
 	{{~it.controls_rate:c}}
@@ -54,10 +58,10 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 	}
 	{{?}}
 	{{~it.delay_locals:d}}
-	float {{=d.local}} = {{=d.field}};
+	{{=d.type}} {{=d.local}} = {{=d.field}};
 	{{~}}
 	{{~it.test_locals:t}}
-	const float {{=t.local}} = {{=t.condition}};
+	const bool {{=t.local}} = {{=t.condition}};
 	{{~}}
 	for (int {{=it.index}} = 0; {{=it.index}} < {{=it.nSamples}}; {{=it.index}}++) {
 		{{~it.audio_rate:a}}
@@ -82,10 +86,10 @@ void {{=it.class_name}}::process({{=it.audio_inputs.concat(it.outputs).map(x => 
 
 {{~it.control_inputs:c}}
 float {{=it.class_name}}::get{{=c}}() {
-	return {{=it.control[c]}};
+	return {{=it.parameters[c].read}};
 }
 void {{=it.class_name}}::set{{=c}}(float value) {
-	{{=it.control[c]}} = value;
+	{{=it.control[c]}} = {{=it.parameters[c].write}};
 }
 
 {{~}}

@@ -6,7 +6,7 @@ const bundle = require('../scripts/gen-web')
 const { loadProcessor, renderBlock } = require('./processor')
 
 test('inlined predicates use floating-point arithmetic', () => {
-	const source = 'y = ratio(x) { y = (x > 0) / ((x > 1) + (x > 2)); }'
+	const source = 'y = ratio(x) { y = float(x > 0.0) / (float(x > 1.0) + float(x > 2.0)); }'
 	for (const target of ['C', 'cpp', 'd']) {
 		const code = zampogna.compile(source, 'ratio', target).at(-1).str
 		assert.equal(code.match(/\? 1\.0f : 0\.0f/g)?.length, 3, target)
@@ -14,7 +14,7 @@ test('inlined predicates use floating-point arithmetic', () => {
 })
 
 test('only the selected target constrains the entry name', () => {
-	for (const [target, name] of [['C', 'int'], ['cpp', 'class'], ['d', 'real'], ['MATLAB', '_gain']]) {
+	for (const [target, name] of [['C', 'restrict'], ['cpp', 'class'], ['d', 'real'], ['MATLAB', '_gain']]) {
 		const source = `y = ${name}(x) { y = x; }`
 		assert.throws(() => zampogna.compile(source, name, target), /block name/)
 		assert.doesNotThrow(() => zampogna.compile(source, name, 'js'))
@@ -24,7 +24,7 @@ test('only the selected target constrains the entry name', () => {
 test('C header guards and parameter IDs preserve the entry name', () => {
 	for (const entry of ['eq3', 'EQ3']) {
 		const id = `${entry}_param_bass`
-		const source = `y = ${entry}(x, bass) { ${id} = 1 + 2; y = x * bass + ${id}; }`
+		const source = `y = ${entry}(x, bass) { ${id} = 1.0 + 2.0; y = x * bass + ${id}; }`
 		const options = { controls: ['bass'], optimizations: false }
 		const [header, code] = zampogna.compile(source, entry, 'C', options)
 		assert.ok(header.str.startsWith(`#ifndef CRM_${entry}_H\n#define CRM_${entry}_H\n`))
@@ -71,8 +71,8 @@ test('control fields cannot shadow generated accessors', () => {
 
 test('AudioWorklet constants cannot hide registration globals', () => {
 	const source = `y = gain(x) {
-		registerProcessor = 2 * 3
-		AudioWorkletProcessor = 2 + 3
+		registerProcessor = 2.0 * 3.0
+		AudioWorkletProcessor = 2.0 + 3.0
 		y = x * registerProcessor * AudioWorkletProcessor
 	}`
 	const files = zampogna.compile(source, 'gain', 'js', { optimizations: false })
@@ -114,7 +114,7 @@ test('shared negative zero defaults are literals in the C++ header', () => {
 })
 
 test('C and C++ read a shared outer control test once per buffer', () => {
-	const source = `a, b = probe(x, on) {
+	const source = `a, b = probe(x, bool on) {
 		a = if (on) { a = x; } else { a = -x; }
 		u = a * a
 		b = if (on) { b = u + x; } else { b = u - x; }
@@ -122,7 +122,7 @@ test('C and C++ read a shared outer control test once per buffer', () => {
 	for (const target of ['C', 'cpp', 'VST2', 'tibia']) {
 		const [, code] = zampogna.compile(source, 'probe', target, { controls: ['on'] })
 		const [before, loop] = code.str.split('for (int ')
-		const loads = Array.from(before.matchAll(/const float (\w+) = (?:instance->)?on;/g), m => m[1])
+		const loads = Array.from(before.matchAll(/const (?:bool|unsigned char) (\w+) = (?:instance->)?on;/g), m => m[1])
 		assert.equal(loads.length, 1, target)
 		const branch = `if (${loads[0]})`
 		assert.deepEqual(loop.match(/if \(\w+\)/g), [branch, branch], target)
@@ -130,15 +130,15 @@ test('C and C++ read a shared outer control test once per buffer', () => {
 })
 
 test('C and C++ leave audio and nested tests in the sample loop', () => {
-	const source = `y = probe(x, mode) {
-		y = if (x) {
+	const source = `y = probe(x, bool mode) {
+		y = if (bool(x)) {
 			y = if (mode) { y = x; } else { y = -x; }
-		} else { y = 0; }
+		} else { y = 0.0; }
 	}`
 	for (const target of ['C', 'cpp']) {
 		const [, code] = zampogna.compile(source, 'probe', target, { controls: ['mode'] })
 		const [, loop] = code.str.split('for (int ')
-		assert.match(loop, /if \(x\[i\]\) \{\s*if \((?:instance->)?mode\)/, target)
+		assert.match(loop, /const (?:bool|unsigned char) (\w+) = \(x\[i\] != 0\);[^{}]*if \(\1\) \{\s*if \((?:instance->)?mode\)/, target)
 	}
 })
 

@@ -6,10 +6,10 @@ include <osc.crm>
 y = fx_phaser(x, rate, amount, center) {
 	phase = phase_accum(rate / fs)
 	lfo = sin(6.283185307179586 * phase)
-	target = center * pow(2, amount * lfo)
+	target = center * pow(2.0, amount * lfo)
 
 	# 5 ms glide, snapping to the target within 0.1%.
-	d = (delay1(fc) - target) * (1 - 1 / (1 + 0.005 * fs))
+	d = (delay1(fc) - target) * (1.0 - 1.0 / (1.0 + 0.005 * fs))
 	fc = if (abs(d) <= 0.001 * target) {
 		fc = target
 	} else {

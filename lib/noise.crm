@@ -1,18 +1,15 @@
 include <iir.crm>
 
-# Wichmann-Hill (1982). The products are exact in float32.
+# Wichmann-Hill (1982).
 y = white_noise() {
-	x1 = 171 * delay1(s1)
-	x2 = 172 * delay1(s2)
-	x3 = 170 * delay1(s3)
-	s1 = x1 - 30269 * floor(x1 / 30269)
-	s2 = x2 - 30307 * floor(x2 / 30307)
-	s3 = x3 - 30323 * floor(x3 / 30323)
+	int s1 = 171 * delay1(s1) % 30269
+	int s2 = 172 * delay1(s2) % 30307
+	int s3 = 170 * delay1(s3) % 30323
 	@s1 = 17
 	@s2 = 31
 	@s3 = 47
-	u = s1 / 30269 + s2 / 30307 + s3 / 30323
-	y = 2 * (u - floor(u)) - 1
+	u = float(s1) / 30269.0 + float(s2) / 30307.0 + float(s3) / 30323.0
+	y = 2.0 * (u - floor(u)) - 1.0
 }
 
 # Pink filter reimplemented from Orastron's Brickworks.

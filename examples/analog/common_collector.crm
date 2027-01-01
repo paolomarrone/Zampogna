@@ -3,11 +3,11 @@ include "omega.crm"
 y = common_collector(x) {
 	Vt = 0.026
 	Is = 1e-16
-	Re = 1000
-	beta = 100
-	Vcc = 9
+	Re = 1000.0
+	beta = 100.0
+	Vcc = 9.0
 
-	v = Is * Re * (exp((x - Vcc) / Vt) + 1 / beta)
-	k = log(Is * Re * (1 + 1 / beta) / Vt)
+	v = Is * Re * (exp((x - Vcc) / Vt) + 1.0 / beta)
+	k = log(Is * Re * (1.0 + 1.0 / beta) / Vt)
 	y = Vt * omega(k + (x + v) / Vt) - v
 }

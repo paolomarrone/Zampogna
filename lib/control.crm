@@ -1,10 +1,10 @@
 # Reimplemented from Orastron's Brickworks.
 
 y = one_pole(x, tau) {
-	a = 1 / (1 + fs * tau)
+	a = 1.0 / (1.0 + fs * tau)
 	z = delay1(y)
 	# z + (x - z) can lose a small x to rounding.
-	y = if (a == 1) {
+	y = if (a == 1.0) {
 		y = x
 	} else {
 		y = z + a * (x - z)
@@ -15,11 +15,11 @@ y = one_pole(x, tau) {
 y = one_pole_asym(x, up, down) {
 	z = delay1(y)
 	a = if (x > z) {
-		a = 1 / (1 + fs * up)
+		a = 1.0 / (1.0 + fs * up)
 	} else {
-		a = 1 / (1 + fs * down)
+		a = 1.0 / (1.0 + fs * down)
 	}
-	y = if (a == 1) {
+	y = if (a == 1.0) {
 		y = x
 	} else {
 		y = z + a * (x - z)
@@ -28,7 +28,7 @@ y = one_pole_asym(x, up, down) {
 }
 
 y = env_follow(x, attack, release) {
-	magnitude = if (x < 0) {
+	magnitude = if (x < 0.0) {
 		magnitude = -x
 	} else {
 		magnitude = x

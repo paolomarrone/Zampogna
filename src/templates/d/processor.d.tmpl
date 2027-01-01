@@ -8,8 +8,12 @@ nothrow:
 public:
 @nogc:
 
+    {{~it.helpers:h}}
+    {{=h.replace(/\n/g, '\n    ').replace(/\t/g, '    ')}}
+
+    {{~}}
     {{~it.constant_rate:c}}
-    enum float {{=c}};
+    enum {{=c}};
     {{~}}
 
     void setSampleRate(float sampleRate)
@@ -76,11 +80,11 @@ public:
     {{~it.control_inputs:c}}
     float get{{=c}}()
     {
-        return {{=it.control[c]}};
+        return {{=it.parameters[c].read}};
     }
     void set{{=c}}(float value)
     {
-        {{=it.control[c]}} = value;
+        {{=it.control[c]}} = {{=it.parameters[c].write}};
     }
 
     {{~}}
@@ -88,11 +92,11 @@ public:
 private:
 
     {{~it.init:d}}
-    float {{=d}};
+    {{=d}};
     {{~}}
 
     {{~it.tracked:c}}
-    float {{=c.previous}} = 0.0f;
+    {{=c.type}} {{=c.previous}} = {{=c.zero}};
     char {{=c.changed}} = 0;
 
     {{~}}

@@ -52,6 +52,15 @@ function updateRates(graph, state) {
 					? fastest(rates, inputs, 'sampleRate')
 					: fastest(rates, reads(node), 'control')
 				break
+			case 'CAST_EXPR':
+			case 'DIV_EXPR':
+			case 'MOD_EXPR':
+				// Integer conversions and division may need a runtime helper.
+				rates[output] = fastest(rates, inputs, node.type === 'int' ? 'sampleRate' : 'constant')
+				break
+			case 'MIN_EXPR':
+			case 'MAX_EXPR':
+			case 'ABS_EXPR':
 			case 'IF_THEN_ELSE':
 				rates[output] = fastest(rates, inputs, 'sampleRate')
 				break

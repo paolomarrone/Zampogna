@@ -12,29 +12,29 @@ position = mass_spring_damper(force, frequency, damping) {
 f, stiffness = spring_force(force, angular, ratio) {
 	mass = 0.01
 	stiffness = angular * angular * mass
-	dashpot = 2 * ratio * mass * angular
+	dashpot = 2.0 * ratio * mass * angular
 
 	# Force corresponds to voltage, velocity to current.
 	bD, RD = wdf_resistor(aD, dashpot)
 	bM, RM = wdf_inductor(aM, mass)
-	bK, RK = wdf_capacitor(aK, 1 / stiffness)
+	bK, RK = wdf_capacitor(aK, 1.0 / stiffness)
 	bF = wdf_voltage_source_root(aF, force)
 	aF, aD, aM, aK, _ = wdf_4port_series(bF, bD, bM, bK, RD, RM, RK)
 
-	@aM = 0
-	@aK = 0
+	@aM = 0.0
+	@aK = 0.0
 
 	f = -0.5 * (aK + bK)
 }
 
 y = spring(rate, pitch, damping) {
 	p, _ = phase_gen(rate)
-	gate = p < 0.5
-	hit = max(0, gate - delay1(gate))
-	@gate = 0
+	bool gate = p < 0.5
+	hit = float(gate && !delay1(gate))
+	@gate = false
 
 	# Retune only on impact.
-	note = hit * pitch + (1 - hit) * delay1(note)
+	note = hit * pitch + (1.0 - hit) * delay1(note)
 	@note = pitch
 
 	body = strike(hit, note, damping)
@@ -43,7 +43,7 @@ y = spring(rate, pitch, damping) {
 }
 
 y = strike(hit, hz, damping) {
-	omega = 6.283185307179586 * max(20, hz)
+	omega = 6.283185307179586 * max(20.0, hz)
 	f, _ = spring_force(hit, omega, max(0.002, damping))
 	y = f * fs / omega
 }

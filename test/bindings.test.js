@@ -14,7 +14,7 @@ function compile(source, target, options) {
 test('standard functions run in an AudioWorklet without injected symbols', () => {
 	const unary = ['sin', 'cos', 'tan', 'atan', 'tanh', 'exp', 'log', 'log2', 'log10', 'sqrt', 'abs', 'floor', 'ceil']
 	const binary = ['atan2', 'pow', 'min', 'max']
-	const calls = unary.map(f => f + '(x)').concat(binary.map(f => f + '(x, 2)'))
+	const calls = unary.map(f => f + '(x)').concat(binary.map(f => f + '(x, 2.0)'))
 	const outputs = calls.map((_, i) => 'y' + i)
 	const source = outputs.join(', ') + ' = filter(x) {\n' +
 		calls.map((expr, i) => outputs[i] + ' = ' + expr).join('\n') + '\n}'
@@ -26,7 +26,7 @@ test('standard functions run in an AudioWorklet without injected symbols', () =>
 })
 
 test('each target emits its own math names and dependencies', () => {
-	const source = 'y = filter(x) { y = min(abs(x), pow(x, 2)); }'
+	const source = 'y = filter(x) { y = min(abs(x), pow(x, 2.0)); }'
 	for (const [target, file, header, call] of [
 		['C', 'filter.c', '#include <math.h>', 'fminf(fabsf(x[i]), powf(x[i], 2.0f))'],
 		['cpp', 'filter.cpp', '#include <cmath>', 'std::fmin(std::abs(x[i]), std::pow(x[i], 2.0f))'],
@@ -47,8 +47,8 @@ test('math arity is checked even when the target symbol changes', () => {
 
 test('Ciaramella blocks take precedence and unused math needs no headers', () => {
 	const source = `y = tan(x, b) { y = x + b; }
-		y = unused(x) { y = pow(x, 2); }
-		y = filter(x) { y = tan(x, 3); }`
+		y = unused(x) { y = pow(x, 2.0); }
+		y = filter(x) { y = tan(x, 3.0); }`
 	const [, code] = compile(source, 'C', { bindings: { tan: 'custom' } })
 	assert.doesNotMatch(code.str, /math\.h|custom|tanf/)
 	assert.match(code.str, /x\[i\] \+ 3\.0f/)
@@ -69,10 +69,10 @@ test('bindings apply to ordinary and shared reset calls without changing their r
 })
 
 test('a guarded call runs on first use and stays cached until reset', () => {
-	const source = `y = filter(x, g) {
+	const source = `y = filter(x, bool g) {
 		y = if (g) {
-			y = if (x > 0) { y = 2 * seed() + x; } else { y = x; }
-		} else { y = 0; }
+			y = if (x > 0.0) { y = 2.0 * seed() + x; } else { y = x; }
+		} else { y = 0.0; }
 	}`
 	let calls = 0
 	const files = compile(source, 'js', { controls: ['g'], bindings: { seed: 'seed' } })

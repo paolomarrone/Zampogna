@@ -17,8 +17,12 @@
 
 %{
 function location(file, pos) {
-    if (pos.range)
-        return { file: file, start: pos.range[0], end: pos.range[1] }
+    const loc = { file, line: pos.first_line }
+    if (pos.range) {
+        loc.start = pos.range[0]
+        loc.end = pos.range[1]
+    }
+    return loc
 }
 %}
 
@@ -126,7 +130,15 @@ mayend              : end mayend
                     |
                     ;
 
-ids_list1           : id
+typed_id            : TYPE id
+                        -> { ...$2, declared: $1 }
+                    ;
+
+declaration         : id
+                    | typed_id
+                    ;
+
+ids_list1           : declaration
                         {{
                             $$ = [$1]
                         }}
@@ -136,7 +148,7 @@ ids_list1           : id
                             $2.loc = location(file, @$)
                             $$ = [$2]
                         }}
-                    | id COMMA ids_list1
+                    | declaration COMMA ids_list1
                         {{
                             $$ = [$1].concat($3)
                         }}
@@ -174,194 +186,103 @@ assignment          : ids_list1 ASSIGN expr
 
 expr                : and_expr
                     | expr OR and_expr
-                        {{
-                            $$ = {
-                                name: 'OR_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'OR_EXPR', loc: location(file, @$), args: [$1, $3] }
                     ;
 
 and_expr            : equality_expr
                     | and_expr AND equality_expr
-                        {{
-                            $$ = {
-                                name: 'AND_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'AND_EXPR', loc: location(file, @$), args: [$1, $3] }
                     ;
 
 equality_expr       : relational_expr
                     | equality_expr EQUAL relational_expr
-                        {{
-                            $$ = {
-                                name: 'EQUAL_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'EQUAL_EXPR', loc: location(file, @$), args: [$1, $3] }
                     | equality_expr NOTEQUAL relational_expr
-                        {{
-                            $$ = {
-                                name: 'NOTEQUAL_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'NOTEQUAL_EXPR', loc: location(file, @$), args: [$1, $3] }
                     ;
 
 relational_expr     : additive_expr
                     | relational_expr LESS additive_expr
-                        {{
-                            $$ = {
-                                name: 'LESS_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'LESS_EXPR', loc: location(file, @$), args: [$1, $3] }
                     | relational_expr LESSEQUAL additive_expr
-                        {{
-                            $$ = {
-                                name: 'LESSEQUAL_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'LESSEQUAL_EXPR', loc: location(file, @$), args: [$1, $3] }
                     | relational_expr GREATER additive_expr
-                        {{
-                            $$ = {
-                                name: 'GREATER_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'GREATER_EXPR', loc: location(file, @$), args: [$1, $3] }
                     | relational_expr GREATEREQUAL additive_expr
-                        {{
-                            $$ = {
-                                name: 'GREATEREQUAL_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'GREATEREQUAL_EXPR', loc: location(file, @$), args: [$1, $3] }
                     ;
 
 additive_expr       : multiplicative_expr
                     | additive_expr PLUS multiplicative_expr
-                        {{
-                            $$ = {
-                                name: 'PLUS_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'PLUS_EXPR', loc: location(file, @$), args: [$1, $3] }
                     | additive_expr MINUS multiplicative_expr
-                        {{
-                            $$ = {
-                                name: 'MINUS_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'MINUS_EXPR', loc: location(file, @$), args: [$1, $3] }
                     ;
 
 multiplicative_expr : unary_expr
                     | multiplicative_expr TIMES unary_expr
-                        {{
-                            $$ = {
-                                name: 'TIMES_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'TIMES_EXPR', loc: location(file, @$), args: [$1, $3] }
                     | multiplicative_expr DIV unary_expr
-                        {{
-                            $$ = {
-                                name: 'DIV_EXPR',
-                                loc: location(file, @$),
-                                args: [$1, $3]
-                            }
-                        }}
+                        -> { name: 'DIV_EXPR', loc: location(file, @$), args: [$1, $3] }
+                    | multiplicative_expr MOD unary_expr
+                        -> { name: 'MOD_EXPR', loc: location(file, @$), args: [$1, $3] }
                     ;
 
 unary_expr          : primary_expr
                     | MINUS primary_expr
                         {{
-                            $$ = {
-                                name: 'UMINUS_EXPR',
-                                loc: location(file, @$),
-                                args: [$2]
-                            }
+                            // Include the sign before checking the range of an integer literal.
+                            const loc = location(file, @$)
+                            if ($2.name === 'NUMBER' && $2.types[0] === 'int' && $2.val > 0)
+                                $$ = { name: 'NUMBER', types: ['int'], val: -$2.val, loc }
+                            else
+                                $$ = { name: 'UMINUS_EXPR', loc, args: [$2] }
                         }}
                     | PLUS primary_expr
-                        {{
-                            $$ = $2
-                        }}
+                        -> { name: 'UPLUS_EXPR', loc: location(file, @$), args: [$2] }
                     | NOT primary_expr
-                        {{
-                            $$ = {
-                                name: 'NOT_EXPR',
-                                loc: location(file, @$),
-                                args: [$2]
-                            }
-                        }}
+                        -> { name: 'NOT_EXPR', loc: location(file, @$), args: [$2] }
                     ;
 
 primary_expr        : number
                     | id
                     | SAMPLERATE
-                        {{
-                            $$ = {
-                                name: 'SAMPLERATE',
-                                loc: location(file, @$),
-                                val: "fs"
-                            }
-                        }}
+                        -> { name: 'SAMPLERATE', val: 'fs', loc: location(file, @$) }
                     | LPAREN expr RPAREN
-                        {{
-                            $$ = $2
-                        }}
+                        -> $2
+                    | TYPE LPAREN expr RPAREN
+                        -> { name: 'CAST_EXPR', types: [$1], args: [$3], loc: location(file, @$) }
                     | fb_call
                     ;
 
 id                  : ID
-                        {{ 
-                            $$ = { name: 'ID', val: yytext, loc: location(file, @$) };
-                        }}
+                        -> { name: 'ID', val: yytext, loc: location(file, @$) }
                     ;
 
 number              : NUMBER
-                        {{ 
-                            $$ = { name: 'NUMBER', val: parseFloat(yytext), loc: location(file, @$) };
+                        {{
+                            const type = /[.eE]/.test(yytext) ? 'float' : 'int'
+                            $$ = { name: 'NUMBER', types: [type], val: Number(yytext), loc: location(file, @$) }
                         }}
+                    | BOOLEAN
+                        -> { name: 'NUMBER', types: ['bool'], val: Number($1 === 'true'), loc: location(file, @$) }
                     ;
 
 fb_call             : id LPAREN exprs_list0 RPAREN
-                        {{
-                            $$ = {
-                                name: 'CALL_EXPR',
-                                loc: location(file, @$),
-                                id: $1,
-                                args: $3
-                            }
-                        }}
+                        -> { name: 'CALL_EXPR', id: $1, args: $3, loc: location(file, @$) }
                     ;
 
 exprs_list0         :
-                        {{
-                            $$ = []
-                        }}
+                        -> []
                     | exprs_list1
                     ;
 
-exprs_list1         : expr
-                        {{
-                            $$ = [$1]
-                        }}
-                    | expr COMMA exprs_list1
-                        {{ 
-                            $$ = [$1].concat($3) 
-                        }}
+argument            : expr
+                    | typed_id
+                    ;
+
+exprs_list1         : argument
+                        -> [$1]
+                    | argument COMMA exprs_list1
+                        -> [$1].concat($3)
                     ;

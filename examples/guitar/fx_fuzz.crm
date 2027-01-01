@@ -3,10 +3,10 @@
 include "pedal.crm"
 
 y = fx_fuzz(x, fuzz, volume) {
-	fc = min(7000, 0.499 * fs)
-	a = lp2(hp1(x, 4), fc, 0.5)
+	fc = min(7000.0, 0.499 * fs)
+	a = lp2(hp1(x, 4.0), fc, 0.5)
 	b = lp2(a, fc, 0.5)
-	boost = pedal_peak(b, 500, 6.6, 0.3 * fuzz)
-	wet = hp1(satur_aa(boost, 0.145), 30)
+	boost = pedal_peak(b, 500.0, 6.6, 0.3 * fuzz)
+	wet = hp1(satur_aa(boost, 0.145), 30.0)
 	y = pedal_volume(wet, volume)
 }

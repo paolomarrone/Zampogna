@@ -1,4 +1,7 @@
 #pragma once
+{{?it.integers}}
+#include <stdint.h>
+{{?}}
 
 class {{=it.class_name}}
 {
@@ -14,11 +17,11 @@ public:
 
 private:
 	{{~it.init:d}}
-	float {{=d}};
+	{{=d}};
 	{{~}}
 
 	{{~it.tracked:c}}
-	float {{=c.previous}} = 0.0f;
+	{{=c.type}} {{=c.previous}} = {{=c.zero}};
 	char {{=c.changed}} = 0;
 	{{~}}
 

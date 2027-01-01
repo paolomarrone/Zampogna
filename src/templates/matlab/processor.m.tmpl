@@ -7,6 +7,9 @@ function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.jo
   {{=y}} = zeros(1, {{=it.nSamples}});
   {{~}}
 
+  {{~it.control_locals:c}}
+  {{=c}};
+  {{~}}
   {{~it.constant_rate:c}}
   {{=c}};
   {{~}}
@@ -38,3 +41,7 @@ function [{{=it.outputs.join(', ')}}] = {{=it.class_name}}({{=it.audio_inputs.jo
 
   end
 end
+
+{{~it.helpers:h}}
+{{=h}}
+{{~}}

@@ -17,6 +17,24 @@
 
 const { arity } = require('./bindings')
 
+const operators = {
+	PLUS_EXPR: '+', MINUS_EXPR: '-', TIMES_EXPR: '*', DIV_EXPR: '/', MOD_EXPR: '%',
+	OR_EXPR: '||', AND_EXPR: '&&', EQUAL_EXPR: '==', NOTEQUAL_EXPR: '!=',
+	LESS_EXPR: '<', LESSEQUAL_EXPR: '<=', GREATER_EXPR: '>', GREATEREQUAL_EXPR: '>=',
+	NOT_EXPR: '!', UPLUS_EXPR: '+', UMINUS_EXPR: '-'
+}
+
+// Literals and initial input values must fit without conversion.
+function validNumber(type, value) {
+	if (!Number.isFinite(value))
+		return false
+	if (type === 'int')
+		return (value | 0) === value
+	if (type === 'bool')
+		return value === 0 || value === 1
+	return true
+}
+
 class Scope {
 	constructor(id, parent) {
 		this.id = id
@@ -32,7 +50,7 @@ class Scope {
 		if (id === '_')
 			return
 		if (this.local(id))
-			err("ID assigned twice: " + id)
+			err("ID assigned twice: " + id, item.loc)
 		this.elements[id] = item
 	}
 
@@ -40,17 +58,24 @@ class Scope {
 		let text = this.id + ": [\n"
 		for (const [id, item] of Object.entries(this.elements)) {
 			text += '\t' + id + ": [\n"
-			for (const [key, value] of Object.entries(item))
-				text += '\t\t' + key + ':\t' + value + '\n'
+			for (const [key, value] of Object.entries(item)) {
+				const display = key === 'loc' ? value.file + ':' + value.line : value
+				text += '\t\t' + key + ':\t' + display + '\n'
+			}
 			text += '\t]\n'
 		}
 		return text + ']\n'
 	}
 }
 
+function expect(actual, expected, where, loc) {
+	if (actual !== expected)
+		err("Type mismatch in " + where + ": expected " + expected + ", got " + actual, loc)
+}
+
 function validate(root, bindings = {}) {
 	const reserved = new Scope('_reserved_')
-	reserved.add('delay1', { kind: 'builtin', inputsN: 1, outputsN: 1 })
+	reserved.add('delay1', { kind: 'builtin', inputsN: 1 })
 	const program = new Scope('_program_', reserved)
 	const scopes = [reserved, program]
 
@@ -60,10 +85,10 @@ function validate(root, bindings = {}) {
 	function checkBlock(parent, block) {
 		const scope = new Scope(block.id.val, parent)
 		scopes.push(scope)
-		for (const input of block.inputs)
-			scope.add(input.val, { kind: 'port_in', used: false })
-		for (const output of block.outputs)
-			scope.add(output.val, { kind: 'port_out', used: true })
+		for (const { val, type, loc } of block.inputs)
+			scope.add(val, { kind: 'port_in', type, loc, used: false })
+		for (const { val, type, loc } of block.outputs)
+			scope.add(val, { kind: 'port_out', type, loc })
 		checkBody(scope, block.body)
 	}
 
@@ -74,14 +99,18 @@ function validate(root, bindings = {}) {
 
 		for (const stmt of body) {
 			switch (stmt.name) {
-				case 'ASSIGNMENT':
+				case 'ASSIGNMENT': {
 					for (const output of stmt.outputs)
 						if (output.init)
-							checkInitializer(scope, output.val)
-					checkExpression(scope, stmt.expr, bindings, stmt.outputs.length)
+							output.type = checkInitializer(scope, output)
+					const types = expression(scope, stmt.expr, stmt.outputs.length)
+					for (const [i, output] of stmt.outputs.entries())
+						if (output.val !== '_')
+							expect(types[i], output.type, 'assignment to ' + (output.init ? '@' : '') + output.val, output.loc)
 					break
+				}
 				case 'IF_THEN_ELSE':
-					checkExpression(scope, stmt.condition, bindings)
+					expect(expression(scope, stmt.condition)[0], 'bool', 'if condition', stmt.condition.loc)
 					checkBlock(scope, stmt.if)
 					checkBlock(scope, stmt.else)
 					break
@@ -94,7 +123,7 @@ function validate(root, bindings = {}) {
 
 		for (const [id, item] of Object.entries(scope.elements)) {
 			if (item.kind === 'port_out' && !item.assigned)
-				err("Output port not assigned: " + id)
+				err("Output port not assigned: " + id, item.loc)
 			if (item.used === false)
 				warn(item.kind + " " + id + " not used")
 		}
@@ -103,107 +132,177 @@ function validate(root, bindings = {}) {
 	function declare(scope, stmt) {
 		const topLevel = scope === program
 		if (stmt.name !== 'ASSIGNMENT') {
-			if (stmt.outputs.some(o => o.init))
-				err("Cannot use '@' in block definitions")
-			if (stmt.outputs.some(o => o.val === '_'))
-				err("Cannot use '_' in block definitions")
+			for (const output of stmt.outputs) {
+				if (output.init)
+					err("Cannot use '@' in block definitions", output.loc)
+				if (output.val === '_')
+					err("Cannot use '_' in block definitions", output.loc)
+			}
 		}
 		if (stmt.name === 'BLOCK_DEF') {
-			const id = stmt.id.val
+			const { val: id, loc } = stmt.id
 			if (reserved.local(id))
-				err(id + " is a reserved keyword")
-			if (stmt.inputs.some(o => o.name !== 'ID'))
-				err("Invalid arguments in block definition. Use only IDs")
-			scope.add(id, {
-				kind: 'block',
-				inputsN: stmt.inputs.length,
-				outputsN: stmt.outputs.length,
-				used: topLevel // Any top-level block can be the entry point.
-			})
+				err(id + " is a reserved keyword", loc)
+			for (const input of stmt.inputs)
+				if (input.name !== 'ID')
+					err("Invalid arguments in block definition. Use only IDs", input.loc)
+			for (const port of [...stmt.inputs, ...stmt.outputs])
+				port.type = port.declared || 'float'
+			const signature = stmt.inputs.map(p => p.type).join(', ')
+			stmt.key = id + '(' + signature + ')'
+			let group = scope.local(id)
+			if (!group) {
+				group = { kind: 'block', signatures: new Map(), used: topLevel }
+				scope.add(id, group)
+			}
+			if (group.kind !== 'block' || group.signatures.has(signature))
+				err("ID assigned twice: " + stmt.key, loc)
+			group.signatures.set(signature, stmt)
 			return
 		}
 
 		for (const output of stmt.outputs) {
+			const { val: id, loc } = output
 			if (output.init) {
 				if (topLevel)
-					err("Cannot use '@' in constant definitions")
+					err("Cannot use '@' in constant definitions", loc)
 				continue
 			}
-			const id = output.val
 			if (reserved.local(id))
-				err(id + " is a reserved keyword")
+				err(id + " is a reserved keyword", loc)
 			const item = scope.local(id)
 			if (item?.kind === 'port_in')
-				err("Input ports cannot be assigned: " + id)
+				err("Input ports cannot be assigned: " + id, loc)
 			if (item?.kind === 'port_out') {
+				if (output.declared)
+					err("Output type already declared: " + id, loc)
+				output.type = item.type
 				if (item.assigned)
-					err("Output ports can be assigned only once: " + id)
+					err("Output ports can be assigned only once: " + id, loc)
 				item.assigned = true
+			} else {
+				output.type = output.declared || 'float'
+				scope.add(id, { kind: topLevel ? 'const' : 'var', type: output.type, loc, used: false })
 			}
-			else
-				scope.add(id, { kind: topLevel ? 'const' : 'var', used: false })
 		}
 	}
+
+	function expression(scope, expr, outputs = 1) {
+		if (expr.declared)
+			err("Unexpected declaration in expression: " + expr.val, expr.loc)
+		const args = (expr.args || []).map(arg => expression(scope, arg)[0])
+		switch (expr.name) {
+			case 'ID': {
+				const item = scope.elements[expr.val]
+				if (!item)
+					err("ID not found: " + expr.val, expr.loc)
+				if (!item.type)
+					err("Unexpected identifier in expression: " + expr.val, expr.loc)
+				item.used = true
+				expr.types = [item.type]
+				break
+			}
+			case 'SAMPLERATE':
+				expr.types = ['float']
+				break
+			case 'NUMBER':
+				if (!validNumber(expr.types[0], expr.val))
+					err("Invalid number: " + expr.val, expr.loc)
+				break
+			case 'CAST_EXPR':
+				break
+			case 'CALL_EXPR':
+				expr.types = checkCall(scope, expr, args, bindings)
+				break
+			default:
+				expr.types = [operatorType(expr, args)]
+		}
+		if (expr.types.length !== outputs) {
+			const name = expr.id?.val || 'Expression'
+			const count = expr.types.length === 1 ? 'one output' : expr.types.length + ' outputs'
+			err(name + " has " + count + " but assignment expects " + outputs, expr.loc)
+		}
+		return expr.types
+	}
 }
 
-function checkInitializer(scope, id) {
+function checkInitializer(scope, { val: id, loc }) {
 	const item = scope.local(id)
 	if (!item)
-		err("Cannot set initial value of undefined: " + id)
+		err("Cannot set initial value of undefined: " + id, loc)
 	if (item.kind === 'block')
-		err("Cannot set initial value of a block: " + id)
+		err("Cannot set initial value of a block: " + id, loc)
 	if (item.kind === 'port_in')
-		err("Cannot set initial value of input ports: " + id)
+		err("Cannot set initial value of input ports: " + id, loc)
 	if (item.hasInit)
-		err("Cannot set initial value of variables more than once: " + id)
+		err("Cannot set initial value of variables more than once: " + id, loc)
 	item.hasInit = true
+	return item.type
 }
 
-function checkExpression(scope, expr, bindings, outputs = 1) {
-	if (expr.name === 'CALL_EXPR')
-		checkCall(scope, expr, bindings, outputs)
-	else if (outputs !== 1)
-		err("Expression has one output but assignment expects " + outputs)
-	else if (expr.name === 'ID') {
-		const item = scope.elements[expr.val]
-		if (!item)
-			err("ID not found: " + expr.val + ". Scope:\n" + scope)
-		if (item.kind === 'block' || item.kind === 'builtin')
-			err("Unexpected identifier in expression: " + expr.val)
-		item.used = true
+function operatorType({ name, loc, args }, types) {
+	const op = operators[name]
+	if (op === '!' || op === '&&' || op === '||' || op === '%') {
+		const required = op === '%' ? 'int' : 'bool'
+		for (const [i, type] of types.entries())
+			expect(type, required, op, args[i].loc)
+		return required
 	}
-	for (const arg of expr.args || [])
-		checkExpression(scope, arg, bindings)
+	const [a, b] = types
+	const equality = op === '==' || op === '!='
+	if (!equality && (a === 'bool' || b === 'bool'))
+		err("Numeric operands required in " + op, loc)
+	if (b)
+		expect(b, a, op, args[1].loc)
+	if (equality || op === '<' || op === '<=' || op === '>' || op === '>=')
+		return 'bool'
+	return a
 }
 
-function checkCall(scope, expr, bindings, outputs) {
+function checkCall(scope, expr, args, bindings) {
 	const id = expr.id.val
 	const item = scope.elements[id]
-	const inputs = item ? item.inputsN : arity.get(id)
-	if (!item) {
-		if (outputs !== 1)
-			err("External function " + id + " has one output but assignment expects " + outputs)
-		if (inputs === undefined && !Object.hasOwn(bindings, id))
-			warn("Using unknown external function " + id)
-		expr.kind = 'FUNC_CALL'
-	} else {
-		if (item.kind !== 'block' && item.kind !== 'builtin')
-			err(id + " is not callable")
-		if (item.outputsN !== outputs)
-			err(id + " requires " + item.outputsN + " outputs while " + outputs + " were provided")
+	if (item?.kind === 'block') {
+		const signature = args.join(', ')
+		const block = item.signatures.get(signature)
+		if (!block)
+			err("No matching block: " + id + '(' + signature + ')', expr.loc)
 		item.used = true
-		expr.kind = item.kind === 'builtin' ? 'DELAY1_EXPR' : 'BLOCK_CALL'
+		expr.kind = 'BLOCK_CALL'
+		expr.key = block.key
+		return block.outputs.map(p => p.type)
 	}
-	if (inputs !== undefined && inputs !== expr.args.length)
-		err(id + " requires " + inputs + (inputs === 1 ? " input" : " inputs") + ", got " + expr.args.length)
+	if (item && item.kind !== 'builtin')
+		err(id + " is not callable", expr.loc)
+	const inputs = item ? item.inputsN : arity.get(id)
+	if (inputs !== undefined && inputs !== args.length)
+		err(id + " requires " + inputs + (inputs === 1 ? " input" : " inputs") + ", got " + args.length, expr.loc)
+	if (item) {
+		expr.kind = 'DELAY1_EXPR'
+		return args
+	}
+	if (args[0] === 'int' && (id === 'min' || id === 'max' || id === 'abs')) {
+		if (args.length === 2)
+			expect(args[1], 'int', id, expr.args[1].loc)
+		expr.kind = id.toUpperCase() + '_EXPR'
+		return ['int']
+	}
+	if (inputs === undefined && !Object.hasOwn(bindings, id))
+		warn("Using unknown external function " + id)
+	expr.kind = 'FUNC_CALL'
+	for (const [i, type] of args.entries())
+		expect(type, 'float', id, expr.args[i].loc)
+	return ['float']
 }
 
 function warn(message) {
 	console.warn("***Warning*** ", message)
 }
 
-function err(message) {
+function err(message, loc) {
+	if (loc)
+		message = loc.file + ':' + loc.line + ': ' + message
 	throw new Error("***Error*** " + message)
 }
 
-exports.validate = validate
+module.exports = { validate, validNumber, operators }

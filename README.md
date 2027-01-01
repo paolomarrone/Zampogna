@@ -19,12 +19,15 @@ Save this as `lowpass.crm`.
 
 ```text
 y = lowpass(x, a) {
-    y = a * x + (1 - a) * delay1(y)
-    @y = 0
+    y = a * x + (1.0 - a) * delay1(y)
+    @y = 0.0
 }
 ```
 
-`delay1(y)` reads the previous output. `@y = 0` sets its initial value.
+`delay1(y)` reads the previous output. `@y = 0.0` sets its initial value.
+
+Signals default to `float`. Use `1.0` for a float and `1` for an integer.
+See [Types](REFERENCE.md#types) for counters, flags and conversions.
 
 With Node.js 18 or later, install Zampogna and compile the filter to C.
 
@@ -34,7 +37,7 @@ zampogna -i lowpass -c a -V a=0.25 -t C lowpass.crm
 ```
 
 `-c a` makes `a` a control. Look in `build/C/lowpass.c` and you'll find
-`1 - a` outside the sample loop. With `a` set to 0.25, the impulse response
+`1.0 - a` outside the sample loop. With `a` set to 0.25, the impulse response
 starts with `0.25, 0.1875, 0.140625`.
 
 Zampogna determines the execution order at compile time and shares common
@@ -72,6 +75,9 @@ npm ci
 npm test
 npm run examples -- -t js buchla
 ```
+
+When `cc` or `c++` is available, `npm test` also compiles and runs a
+processor with that compiler.
 
 Use `node src/zampogna-cli.js` in place of `zampogna`.
 Play the [Buchla patch](examples) in your browser,

@@ -1,5 +1,8 @@
 #ifndef CRM_{{=it.class_name}}_H
 #define CRM_{{=it.class_name}}_H
+{{?it.integers}}
+#include <stdint.h>
+{{?}}
 
 {{?it.control_inputs.length}}
 enum {
@@ -11,11 +14,11 @@ enum {
 
 struct _{{=it.class_name}} {
 	{{~it.state.concat(Object.values(it.control)):name}}
-	float {{=name}};
+	{{=it.fieldTypes[name]}} {{=name}};
 	{{~}}
 	{{~it.tracked:c}}
 
-	float {{=c.previous}};
+	{{=c.type}} {{=c.previous}};
 	char {{=c.changed}};
 	{{~}}
 

@@ -15,7 +15,7 @@ y = synth_simple(note, gate, volume, master_tune, portamento, pulse_width, ...
 
 # Normalized controls for the browser.
 y = simple_lead(key, gate, tone) {
-	note = 36 + floor(48 * key + 0.5)
-	cutoff = 300 * pow(50, tone)
-	y = synth_simple(note, gate > 0.5, 58, 440, 35, 38, cutoff, 12, 8, 120, 65, 160)
+	note = 36.0 + floor(48.0 * key + 0.5)
+	cutoff = 300.0 * pow(50.0, tone)
+	y = synth_simple(note, float(gate > 0.5), 58.0, 440.0, 35.0, 38.0, cutoff, 12.0, 8.0, 120.0, 65.0, 160.0)
 }

@@ -4,10 +4,10 @@ include <eq.crm>
 include <control.crm>
 
 y = pedal_peak(x, fc, width, db) {
-	r = pow(2, width)
+	r = pow(2.0, width)
 	g = db_to_lin(db)
-	q = one_pole(sqrt(r * g) / (r - 1), 0.005)
-	y = x + (one_pole(g, 0.005) - 1) * bp2(x, fc, q) / q
+	q = one_pole(sqrt(r * g) / (r - 1.0), 0.005)
+	y = x + (one_pole(g, 0.005) - 1.0) * bp2(x, fc, q) / q
 }
 
 y = pedal_volume(x, volume) {
@@ -19,7 +19,7 @@ y = pedal_volume(x, volume) {
 y = satur_curve(x) {
 	u = max(-2.115287308554551, min(2.115287308554551, x))
 	t = abs(u)
-	y = u * (1 + t * (0.01218073260037716 * t - 0.2750231331124371))
+	y = u * (1.0 + t * (0.01218073260037716 * t - 0.2750231331124371))
 }
 
 f = satur_area(x) {

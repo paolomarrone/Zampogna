@@ -1,15 +1,15 @@
 include <wdf.crm>
 
 low, high = rl_split(x, cutoff) {
-	frequency = 80 * pow(10, 2 * cutoff)
-	R = 1000
+	frequency = 80.0 * pow(10.0, 2.0 * cutoff)
+	R = 1000.0
 	L = R / (6.283185307179586 * frequency)
 
 	bR, RR = wdf_resistor(aR, R)
 	bL, RL = wdf_inductor(aL, L)
 	bV = wdf_voltage_source_root(aV, x)
 	aV, aR, aL, _ = wdf_3port_series(bV, bR, bL, RR, RL)
-	@aL = 0
+	@aL = 0.0
 
 	low = -0.5 * (aR + bR)
 	high = -0.5 * (aL + bL)

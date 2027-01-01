@@ -8,13 +8,13 @@ v = diode_network(i, R, C, Rs, Is, Vt) {
 	Rp = k * Rc
 	u = k * (b + Rc * i)
 	v = u - Rp * diode_current(u, Rp + Rs, Is, Vt)
-	a = 2 * v - b
-	@a = 0
+	a = 2.0 * v - b
+	@a = 0.0
 }
 
 # Antiparallel pair. Use the conducting diode on each half-cycle.
 i = diode_current(v, R, Is, Vt) {
 	h = R * Is / Vt
 	w = omega(h + log(h) + abs(v) / Vt)
-	i = ((v > 0) - (v < 0)) * (Vt * w / R - Is)
+	i = (float(v > 0.0) - float(v < 0.0)) * (Vt * w / R - Is)
 }
