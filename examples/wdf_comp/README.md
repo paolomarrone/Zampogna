@@ -20,9 +20,15 @@ absolute error must stay within `1e-5`.
 
 ## Measurements
 
-Times in ns/sample on an Intel i9-14900KF (Linux, `taskset -c 8`, Clang 21.1.8).
-Each time is the median of three executions, each taking the best of seven
-runs of 10 million samples. A ratio below 1 favors Ciaramella.
+Times are in ns/sample. Each time is the median of three executions, each
+taking the best of seven runs of 10 million samples. The ratio divides the
+Ciaramella median by the reference median. A ratio below 1 favors Ciaramella.
+
+The default build uses `-O3 -march=native -flto=thin -fuse-ld=lld`.
+
+### Intel i9-14900KF
+
+Linux, `taskset -c 8`, Clang 21.1.8.
 
 [Code measured](https://github.com/paolomarrone/Zampogna/tree/eb8763b846e82dffe72729d104d0e4fca85470d7/examples/wdf_comp) · [Raw results](results.csv) · Maximum sample error `6.56e-7`
 
@@ -37,7 +43,31 @@ runs of 10 million samples. A ratio below 1 favors Ciaramella.
 | [Baxandall EQ](crm/baxandall_eq) | Native + ThinLTO | 10.758 | 11.685 | 0.92 |
 | | `-O3` | 11.200 | 12.937 | 0.87 |
 
-The default build uses `-O3 -march=native -flto=thin -fuse-ld=lld`.
+### ARM Cortex-A720, 2027-01-01
+
+Android/Termux, `taskset -c 6`, Clang 21.1.8. Both builds used
+`CXXFLAGS=-D__ARM_NEON__=1` because this Clang defines `__ARM_NEON`
+and the reference library checks `__ARM_NEON__`.
+
+The four C++ processors were regenerated with Zampogna `f6ac0c7` using
+the default optimization passes. Ciaramella uses the generic series adaptor
+for RC lowpass. The pinned reference (`b358f22`) uses a resistive source.
+
+[Code measured](https://github.com/paolomarrone/Zampogna/tree/9e2b2a6508e61740d0ae113082b495ffd261f857/examples/wdf_comp) · [Raw results](results-2027-01-01-aarch64.csv) · Maximum sample error `4.77e-7`
+
+| Circuit | Build | Ciaramella | wdf_compiler | Ratio |
+| --- | --- | ---: | ---: | ---: |
+| RC lowpass | Native + ThinLTO | 5.546 | 2.017 | 2.750 |
+| | `-O3` | 6.304 | 1.982 | 3.181 |
+| Pre-amp EQ | Native + ThinLTO | 19.616 | 21.214 | 0.925 |
+| | `-O3` | 18.405 | 24.154 | 0.762 |
+| Diode clipper | Native + ThinLTO | 48.925 | 46.458 | 1.053 |
+| | `-O3` | 44.413 | 45.829 | 0.969 |
+| Baxandall EQ | Native + ThinLTO | 22.146 | 21.571 | 1.027 |
+| | `-O3` | 22.143 | 20.926 | 1.058 |
+
+All 24 output checks passed. For the diode clipper, the faster implementation
+varied between executions in both builds.
 
 ## Impulse spectra
 

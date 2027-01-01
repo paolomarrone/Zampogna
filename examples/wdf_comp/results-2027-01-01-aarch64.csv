@@ -1,0 +1,25 @@
+profile,execution,circuit,ciaramella_ns_per_sample,wdf_compiler_ns_per_sample,max_error
+native_lto,1,RC lowpass,5.238,1.934,2.98023224e-08
+native_lto,1,Pre-amp EQ,18.300,19.990,6.25150278e-08
+native_lto,1,Diode clipper,44.418,43.714,4.76837158e-07
+native_lto,1,Baxandall EQ,21.029,20.480,3.50177288e-07
+o3,1,RC lowpass,5.922,1.870,2.98023224e-08
+o3,1,Pre-amp EQ,18.216,24.154,6.25150278e-08
+o3,1,Diode clipper,44.396,45.829,4.76837158e-07
+o3,1,Baxandall EQ,22.375,21.029,3.50177288e-07
+native_lto,2,RC lowpass,5.775,2.119,2.98023224e-08
+native_lto,2,Pre-amp EQ,20.104,21.824,6.25150278e-08
+native_lto,2,Diode clipper,48.925,50.423,4.76837158e-07
+native_lto,2,Baxandall EQ,22.979,22.518,3.50177288e-07
+o3,2,RC lowpass,6.572,2.063,2.98023224e-08
+o3,2,Pre-amp EQ,20.027,26.589,6.25150278e-08
+o3,2,Diode clipper,48.785,47.428,4.76837158e-07
+o3,2,Baxandall EQ,22.143,20.926,3.50177288e-07
+native_lto,3,RC lowpass,5.546,2.017,2.98023224e-08
+native_lto,3,Pre-amp EQ,19.616,21.214,6.25150278e-08
+native_lto,3,Diode clipper,49.111,46.458,4.76837158e-07
+native_lto,3,Baxandall EQ,22.146,21.571,3.50177288e-07
+o3,3,RC lowpass,6.304,1.982,2.98023224e-08
+o3,3,Pre-amp EQ,18.405,24.106,6.25150278e-08
+o3,3,Diode clipper,44.413,43.386,4.76837158e-07
+o3,3,Baxandall EQ,20.970,19.658,3.50177288e-07
