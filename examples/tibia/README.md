@@ -6,9 +6,11 @@ or [three-band EQ](../filters/eq3.crm) as a plugin, app or firmware.
 Run `npm ci` at the repository root. Clone [Tibia](https://github.com/paolomarrone/tibia/tree/perone)
 (branch `perone`) beside Zampogna or set `TIBIA_DIR` to its checkout.
 
-From this directory, generate the Perone projects and build the EQ.
+From this directory, point Tibia at the `dot` module installed by `npm ci`,
+generate the Perone projects and build the EQ.
 
 ```sh
+export NODE_PATH="$PWD/../../node_modules${NODE_PATH:+:$NODE_PATH}"
 ./gen.sh perone
 make -C build/eq3/perone
 ```

@@ -11,7 +11,7 @@ npm run examples
 ```
 
 Select blocks or groups by name. With no names, Zampogna generates all
-examples. The default target is `cpp`. Use `-t` for any [compiler target](../REFERENCE.md).
+examples. The default target is `cpp`. Use `-t` for any [compiler target](../README.md#command-line).
 Generated sources go to `build/examples/<block>/<target>/`.
 
 To hear the [Buchla patch](analog/buchla_lpg.crm) after generating `buchla`, run

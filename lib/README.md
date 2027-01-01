@@ -27,7 +27,7 @@ zampogna -t C -i split -c fc,q -V fc=1000,q=0.707 split.crm
 ![SVF at 1 kHz, Q = 0.707. Lowpass, bandpass and highpass magnitude responses.](plots/svf.svg)
 
 For filters and EQs, use `0 < fc < fs / 2` (Hz) and `q > 0`.
-See [math functions](../REFERENCE.md#math-and-external-functions) for custom bindings.
+See [math functions](../README.md#math-and-external-functions) for custom bindings.
 
 | [filters.crm](filters.crm) | Response |
 | --- | --- |
