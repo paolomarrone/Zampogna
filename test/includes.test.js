@@ -114,6 +114,20 @@ test('CLI rejects a missing directory before -Idir', () => {
 	assert.throws(() => execFileSync(process.execPath, [cli, '-I', '-Isecond'], { stdio: 'pipe' }), /Bad syntax/)
 })
 
+test('CLI reports errors in the included file without a JavaScript stack trace', t => {
+	const cwd = tempDir(t)
+	fs.writeFileSync(path.join(cwd, 'main.crm'), 'include "divide.crm"\nint y = main(int n) { y = divide(n); }')
+	fs.writeFileSync(path.join(cwd, 'divide.crm'), 'int y = divide(int n) {\n y = n / 0\n}')
+	const cli = require.resolve('../src/zampogna-cli')
+	const run = (...args) => execFileSync(process.execPath, [cli, '--initial-block', 'main', ...args],
+		{ cwd, stdio: 'pipe' })
+	assert.throws(() => run('main.crm', 'divide.crm'), /Expected one input file/)
+	assert.throws(() => run('main.crm'), error => {
+		assert.match(error.stderr.toString().trim(), /^[^\n]*divide\.crm:2: Integer division by zero$/)
+		return true
+	})
+})
+
 test('quoted includes stay local and share file identity with angle includes', t => {
 	const dir = tempDir(t)
 	const filename = path.join(dir, 'main.crm')
