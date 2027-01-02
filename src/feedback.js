@@ -31,7 +31,7 @@ function resolveFeedback(graph, phase, keep) {
 		if (!split) {
 			const where = phase === 'init' ? 'init scheduling' : 'scheduling'
 			const path = cycle.map(n => n.name || n.op)
-			throw new Error("Found loop in " + where + ": " + path.join(' -> '))
+			throw new Error('Found loop in ' + where + ': ' + path.join(' -> '))
 		}
 		graph = prune(split, keep)
 	}

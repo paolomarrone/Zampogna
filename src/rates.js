@@ -112,4 +112,4 @@ function cachedOutputs({ nodes, rates }) {
 	return cached
 }
 
-module.exports = { updateRates, controlDependencies, cachedOutputs, rateGuards, rank }
+module.exports = { updateRates, controlDependencies, cachedOutputs, rateGuards }

@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { validNumber } = require('./semantics')
+const { validNumber, canTrap } = require('./semantics')
 
 // These indexes belong to a single pass. Rebuild them after rewiring.
 function producers(graph) {
@@ -33,8 +33,7 @@ function reads(node) {
 
 // The enclosing tests may exclude a zero divisor or an out-of-range cast.
 function guardedInteger({ guards, type, op }) {
-	return guards?.length && type === 'int' &&
-		(op === 'DIV_EXPR' || op === 'MOD_EXPR' || op === 'CAST_EXPR')
+	return guards?.length && canTrap(op, type)
 }
 
 // A reset call needs its activation signal even when it has no arguments.
@@ -86,7 +85,7 @@ function commonPrefix(a, b) {
 function initializeInputs(graph, inputs, initial, ids) {
 	for (const name of Object.keys(initial))
 		if (!inputs.has(name))
-			throw new Error("Unknown input for initial value: " + name)
+			throw new Error('Unknown input for initial value: ' + name)
 
 	for (const [name, node] of inputs) {
 		let raw = Object.hasOwn(initial, name) ? initial[name] : 0
@@ -94,7 +93,7 @@ function initializeInputs(graph, inputs, initial, ids) {
 			raw = Number(raw)
 		const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw
 		if (!validNumber(node.type, value))
-			throw new Error("Invalid initial value for " + name + ": " + raw)
+			throw new Error('Invalid initial value for ' + name + ': ' + raw)
 		if (node.type === 'float' && Object.is(value, -0)) {
 			// JSON drops the sign of -0. Represent it as -(0), as in the source.
 			const zero = ids.signal++
@@ -142,10 +141,10 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 	for (const name of controls) {
 		const node = inputs.get(name)
 		if (!node)
-			throw new Error("Unknown control input: " + name)
+			throw new Error('Unknown control input: ' + name)
 		const signal = node.outputs[0]
 		if (initializers.has(signal))
-			throw new Error("Duplicate control: " + name)
+			throw new Error('Duplicate control: ' + name)
 		initializers.set(signal, signal)
 	}
 

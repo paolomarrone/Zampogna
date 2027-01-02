@@ -109,6 +109,19 @@ test('invalid constant operands fail independently of optimization', () => {
 	}
 })
 
+test('constant arithmetic errors keep the source location of an expanded block', () => {
+	for (const expr of ['x / (2 - 2)', 'x % 0', 'x + int(2147483648.0)']) {
+		const program = zampogna.buildGraph('include "math.crm"\nint y = probe(int n) { y = f(n); }', {
+			filename: 'main.crm',
+			resolve: (_, file) => file,
+			readFile: () => `int y = f(int x) {\n y = ${expr}\n}`
+		})
+		const flat = JSON.parse(JSON.stringify(zampogna.flatten(program, 'probe')))
+		for (const optimizations of [false, true])
+			assert.throws(() => zampogna.compileGraph(flat, 'C', { optimizations }), /math\.crm:2: /)
+	}
+})
+
 test('native casts, division and remainder use the target operators directly', () => {
 	const source = 'int q, int r = probe(x, int d) { q = int(x) / d; r = int(x) % d; }'
 	for (const target of ['C', 'cpp', 'd']) {

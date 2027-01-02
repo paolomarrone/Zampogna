@@ -15,7 +15,7 @@
 
 'use strict'
 
-const { validNumber } = require('./semantics')
+const { validNumber, err } = require('./semantics')
 const { producers, valueNumbers, commonPrefix, prune } = require('./graph')
 
 const passes = ['foldConstants', 'simplifyAlgebra', 'copyPropagation', 'constantBranches', 'cse', 'sink']
@@ -40,44 +40,44 @@ function enabledPasses(options = {}) {
 }
 
 const operations = {
-	UMINUS_EXPR: a => -a,
-	PLUS_EXPR: (a, b) => a + b,
-	MINUS_EXPR: (a, b) => a - b,
-	TIMES_EXPR: (a, b) => a * b,
-	DIV_EXPR: (a, b) => a / b,
-	MOD_EXPR: (a, b) => a % b,
-	MIN_EXPR: Math.min,
-	MAX_EXPR: Math.max,
-	ABS_EXPR: Math.abs,
-	EQUAL_EXPR: (a, b) => Number(a === b),
-	NOTEQUAL_EXPR: (a, b) => Number(a !== b),
-	LESS_EXPR: (a, b) => Number(a < b),
-	LESSEQUAL_EXPR: (a, b) => Number(a <= b),
-	GREATER_EXPR: (a, b) => Number(a > b),
-	GREATEREQUAL_EXPR: (a, b) => Number(a >= b),
-	NOT_EXPR: a => Number(!a),
-	AND_EXPR: (a, b) => Number(Boolean(a && b)),
-	OR_EXPR: (a, b) => Number(Boolean(a || b))
+	UMINUS_EXPR:        a => -a,
+	PLUS_EXPR:          (a, b) => a + b,
+	MINUS_EXPR:         (a, b) => a - b,
+	TIMES_EXPR:         (a, b) => a * b,
+	DIV_EXPR:           (a, b) => a / b,
+	MOD_EXPR:           (a, b) => a % b,
+	MIN_EXPR:           Math.min,
+	MAX_EXPR:           Math.max,
+	ABS_EXPR:           Math.abs,
+	EQUAL_EXPR:         (a, b) => Number(a === b),
+	NOTEQUAL_EXPR:      (a, b) => Number(a !== b),
+	LESS_EXPR:          (a, b) => Number(a < b),
+	LESSEQUAL_EXPR:     (a, b) => Number(a <= b),
+	GREATER_EXPR:       (a, b) => Number(a > b),
+	GREATEREQUAL_EXPR:  (a, b) => Number(a >= b),
+	NOT_EXPR:           a => Number(!a),
+	AND_EXPR:           (a, b) => Number(Boolean(a && b)),
+	OR_EXPR:            (a, b) => Number(Boolean(a || b))
 }
 
-function cast(type, value) {
+function cast(type, value, loc) {
 	if (type === 'bool')
 		return Number(value !== 0)
 	if (type === 'int') {
 		const n = Math.trunc(value)
 		if (!validNumber('int', n))
-			throw new Error('Constant out of range for int: ' + value)
+			err('Constant out of range for int: ' + value, loc)
 		return n | 0
 	}
 	return Math.fround(value)
 }
 
-function fold({ op, type }, args, inputType) {
+function evaluateConstant({ op, type, loc }, args, inputType) {
 	if (type === 'int' && (op === 'DIV_EXPR' || op === 'MOD_EXPR')) {
 		if (args[1] === 0)
-			throw new Error('Integer division by zero')
+			err('Integer division by zero', loc)
 		if (args[0] === -2147483648 && args[1] === -1)
-			throw new Error('Integer division overflow')
+			err('Integer division overflow', loc)
 	}
 	if (!args.every(Number.isFinite))
 		return
@@ -85,9 +85,9 @@ function fold({ op, type }, args, inputType) {
 		const x = args[0]
 		if (inputType === type)
 			return x
-		const result = cast(type, x)
+		const result = cast(type, x, loc)
 		// Near a boundary the float and double targets can disagree.
-		if (inputType !== 'float' || result === cast(type, Math.fround(x)))
+		if (inputType !== 'float' || result === cast(type, Math.fround(x), loc))
 			return result
 		return
 	}
@@ -126,35 +126,43 @@ function identity(op, [a, b], constants, negated) {
 function simplify(graph, options, keep) {
 	const source = producers(graph)
 	const outputs = new Set(graph.outputs)
+
+	// Diagnostics use every known value. Rewrites may only use constants
+	// present in the graph or introduced by an enabled pass.
+	const known     = []
 	const constants = []
-	const negated = []
+	const negated   = []
+
 	const replacements = new Map()
-	const folded = new Map()
-	const removed = new Set()
-	const resolve = s => replacements.get(s) ?? s
+	const folded       = new Map()
+	const removed      = new Set()
+	const resolve      = s => replacements.get(s) ?? s
 
 	for (const node of graph.nodes) {
 		const { op } = node
 		const output = node.outputs[0]
 		if (op === 'NUMBER') {
-			constants[output] = node.value
+			known[output] = constants[output] = node.value
 			continue
 		}
 		if (!node.inputs.length)
 			continue
 		const input = resolve(node.inputs[0])
 		if (op === 'VAR') {
+			known[output]     = known[input]
 			constants[output] = constants[input]
-			negated[output] = negated[input]
+			negated[output]   = negated[input]
 			if (options.copyPropagation && source[input].op === 'VAR' && !outputs.has(output))
 				replacements.set(output, input)
 			continue
 		}
 		if (op === 'IF_THEN_ELSE') {
-			const condition = constants[input]
-			if (options.constantBranches && condition !== undefined) {
-				const side = condition ? 0 : 1
-				replacements.set(output, resolve(node.inputs[1 + side]))
+			if (known[input] === undefined)
+				continue
+			const selected = resolve(node.inputs[known[input] ? 1 : 2])
+			known[output] = known[selected]
+			if (options.constantBranches && constants[input] !== undefined) {
+				replacements.set(output, selected)
 				removed.add(node.inputs[0])
 			}
 			continue
@@ -170,14 +178,15 @@ function simplify(graph, options, keep) {
 			}
 		}
 		// A guard can rule out invalid operands, e.g. a zero divisor at reset.
-		if (node.guards?.some(([s, side]) => constants[resolve(s)] === side))
+		if (node.guards?.some(([s, side]) => known[resolve(s)] === side))
 			continue
-		// Check constant operands even when folding is disabled.
-		const value = fold(node, inputs.map(s => constants[s]), source[input].type)
-		if (value !== undefined) {
+		const value = evaluateConstant(node, inputs.map(s => known[s]), source[input].type)
+		if (value === undefined)
+			continue
+		known[output] = value
+		if (options.foldConstants && inputs.every(s => constants[s] !== undefined)) {
 			constants[output] = value
-			if (options.foldConstants)
-				folded.set(node.id, value)
+			folded.set(node.id, value)
 		}
 	}
 

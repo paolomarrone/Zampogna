@@ -31,10 +31,11 @@ function buildGraph(source, options = {}) {
 	const files = options.sourceMap ? new Map() : null
 	const tree = parseSource(source, options.filename, files)
 	expandIncludes(tree, options, files)
-	const scopes = validate(tree, options.bindings ?? {})
+	const scopes = options.debug ? [] : null
+	validate(tree, options.bindings ?? {}, scopes)
 	if (options.debug) {
 		console.log(tree)
-		console.log(scopes.join(''))
+		console.dir(scopes, { depth: 3 })
 	}
 	return build(tree, files)
 }

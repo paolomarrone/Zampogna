@@ -35,6 +35,25 @@ test('each graph optimization can run alone or be disabled', () => {
 	}
 })
 
+test('constant diagnostics do not enable folding for other passes', () => {
+	const flat = graph(`y = example(x) {
+		y = if (1 < 2) { y = x * (0.5 + 0.5); } else { y = 0.0; }
+	}`)
+	const { process } = inspect(flat, { optimizations: { foldConstants: false } }).optimized
+	assert.equal(count(process, 'IF_THEN_ELSE'), 1)
+	assert.equal(count(process, 'TIMES_EXPR'), 1)
+	assert.equal(count(process, 'PLUS_EXPR'), 1)
+})
+
+test('constant diagnostics follow the selected branch even without branch elimination', () => {
+	const flat = graph(`int y = example(int x) {
+		int d = if (2 > 3) { d = 1; } else { d = 2 - 2; }
+		y = x / d
+	}`)
+	for (const optimizations of [false, ['foldConstants'], ['constantBranches'], true])
+		assert.throws(() => inspect(flat, { optimizations }), /division by zero/)
+})
+
 test('a shared negation survives when only one use cancels it', () => {
 	const flat = graph('a, b = example(x) { t = -x; a = t; b = -t; }')
 	const options = { optimizations: ['simplifyAlgebra'] }

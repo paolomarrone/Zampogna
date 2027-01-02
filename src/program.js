@@ -15,6 +15,8 @@
 
 'use strict'
 
+const { canTrap } = require('./semantics')
+
 // Each output defines a signal. Inputs, captures and initializers refer to
 // signals by ID, even when their producer has several outputs.
 function build(tree, files) {
@@ -92,15 +94,19 @@ function build(tree, files) {
 				return add('NUMBER', { value: expr.val }, expr.types)
 
 			// Number calls from the outside in, as in the source.
-			if (expr.kind === 'BLOCK_CALL') {
+			if (expr.name === 'BLOCK_CALL') {
 				const call = add('BLOCK_CALL', { definition: scope[expr.key].id }, expr.types)
 				call.inputs = expr.args.map(input)
 				return call
 			}
 			const inputs = expr.args.map(input)
-			if (expr.kind === 'FUNC_CALL')
+			if (expr.name === 'EXTERNAL_FUNC_CALL')
 				return add('EXTERNAL_FUNC_CALL', { name: expr.id.val, inputs }, expr.types)
-			return add(expr.kind || expr.name, { inputs }, expr.types)
+			const node = add(expr.name, { inputs }, expr.types)
+			// Static arithmetic errors need a location even without a source map.
+			if (canTrap(expr.name, expr.types[0]))
+				node.loc = { file: expr.loc.file, line: expr.loc.line }
+			return node
 		}
 
 		for (const stmt of block.body) {
@@ -144,9 +150,9 @@ function flatten({ definitions }, entry) {
 	const entries = definitions.filter(d => d.parent === 0)
 	const [main, other] = entries.filter(d => d.name === entry)
 	if (other)
-		throw new Error("Ambiguous initial block: " + entry)
+		throw new Error('Ambiguous initial block: ' + entry)
 	if (!main)
-		throw new Error("Undefined initial block: " + entry + ". Available blocks: " + entries.map(d => d.name))
+		throw new Error('Undefined initial block: ' + entry + '. Available blocks: ' + entries.map(d => d.name))
 
 	const nodes = []
 	const producer = []
@@ -157,7 +163,7 @@ function flatten({ definitions }, entry) {
 	function instantiate(instance, signals, guards) {
 		const def = definitions[instances[instance].definition]
 		if (active.has(def.id))
-			throw new Error("Recursive block expansion: " + def.name)
+			throw new Error('Recursive block expansion: ' + def.name)
 		active.add(def.id)
 
 		function call(node, definition, childGuards = guards) {
@@ -181,6 +187,8 @@ function flatten({ definitions }, entry) {
 			}
 			if (node.name !== undefined)
 				copy.name = node.name
+			if (node.loc)
+				copy.loc = node.loc
 			if (node.value !== undefined)
 				copy.value = node.value
 			if (guards.length)
