@@ -123,7 +123,7 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 			ids.signal = Math.max(ids.signal, s + 1)
 	}
 
-	for (const { initial, types, ...node } of flat.nodes) {
+	for (const { initial, initialLoc, types, ...node } of flat.nodes) {
 		if (node.op === 'EXTERNAL_FUNC_CALL' && !node.inputs.length)
 			node.resetCall = node.id
 		if (node.op === 'DELAY1_EXPR')
@@ -132,7 +132,13 @@ function prepare(flat, { controls = [], initial = {} } = {}) {
 		// Split before making the two graphs so both keep the same IDs.
 		for (const scalar of splitOutputs(node, types, ids)) {
 			process.nodes.push(scalar)
-			init.nodes.push(initial === undefined ? { ...scalar } : { ...scalar, inputs: [initial] })
+			const reset = { ...scalar }
+			if (initial !== undefined) {
+				reset.inputs = [initial]
+				if (initialLoc)
+					reset.loc = initialLoc
+			}
+			init.nodes.push(reset)
 		}
 	}
 

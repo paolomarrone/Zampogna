@@ -211,6 +211,14 @@ and the adaptor coefficients out of the loop.
 For `-t js`, the compiler writes `main.html` and `processor.js`. The
 [examples](examples/) show how to run them on localhost.
 
+The CLI writes diagnostics to standard error. Each source diagnostic names
+the file where the problem occurs, even for nested includes. Lines start at one.
+
+```text
+osc.crm:4: warning: unused variable phase
+filter.crm:12: error: type mismatch in +: expected float, got int
+```
+
 ### Math and external functions
 
 Zampogna maps these calls to the target's math library.
@@ -309,6 +317,10 @@ for (const { name, str } of zampogna.compile(source, 'lowpass', 'C', options))
 The fourth argument is optional. Use `filename` for relative includes and
 `includePaths` for additional search directories. The API also accepts
 `bindings: { tan: 'bw_tanf' }`, `headers: ['bw_math.h']` and `debug: true`.
+
+The API throws an `Error` on failure. When a source location is available,
+`error.loc.file` and `error.loc.line` identify it without parsing the message.
+Warnings go to `console.warn`.
 
 Use `optimizations: ['foldConstants', 'cse']` to select passes,
 `optimizations: { cse: false }` to override a default, or `optimizations: false`

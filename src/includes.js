@@ -16,6 +16,7 @@
 'use strict'
 
 const parser = require('./parser')
+const { err } = require('./semantics')
 
 // Jison shares the lexer through the parser prototype. Only allocate
 // character ranges when the caller asks for source locations.
@@ -82,9 +83,31 @@ function sourceFiles({ filename, resolve, readFile, includePaths = [] }) {
 		name = name.replace(/^(\.\/)+/, '')
 		if (!/^[^/\\]+\.crm$/.test(name))
 			return
-		if (node)
-			return diskFile(path.join(__dirname, '..', 'lib'), name)
-		return load('<' + name + '>', () => library?.[name])
+		const label = '<' + name + '>'
+		if (!node)
+			return load(label, () => library?.[name])
+		// Keep the disk identity for deduplication and the portable name for diagnostics.
+		return { ...diskFile(path.join(__dirname, '..', 'lib'), name), label }
+	}
+}
+
+// Jison reports token names from the grammar. Show the spelling from the file.
+function syntaxMessage(error) {
+	const { token, text } = error.hash
+	switch (token) {
+		case 'INCLUDE':
+			return 'include is only allowed at file scope on its own line'
+		case 'NEWLINE':
+			return 'unexpected end of line'
+		case 1: // Jison EOF
+			return 'unexpected end of input'
+		case null:
+			// Keep the lexer's excerpt and caret for unrecognized characters.
+			return error.message.replace(/^[^\n]*/, 'unrecognized input')
+		case undefined:
+			return error.message // The include lexer supplies its own diagnostic.
+		default:
+			return 'unexpected ' + JSON.stringify(text)
 	}
 }
 
@@ -94,16 +117,13 @@ function parseSource(source, filename = '<input>', files) {
 			return parser.parse(source, filename)
 		files.set(filename, source)
 		return located.parse(source, filename)
-	} catch (err) {
-		if (!err.hash)
-			throw err
-		const { token, line, loc } = err.hash
+	} catch (error) {
+		if (!error.hash)
+			throw error
+		const { token, line, loc } = error.hash
 		// Jison counts a newline before reporting it.
 		const at = token === 'NEWLINE' ? loc.last_line : line + 1
-		const message = token === 'INCLUDE' ? 'include is only allowed at file scope on its own line'
-			: err.message.replace(/^(Parse|Lexical) error on line \d+/, '$1 error')
-		err.message = filename + ':' + at + ': ' + message
-		throw err
+		err(syntaxMessage(error), { file: filename, line: at }, error)
 	}
 }
 
@@ -115,37 +135,39 @@ function expandIncludes(tree, options = {}, sources) {
 		return
 
 	const files = sourceFiles(options)
-	const active = new Set()
+	const active = new Map()
 	const stmts = []
-	visit(files.filename, tree)
+	visit(files.filename, options.filename || '<input>', tree)
 	tree.stmts = stmts
 
-	function visit(file, program) {
-		const label = file || '<input>'
-		active.add(label)
+	function visit(file, label, program) {
+		active.set(file, label)
 		for (const stmt of program.stmts) {
 			if (stmt.name !== 'INCLUDE') {
 				stmts.push(stmt)
 				continue
 			}
-			const next = include(file, stmt)
-			if (next.source !== undefined)
-				visit(next.file, parseSource(next.source, next.file, sources))
+			const next = include(file, label, stmt)
+			if (next.source !== undefined) {
+				const name = next.label || next.file
+				visit(next.file, name, parseSource(next.source, name, sources))
+			}
 		}
-		active.delete(label)
+		active.delete(file)
 	}
 
-	function include(from, { path, local, line }) {
+	function include(from, label, { path, local, line }) {
 		try {
 			const found = local ? files.local(from, path) : files.search(path)
 			if (!found)
-				throw new Error('Source file not found')
+				throw new Error('source file not found')
 			if (active.has(found.file))
-				throw new Error('Circular include: ' + [...active, found.file].join(' -> '))
+				throw new Error('circular include: ' + [...active.values(), active.get(found.file)].join(' -> '))
 			return found
-		} catch (err) {
+		} catch (error) {
 			const target = local ? '"' + path + '"' : '<' + path + '>'
-			throw new Error((from || '<input>') + ':' + line + ': include ' + target + ': ' + err.message)
+			const reason = error.code === 'ENOENT' ? 'source file not found' : error.message
+			err('include ' + target + ': ' + reason, { file: label, line })
 		}
 	}
 }

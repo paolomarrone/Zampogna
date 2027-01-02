@@ -15,6 +15,8 @@
 
 'use strict'
 
+const { err } = require('./semantics')
+
 const commonKeywords = `auto break case char const continue default do double else enum extern float
 	for goto if inline int long register return short signed sizeof static struct
 	switch typedef union unsigned void volatile while`.split(/\s+/)
@@ -74,25 +76,25 @@ const stringNames = `memcpy memmove strcpy strncpy strcat strncat memcmp strcmp
 	strcoll strncmp strxfrm memchr strchr strcspn strpbrk strrchr strspn strstr
 	strtok memset strerror strlen`.split(/\s+/)
 
-function checkCHeaders(entry, headers) {
+function checkCHeaders({ name: entry, loc }, headers) {
 	if (headers.includes('math.h') && mathNames.includes(entry))
-		throw new Error('C block name conflicts with math.h: ' + entry)
+		err('C block name conflicts with math.h: ' + entry, loc)
 	if (headers.includes('string.h') && stringNames.includes(entry))
-		throw new Error('C block name conflicts with string.h: ' + entry)
+		err('C block name conflicts with string.h: ' + entry, loc)
 }
 
-function identifiers(target, entry, controls, symbols) {
+function identifiers(target, { name: entry, loc }, controls, symbols) {
 	const { keywords, reserved, fields } = targets[target]
 	// Only the AudioWorklet has a fixed name independent of the entry.
 	if ((target !== 'js' && keywords.includes(entry)) || (target === 'MATLAB' && entry.startsWith('_')))
-		throw new Error('Invalid ' + target + ' block name: ' + entry)
+		err('invalid ' + target + ' block name: ' + entry, loc)
 
 	const accessors = target === 'cpp' || target === 'd'
 		? controls.flatMap(c => ['get' + c, 'set' + c]) : []
 	if (accessors.includes('setSampleRate'))
-		throw new Error(target + ' reserves the control name SampleRate for setSampleRate()')
+		err(target + ' reserves the control name SampleRate for setSampleRate()', loc)
 	if (target === 'cpp' && (methods.includes(entry) || accessors.includes(entry)))
-		throw new Error('C++ block name conflicts with a processor method: ' + entry)
+		err('C++ block name conflicts with a processor method: ' + entry, loc)
 
 	const names = new Set([entry, 'fs', 'instance', 'sample_rate', 'sampleRate', 'value',
 		...keywords, ...reserved, ...accessors])

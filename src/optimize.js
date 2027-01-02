@@ -66,7 +66,7 @@ function cast(type, value, loc) {
 	if (type === 'int') {
 		const n = Math.trunc(value)
 		if (!validNumber('int', n))
-			err('Constant out of range for int: ' + value, loc)
+			err('constant out of range for int: ' + value, loc)
 		return n | 0
 	}
 	return Math.fround(value)
@@ -75,9 +75,9 @@ function cast(type, value, loc) {
 function evaluateConstant({ op, type, loc }, args, inputType) {
 	if (type === 'int' && (op === 'DIV_EXPR' || op === 'MOD_EXPR')) {
 		if (args[1] === 0)
-			err('Integer division by zero', loc)
+			err('integer division by zero', loc)
 		if (args[0] === -2147483648 && args[1] === -1)
-			err('Integer division overflow', loc)
+			err('integer division overflow', loc)
 	}
 	if (!args.every(Number.isFinite))
 		return

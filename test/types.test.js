@@ -17,7 +17,7 @@ test('the spelling of a literal determines its type', () => {
 		b = true && !false
 	}`, [[0]], [[5001.001], [2], [1]])
 	for (const value of ['2147483648', '-2147483649', '+2147483648', '-(-2147483649)'])
-		assert.throws(() => zampogna.buildGraph(`int y = f() { y = ${value}; }`), /Invalid number/)
+		assert.throws(() => zampogna.buildGraph(`int y = f() { y = ${value}; }`), /invalid number/)
 })
 
 test('type names and boolean literals only match whole identifiers', () => {
@@ -31,9 +31,9 @@ test('declarations, initializers, arguments and operands require an exact type',
 		['y = 1', /assignment to y.*expected float, got int/],
 		['y = x > 0.0', /expected float, got bool/],
 		['y = x + 1', /expected float, got int/],
-		['y = float(+true)', /Numeric operands/],
-		['y = float(true + false)', /Numeric operands/],
-		['y = true + x', /Numeric operands/],
+		['y = float(+true)', /numeric operands/],
+		['y = float(true + false)', /numeric operands/],
+		['y = true + x', /numeric operands/],
 		['y = float(!x)', /expected bool/],
 		['y = float(true && 1)', /expected bool/],
 		['y = float(1 && true)', /expected bool, got int/],
@@ -44,7 +44,7 @@ test('declarations, initializers, arguments and operands require an exact type',
 		['y = if (true) { y = x; } else { y = false; }', /expected float/],
 		['y = delay1(y); @y = 0', /expected float/],
 		['@b = 1; bool b = x > 0.0; y = float(delay1(b))', /expected bool/],
-		['y = float(delay1(int x))', /Unexpected declaration/]
+		['y = float(delay1(int x))', /unexpected declaration/]
 	])
 		assert.throws(() => zampogna.buildGraph('y = probe(x) { ' + body + '; }'), error, body)
 })
@@ -58,9 +58,9 @@ test('overloads resolve by argument types and arity before expansion', () => {
 	y = f(x, bool b) { y = x + float(b); }`
 	check(source, [[0, 1, 2]], [[3, 6, 9]])
 	const program = JSON.parse(JSON.stringify(zampogna.buildGraph(source)))
-	assert.throws(() => zampogna.flatten(program, 'f'), /Ambiguous/)
+	assert.throws(() => zampogna.flatten(program, 'f'), /error: ambiguous initial block: f/)
 	assert.throws(() => zampogna.buildGraph(source + '\nbool b = f(float x) { b = bool(x); }'), /assigned twice/)
-	assert.throws(() => zampogna.buildGraph(source.replace('f(2)', 'f(true)')), /No matching block: f\(bool\)/)
+	assert.throws(() => zampogna.buildGraph(source.replace('f(2)', 'f(true)')), /no matching block: f\(bool\)/)
 })
 
 test('casts and constants of different types keep separate graph identities', () => {
@@ -118,7 +118,7 @@ test('constant arithmetic errors keep the source location of an expanded block',
 		})
 		const flat = JSON.parse(JSON.stringify(zampogna.flatten(program, 'probe')))
 		for (const optimizations of [false, true])
-			assert.throws(() => zampogna.compileGraph(flat, 'C', { optimizations }), /math\.crm:2: /)
+			assert.throws(() => zampogna.compileGraph(flat, 'C', { optimizations }), /math\.crm:2: error: /)
 	}
 })
 
@@ -229,15 +229,15 @@ test('type errors identify the source file, line and operation', () => {
 			readFile: () => 'y = lowpass(x) {\n y = x + 1;\n}'
 		}
 		assert.throws(() => zampogna.buildGraph('include "filter.crm"', options),
-			/filter\.crm:2: Type mismatch in \+: expected float, got int/)
+			/filter\.crm:2: error: type mismatch in \+: expected float, got int/)
 		assert.throws(() => zampogna.buildGraph('y = probe(x) { y = delay1(y) + x;\n @y = 0; }', options),
-			/main\.crm:2: Type mismatch in assignment to @y/)
+			/main\.crm:2: error: type mismatch in assignment to @y/)
 		assert.throws(() => zampogna.buildGraph('y = probe(x) {\n y = sin(x, x); }', options),
-			/main\.crm:2: sin requires 1 input, got 2/)
+			/main\.crm:2: error: sin requires 1 input, got 2/)
 		assert.throws(() => zampogna.buildGraph('y = probe(x) {\n y, _ = delay1(x); }', options),
-			/main\.crm:2: delay1 has one output but assignment expects 2/)
+			/main\.crm:2: error: delay1 has one output but assignment expects 2/)
 		assert.throws(() => zampogna.buildGraph('y = probe(x) { y = x;\n @missing = 0.0; }', options),
-			/main\.crm:2: Cannot set initial value of undefined: missing/)
+			/main\.crm:2: error: cannot set initial value of undefined: missing/)
 	}
 })
 

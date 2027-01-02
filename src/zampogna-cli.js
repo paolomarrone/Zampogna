@@ -69,9 +69,9 @@ function pairs(value, label) {
 	for (const entry of list(value)) {
 		const [name, text, extra] = entry.split('=')
 		if (!name || !text || extra !== undefined)
-			throw new Error('Bad syntax in ' + label + 's. Use key=value pairs.')
+			throw new Error('expected key=value pairs for ' + label + 's')
 		if (Object.hasOwn(result, name))
-			throw new Error('Duplicate ' + label + ': ' + name)
+			throw new Error('duplicate ' + label + ': ' + name)
 		result[name] = text
 	}
 	return result
@@ -90,11 +90,11 @@ function main() {
 	const passes   = values.optimizations ?? 'all'
 
 	if (positionals.length !== 1)
-		throw new Error('Expected one input file. See --help.')
+		throw new Error('expected one input file. See --help.')
 	if (!entry)
-		throw new Error('Specify the initial block with -i.')
+		throw new Error('specify the initial block with -i')
 	if (!targets.includes(target))
-		throw new Error('Unsupported target: ' + target + '. Choose among: ' + targets.join(', '))
+		throw new Error('unsupported target: ' + target + '. Choose among: ' + targets.join(', '))
 
 	const source = fs.readFileSync(filename, 'utf8')
 	const files = compile(source, entry, target, {
@@ -117,7 +117,9 @@ function main() {
 try {
 	main()
 } catch (error) {
-	const syntax = error.code?.startsWith('ERR_PARSE_ARGS_')
-	console.error(syntax ? 'Bad syntax. ' + error.message : error.message)
+	if (error.loc)
+		console.error(error.message)
+	else
+		console.error('zampogna: error: ' + error.message)
 	process.exitCode = 1
 }

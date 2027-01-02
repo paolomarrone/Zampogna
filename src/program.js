@@ -15,7 +15,13 @@
 
 'use strict'
 
-const { canTrap } = require('./semantics')
+const { canTrap, err } = require('./semantics')
+
+// Keep file and line for diagnostics after expansion, independently of
+// the optional source map with full character ranges.
+function location({ file, line }) {
+	return { file, line }
+}
 
 // Each output defines a signal. Inputs, captures and initializers refer to
 // signals by ID, even when their producer has several outputs.
@@ -47,7 +53,7 @@ function build(tree, files) {
 		}
 
 		function variable(arg) {
-			const node = add('VAR', { name: arg.val }, [arg.type])
+			const node = add('VAR', { name: arg.val, loc: location(arg.loc) }, [arg.type])
 			scope[arg.val] = node
 			record(node, arg)
 			return node.outputs[0]
@@ -67,6 +73,8 @@ function build(tree, files) {
 						variable(output)
 		}
 		def.outputs = block.outputs.map(arg => scope[arg.val].outputs[0])
+		if (def.name)
+			def.loc = location(block.id.loc)
 		if (sourceMap && def.name) {
 			sourceMap.definitions[def.id] = block.id.loc
 			for (const arg of block.outputs)
@@ -95,7 +103,8 @@ function build(tree, files) {
 
 			// Number calls from the outside in, as in the source.
 			if (expr.name === 'BLOCK_CALL') {
-				const call = add('BLOCK_CALL', { definition: scope[expr.key].id }, expr.types)
+				const definition = scope[expr.key].id
+				const call = add('BLOCK_CALL', { definition, loc: location(expr.loc) }, expr.types)
 				call.inputs = expr.args.map(input)
 				return call
 			}
@@ -103,9 +112,8 @@ function build(tree, files) {
 			if (expr.name === 'EXTERNAL_FUNC_CALL')
 				return add('EXTERNAL_FUNC_CALL', { name: expr.id.val, inputs }, expr.types)
 			const node = add(expr.name, { inputs }, expr.types)
-			// Static arithmetic errors need a location even without a source map.
 			if (canTrap(expr.name, expr.types[0]))
-				node.loc = { file: expr.loc.file, line: expr.loc.line }
+				node.loc = location(expr.loc)
 			return node
 		}
 
@@ -135,6 +143,7 @@ function build(tree, files) {
 				if (output.init) {
 					record(node, output)
 					node.initial = source.outputs[i]
+					node.initialLoc = location(output.loc)
 				} else
 					node.inputs.push(source.outputs[i])
 			}
@@ -150,7 +159,7 @@ function flatten({ definitions }, entry) {
 	const entries = definitions.filter(d => d.parent === 0)
 	const [main, other] = entries.filter(d => d.name === entry)
 	if (other)
-		throw new Error('Ambiguous initial block: ' + entry)
+		err('ambiguous initial block: ' + entry, other.loc)
 	if (!main)
 		throw new Error('Undefined initial block: ' + entry + '. Available blocks: ' + entries.map(d => d.name))
 
@@ -162,11 +171,11 @@ function flatten({ definitions }, entry) {
 
 	function instantiate(instance, signals, guards) {
 		const def = definitions[instances[instance].definition]
-		if (active.has(def.id))
-			throw new Error('Recursive block expansion: ' + def.name)
 		active.add(def.id)
 
 		function call(node, definition, childGuards = guards) {
+			if (active.has(definition))
+				err('recursive block expansion: ' + definitions[definition].name, node.loc)
 			const id = instances.length
 			instances.push({ definition, parent: instance, call: node.id })
 			return instantiate(id, Object.create(signals), childGuards)
@@ -189,6 +198,8 @@ function flatten({ definitions }, entry) {
 				copy.name = node.name
 			if (node.loc)
 				copy.loc = node.loc
+			if (node.initialLoc)
+				copy.initialLoc = node.initialLoc
 			if (node.value !== undefined)
 				copy.value = node.value
 			if (guards.length)
@@ -238,7 +249,7 @@ function flatten({ definitions }, entry) {
 	for (const node of nodes)
 		if (node.guards)
 			node.guards = node.guards.map(([id, side]) => [nodes[id].inputs[0], side])
-	return { name: entry, inputs, outputs, nodes, instances }
+	return { name: entry, loc: main.loc, inputs, outputs, nodes, instances }
 }
 
 module.exports = { build, flatten }

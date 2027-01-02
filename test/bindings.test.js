@@ -129,8 +129,8 @@ test('CLI bindings override selected functions and include each header once', t 
 	assert.deepEqual(code.match(/#include <.*>/g), ['#include <math.h>', '#include <bw_math.h>', '#include <shaper.h>'])
 	for (const name of ['bw_tanf', 'cosf', 'my_shape'])
 		assert.ok(code.includes(name + '(x[i])'))
-	assert.throws(() => run('--bindings', 'sin=first,sin=second'), /Duplicate binding/)
-	assert.throws(() => run('-B', 'tan'), /Bad syntax/)
+	assert.throws(() => run('--bindings', 'sin=first,sin=second'), /zampogna: error: duplicate binding/)
+	assert.throws(() => run('-B', 'tan'), /zampogna: error: expected key=value pairs for bindings/)
 })
 
 test('headers and bindings are independent and reject invalid names', () => {

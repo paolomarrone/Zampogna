@@ -283,7 +283,7 @@ test('long chains compile without exhausting the call stack', () => {
 test('cycles report which schedule failed', () => {
 	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = x + y; }'), /loop in scheduling/)
 	assert.throws(() => compileProcessor('loop', 'y = loop() { y = delay1(y); }'), /loop in init scheduling/)
-	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = loop(x); }'), /Recursive block/)
+	assert.throws(() => compileProcessor('loop', 'y = loop(x) { y = loop(x); }'), /recursive block/)
 })
 
 test('expanded blocks share expressions through aliases and keep output names', () => {

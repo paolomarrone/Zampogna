@@ -144,7 +144,7 @@ function buildProgram(target, { process, init, state }, options) {
 		.filter(s => process.rates[s] === 'control')
 		.map(s => run.source[s].name)
 	const { symbols, headers, math }    = bindings.resolve(target, nodes, options)
-	const { unique, control, parameter } = identifiers(target, process.name, controls, symbols)
+	const { unique, control, parameter } = identifiers(target, process, controls, symbols)
 	const numeric = numbers(target, unique, symbols)
 
 	const program = {
@@ -231,7 +231,7 @@ function buildProgram(target, { process, init, state }, options) {
 			headers.unshift(header)
 	}
 	if (c)
-		checkCHeaders(process.name, headers)
+		checkCHeaders(process, headers)
 	return program
 
 	// Ports and storage

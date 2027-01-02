@@ -71,10 +71,34 @@ test('only reachable calls expand, and recursion leaves the definitions intact',
 		y = first(x) { y = second(x); }
 		y = second(x) { y = first(x); }`
 	const program = buildGraph(source)
-	assert.throws(() => flatten(program, 'first'), /Recursive block expansion: first/)
+	assert.throws(() => flatten(program, 'first'), /recursive block expansion: first/)
 	const flat = flatten(program, 'main')
 	assert.equal(flat.instances.length, 2)
 	assert.deepEqual(program, buildGraph(source))
+})
+
+test('diagnostics keep source locations through graph serialization', () => {
+	const options = { filename: 'osc.crm' }
+	const recursive = roundTrip(buildGraph('y = f(x) {\n y = f(x)\n}', options))
+	assert.throws(() => flatten(recursive, 'f'), /osc\.crm:2: error: recursive block expansion: f/)
+	const loop = roundTrip(flatten(buildGraph('y = f() {\n y = delay1(y)\n}', options), 'f'))
+	assert.throws(() => inspect(loop), /osc\.crm:2: error: loop in init scheduling: y -> delay1 -> y/)
+	const reserved = roundTrip(flatten(buildGraph('# filter\ny = class(x) { y = x; }', options), 'class'))
+	assert.throws(() => compileGraph(reserved, 'C'), /osc\.crm:2: error: invalid C block name: class/)
+})
+
+test('cycle diagnostics identify the active assignment and use Ciaramella names', () => {
+	function check(source, message) {
+		const program = buildGraph(source, { filename: 'loop.crm' })
+		const flat = roundTrip(flatten(program, 'f'))
+		assert.throws(() => inspect(flat), { message })
+	}
+	check('y = f(x) {\n y = delay1(s)\n s = x\n @s = s\n}',
+		'loop.crm:4: error: loop in init scheduling: s -> s')
+	check('int y = f(int x) {\n y = min(x, y)\n @y = 0\n}',
+		'loop.crm:2: error: loop in scheduling: y -> min -> y')
+	check('y = f(x) {\n t = if (x > 0.0) { t = y; } else { t = x; }\n y = t\n}',
+		'loop.crm:2: error: loop in scheduling: t -> if -> t -> y -> t')
 })
 
 test('discarded inputs keep their channel and control indices', () => {

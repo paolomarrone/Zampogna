@@ -64,7 +64,7 @@ class Scope {
 		if (id === '_')
 			return
 		if (this.local(id))
-			err('ID assigned twice: ' + id, item.loc)
+			err('identifier assigned twice: ' + id, item.loc)
 		this.elements[id] = item
 	}
 }
@@ -76,8 +76,10 @@ function canTrap(op, type) {
 
 function expect(actual, expected, where, loc) {
 	if (actual !== expected)
-		err('Type mismatch in ' + where + ': expected ' + expected + ', got ' + actual, loc)
+		err('type mismatch in ' + where + ': expected ' + expected + ', got ' + actual, loc)
 }
+
+const unusedNames = { port_in: 'input', var: 'variable', const: 'constant', block: 'block' }
 
 function validate(root, bindings = {}, scopes) {
 	const reserved = new Scope('_reserved_')
@@ -127,9 +129,9 @@ function validate(root, bindings = {}, scopes) {
 
 		for (const [id, item] of Object.entries(scope.elements)) {
 			if (item.kind === 'port_out' && !item.assigned)
-				err('Output port not assigned: ' + id, item.loc)
+				err('output port not assigned: ' + id, item.loc)
 			if (item.used === false)
-				warn(item.kind + ' ' + id + ' not used')
+				warn('unused ' + unusedNames[item.kind] + ' ' + id, item.loc)
 		}
 	}
 
@@ -138,9 +140,9 @@ function validate(root, bindings = {}, scopes) {
 		if (stmt.name !== 'ASSIGNMENT') {
 			for (const output of stmt.outputs) {
 				if (output.init)
-					err("Cannot use '@' in block definitions", output.loc)
+					err("cannot use '@' in block definitions", output.loc)
 				if (output.val === '_')
-					err("Cannot use '_' in block definitions", output.loc)
+					err("cannot use '_' in block definitions", output.loc)
 			}
 		}
 		if (stmt.name === 'BLOCK_DEF') {
@@ -149,18 +151,18 @@ function validate(root, bindings = {}, scopes) {
 				err(id + ' is a reserved keyword', loc)
 			for (const input of stmt.inputs)
 				if (input.name !== 'ID')
-					err('Invalid arguments in block definition. Use only IDs', input.loc)
+					err('expected an input name in block definition', input.loc)
 			for (const port of [...stmt.inputs, ...stmt.outputs])
 				port.type = port.declared || 'float'
 			const signature = stmt.inputs.map(p => p.type).join(', ')
 			stmt.key = id + '(' + signature + ')'
 			let group = scope.local(id)
 			if (!group) {
-				group = { kind: 'block', signatures: new Map(), used: topLevel }
+				group = { kind: 'block', signatures: new Map(), loc, used: topLevel }
 				scope.add(id, group)
 			}
 			if (group.kind !== 'block' || group.signatures.has(signature))
-				err('ID assigned twice: ' + stmt.key, loc)
+				err('identifier assigned twice: ' + stmt.key, loc)
 			group.signatures.set(signature, stmt)
 			return
 		}
@@ -169,20 +171,20 @@ function validate(root, bindings = {}, scopes) {
 			const { val: id, loc } = output
 			if (output.init) {
 				if (topLevel)
-					err("Cannot use '@' in constant definitions", loc)
+					err("cannot use '@' in constant definitions", loc)
 				continue
 			}
 			if (reserved.local(id))
 				err(id + ' is a reserved keyword', loc)
 			const item = scope.local(id)
 			if (item?.kind === 'port_in')
-				err('Input ports cannot be assigned: ' + id, loc)
+				err('input ports cannot be assigned: ' + id, loc)
 			if (item?.kind === 'port_out') {
 				if (output.declared)
-					err('Output type already declared: ' + id, loc)
+					err('output type already declared: ' + id, loc)
 				output.type = item.type
 				if (item.assigned)
-					err('Output ports can be assigned only once: ' + id, loc)
+					err('output ports can be assigned only once: ' + id, loc)
 				item.assigned = true
 			} else {
 				output.type = output.declared || 'float'
@@ -193,15 +195,15 @@ function validate(root, bindings = {}, scopes) {
 
 	function expression(scope, expr, outputs = 1) {
 		if (expr.declared)
-			err('Unexpected declaration in expression: ' + expr.val, expr.loc)
+			err('unexpected declaration in expression: ' + expr.val, expr.loc)
 		const args = (expr.args || []).map(arg => expression(scope, arg)[0])
 		switch (expr.name) {
 			case 'ID': {
 				const item = scope.elements[expr.val]
 				if (!item)
-					err('ID not found: ' + expr.val, expr.loc)
+					err('undefined identifier: ' + expr.val, expr.loc)
 				if (!item.type)
-					err('Unexpected identifier in expression: ' + expr.val, expr.loc)
+					err('unexpected identifier in expression: ' + expr.val, expr.loc)
 				item.used = true
 				expr.types = [item.type]
 				break
@@ -211,7 +213,7 @@ function validate(root, bindings = {}, scopes) {
 				break
 			case 'NUMBER':
 				if (!validNumber(expr.types[0], expr.val))
-					err('Invalid number: ' + expr.val, expr.loc)
+					err('invalid number: ' + expr.val, expr.loc)
 				break
 			case 'CAST_EXPR':
 				break
@@ -222,7 +224,7 @@ function validate(root, bindings = {}, scopes) {
 				expr.types = [operatorType(expr, args)]
 		}
 		if (expr.types.length !== outputs) {
-			const name = expr.id?.val || 'Expression'
+			const name = expr.id?.val || 'expression'
 			const count = expr.types.length === 1 ? 'one output' : expr.types.length + ' outputs'
 			err(name + ' has ' + count + ' but assignment expects ' + outputs, expr.loc)
 		}
@@ -233,13 +235,13 @@ function validate(root, bindings = {}, scopes) {
 function checkInitializer(scope, { val: id, loc }) {
 	const item = scope.local(id)
 	if (!item)
-		err('Cannot set initial value of undefined: ' + id, loc)
+		err('cannot set initial value of undefined: ' + id, loc)
 	if (item.kind === 'block')
-		err('Cannot set initial value of a block: ' + id, loc)
+		err('cannot set initial value of a block: ' + id, loc)
 	if (item.kind === 'port_in')
-		err('Cannot set initial value of input ports: ' + id, loc)
+		err('cannot set initial value of input ports: ' + id, loc)
 	if (item.hasInit)
-		err('Cannot set initial value of variables more than once: ' + id, loc)
+		err('cannot set initial value of variables more than once: ' + id, loc)
 	item.hasInit = true
 	return item.type
 }
@@ -255,7 +257,7 @@ function operatorType({ name, loc, args }, types) {
 	const [a, b] = types
 	const equality = op === '==' || op === '!='
 	if (!equality && (a === 'bool' || b === 'bool'))
-		err('Numeric operands required in ' + op, loc)
+		err('numeric operands required in ' + op, loc)
 	if (b)
 		expect(b, a, op, args[1].loc)
 	if (equality || op === '<' || op === '<=' || op === '>' || op === '>=')
@@ -271,7 +273,7 @@ function checkCall(scope, expr, args, bindings) {
 		const signature = args.join(', ')
 		const block = item.signatures.get(signature)
 		if (!block)
-			err('No matching block: ' + id + '(' + signature + ')', expr.loc)
+			err('no matching block: ' + id + '(' + signature + ')', expr.loc)
 		item.used = true
 		expr.name = 'BLOCK_CALL'
 		expr.key = block.key
@@ -295,21 +297,27 @@ function checkCall(scope, expr, args, bindings) {
 		return ['int']
 	}
 	if (inputs === undefined && !Object.hasOwn(bindings, id))
-		warn('Using unknown external function ' + id)
+		warn('unknown external function ' + id, expr.id.loc)
 	expr.name = 'EXTERNAL_FUNC_CALL'
 	for (const [i, type] of args.entries())
 		expect(type, 'float', id, expr.args[i].loc)
 	return ['float']
 }
 
-function warn(message) {
-	console.warn('***Warning*** ', message)
+function diagnostic(loc, level, message) {
+	return loc.file + ':' + loc.line + ': ' + level + ': ' + message
 }
 
-function err(message, loc) {
+function warn(message, loc) {
+	console.warn(diagnostic(loc, 'warning', message))
+}
+
+function err(message, loc, error = new Error()) {
+	// Graphs supplied by callers may have no source locations.
+	error.message = loc ? diagnostic(loc, 'error', message) : message
 	if (loc)
-		message = loc.file + ':' + loc.line + ': ' + message
-	throw new Error('***Error*** ' + message)
+		error.loc = loc
+	throw error
 }
 
 module.exports = { validate, validNumber, operators, canTrap, err }

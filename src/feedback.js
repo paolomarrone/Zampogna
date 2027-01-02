@@ -16,6 +16,7 @@
 'use strict'
 
 const { prune, valueNumbers } = require('./graph')
+const { err, operators } = require('./semantics')
 const { topological } = require('./scheduler')
 
 // Resolve feedback before inferring rates. Most graphs need only one pass.
@@ -30,11 +31,24 @@ function resolveFeedback(graph, phase, keep) {
 		const split = specialize(graph, group, source, order)
 		if (!split) {
 			const where = phase === 'init' ? 'init scheduling' : 'scheduling'
-			const path = cycle.map(n => n.name || n.op)
-			throw new Error('Found loop in ' + where + ': ' + path.join(' -> '))
+			const path = cycle.map(cycleName)
+			err('loop in ' + where + ': ' + path.join(' -> '), cycle.find(n => n.loc)?.loc)
 		}
 		graph = prune(split, keep)
 	}
+}
+
+// Specializing an if turns the merge into an unnamed VAR in each arm.
+const cycleNames = {
+	...operators,
+	VAR: 'if', IF_THEN_ELSE: 'if', DELAY1_EXPR: 'delay1',
+	MIN_EXPR: 'min', MAX_EXPR: 'max', ABS_EXPR: 'abs'
+}
+
+function cycleName({ name, op, type }) {
+	if (op === 'CAST_EXPR')
+		return type
+	return name || cycleNames[op] || op
 }
 
 // A blocked node may be downstream of the cycle.

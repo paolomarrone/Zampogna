@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { execFileSync } = require('node:child_process')
+const { execFileSync, spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -48,9 +48,9 @@ test('the parser keeps includes in source order without loading files', () => {
 test('include paths must be complete and on their own line', () => {
 	for (const line of ['include', 'include\n<a.crm>', 'include ""', 'include <>', 'include "a.crm', 'include <a.crm> k = 1',
 		'include "a.crm"; include "b.crm"', 'include <a.crm\nb.crm>'])
-		assert.throws(() => compile('k = 2.0\n' + line), /<input>:2: expected include/)
-	assert.throws(() => compile('k = 2.0; include <mix.crm>'), /<input>:1: include .*on its own line/)
-	assert.throws(() => compile('k = 2.0 ...\ninclude <mix.crm>'), /<input>:2: include .*on its own line/)
+		assert.throws(() => compile('k = 2.0\n' + line), /<input>:2: error: expected include/)
+	assert.throws(() => compile('k = 2.0; include <mix.crm>'), /<input>:1: error: include .*on its own line/)
+	assert.throws(() => compile('k = 2.0 ...\ninclude <mix.crm>'), /<input>:2: error: include .*on its own line/)
 })
 
 test('CLI resolves nested includes from each file and shares dependencies', t => {
@@ -86,7 +86,7 @@ test('Node recognizes an include of the entry file through a symlink', t => {
 	fs.writeFileSync(path.join(src, 'main.crm'), 'y = main(x) { y = x; }')
 	fs.symlinkSync(src, link, 'junction')
 	const filename = path.join(link, 'main.crm')
-	assert.throws(() => compile('include "main.crm"', { filename }), /Circular include/)
+	assert.throws(() => compile('include "main.crm"', { filename }), /circular include/)
 })
 
 test('CLI searches -I directories in order, then the standard library', t => {
@@ -111,7 +111,7 @@ test('CLI searches -I directories in order, then the standard library', t => {
 
 test('CLI rejects a missing directory before -Idir', () => {
 	const cli = require.resolve('../src/zampogna-cli')
-	assert.throws(() => execFileSync(process.execPath, [cli, '-I', '-Isecond'], { stdio: 'pipe' }), /Bad syntax/)
+	assert.throws(() => execFileSync(process.execPath, [cli, '-I', '-Isecond'], { stdio: 'pipe' }), /zampogna: error: .*?-I/)
 })
 
 test('CLI reports errors in the included file without a JavaScript stack trace', t => {
@@ -121,11 +121,50 @@ test('CLI reports errors in the included file without a JavaScript stack trace',
 	const cli = require.resolve('../src/zampogna-cli')
 	const run = (...args) => execFileSync(process.execPath, [cli, '--initial-block', 'main', ...args],
 		{ cwd, stdio: 'pipe' })
-	assert.throws(() => run('main.crm', 'divide.crm'), /Expected one input file/)
+	assert.throws(() => run('main.crm', 'divide.crm'), /zampogna: error: expected one input file/)
 	assert.throws(() => run('main.crm'), error => {
-		assert.match(error.stderr.toString().trim(), /^[^\n]*divide\.crm:2: Integer division by zero$/)
+		assert.equal(error.stderr.toString().trim(), fs.realpathSync(path.join(cwd, 'divide.crm')) +
+			':2: error: integer division by zero')
 		return true
 	})
+})
+
+test('CLI warnings name unused declarations and external calls at their source', t => {
+	const cwd = tempDir(t)
+	fs.writeFileSync(path.join(cwd, 'main.crm'), `factor = 0.1
+y = main(x, k) {
+	y = MyFunction(x)
+	t = 0.0
+	z = f(v) { z = v; }
+}`)
+	const cli = require.resolve('../src/zampogna-cli')
+	const run = spawnSync(process.execPath, [cli, '-i', 'main', 'main.crm'], { cwd, encoding: 'utf8' })
+	assert.equal(run.status, 0)
+	assert.equal(run.stdout, '')
+	assert.deepEqual(run.stderr.trim().split('\n').sort(), [
+		'main.crm:1: warning: unused constant factor',
+		'main.crm:2: warning: unused input k',
+		'main.crm:3: warning: unknown external function MyFunction',
+		'main.crm:4: warning: unused variable t',
+		'main.crm:5: warning: unused block f'
+	])
+})
+
+test('parser diagnostics preserve Jison details and report the same line in Node and the browser', () => {
+	for (const compiler of [zampogna, browser.zampogna]) {
+		for (const sourceMap of [false, true]) {
+			const options = { filename: 'main.crm', sourceMap }
+			assert.throws(() => compiler.buildGraph('y = main(x) {\r\n y = x +\r\n\r\n}', options), error => {
+				assert.equal(error.message, 'main.crm:2: error: unexpected end of line')
+				assert.equal(error.loc.file, 'main.crm')
+				assert.equal(error.loc.line, 2)
+				assert.equal(error.hash.token, 'NEWLINE')
+				return true
+			})
+			assert.throws(() => compiler.buildGraph('y = main(x) {\n y = $\n}', options),
+				/main\.crm:2: error: unrecognized input\n.*\$.*\n-*\^/)
+		}
+	}
 })
 
 test('quoted includes stay local and share file identity with angle includes', t => {
@@ -136,9 +175,9 @@ test('quoted includes stay local and share file identity with angle includes', t
 	const both = 'include <mix.crm>\ninclude "./mix.crm"\n' + main
 	assert.deepEqual(compile(both, { filename, includePaths: [dir] }), compile('k = 2.0\n' + main))
 	assert.throws(() => compile('include "filters.crm"', { filename }), /include "filters.crm"/)
-	assert.throws(() => compile('include <mix.crm>\n' + main, { filename }), /ID not found: k/)
+	assert.throws(() => compile('include <mix.crm>\n' + main, { filename }), /undefined identifier: k/)
 	fs.writeFileSync(filename, 'include <main.crm>')
-	assert.throws(() => compile('include <main.crm>', { filename, includePaths: [dir] }), /Circular include/)
+	assert.throws(() => compile('include <main.crm>', { filename, includePaths: [dir] }), /circular include/)
 })
 
 test('standard includes work without a filename in Node and the browser', () => {
@@ -174,11 +213,11 @@ test('an async reader cannot silently fall back to the standard library', () => 
 test('invalid include paths and library errors are reported at the source', t => {
 	for (const includePaths of ['dir', [1], ['']])
 		assert.throws(() => compile('y = main(x) { y = x; }', { includePaths }), /includePaths/)
-	assert.throws(() => compile('# test\ninclude <missing.crm>'), /<input>:2: include <missing.crm>/)
+	assert.throws(() => compile('# test\ninclude <missing.crm>'), /<input>:2: error: include <missing.crm>/)
 	assert.throws(() => compile('include <>'), /expected include/)
 	const dir = tempDir(t)
 	fs.writeFileSync(path.join(dir, 'mix.crm'), 'y = ;')
-	assert.throws(() => compile('include <mix.crm>', { includePaths: [dir] }), /mix\.crm:1: Parse error/)
+	assert.throws(() => compile('include <mix.crm>', { includePaths: [dir] }), /mix\.crm:1: error: unexpected ";"/)
 })
 
 test('browser loads each source once per compilation', () => {
@@ -203,23 +242,23 @@ test('browser loads each source once per compilation', () => {
 test('include cycles report the chain before reading a file again', () => {
 	const options = sources({ '/a.crm': 'include "main.crm"' })
 	assert.throws(() => compile('include "a.crm"', options),
-		/Circular include: \/main\.crm -> \/a\.crm -> \/main\.crm/)
-	assert.throws(() => compile('include "./main.crm"', options), /Circular include/)
+		/circular include: \/main\.crm -> \/a\.crm -> \/main\.crm/)
+	assert.throws(() => compile('include "./main.crm"', options), /circular include/)
 })
 
 test('include and syntax errors identify the source file and line', () => {
 	const code = 'include "lib/a.crm"'
 	assert.throws(() => compile(code), /include requires a source filename/)
 	assert.throws(() => compile(code, sources({ '/lib/a.crm': '# comment\ninclude "b.crm"' })),
-		/\/lib\/a\.crm:2: include "b\.crm"/)
+		/\/lib\/a\.crm:2: error: include "b\.crm"/)
 	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'include ""' })),
-		/\/lib\/a\.crm:1: expected include/)
+		/\/lib\/a\.crm:1: error: expected include/)
 	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'x = 1.0\ny = ;' })),
-		/\/lib\/a\.crm:2: Parse error/)
+		/\/lib\/a\.crm:2: error: unexpected ";"/)
 	assert.throws(() => compile(code + '\ny = ;', sources({ '/lib/a.crm': 'x = 1.0\n\n' })),
-		/\/main\.crm:2: Parse error/)
+		/\/main\.crm:2: error: unexpected ";"/)
 	assert.throws(() => compile(code, sources({ '/lib/a.crm': 'x = 1.0\ny = \n' })),
-		/\/lib\/a\.crm:2: Parse error/)
+		/\/lib\/a\.crm:2: error: unexpected end of line/)
 })
 
 test('each file must parse on its own before any of its dependencies are read', () => {
@@ -229,17 +268,17 @@ test('each file must parse on its own before any of its dependencies are read', 
 		reads++
 		return 'y = main(x) {\n    y = x;'
 	}
-	assert.throws(() => compile('include "lib.crm"\n}', options), /\/main\.crm:2: Parse error/)
+	assert.throws(() => compile('include "lib.crm"\n}', options), /\/main\.crm:2: error: unexpected "}"/)
 	assert.equal(reads, 0)
-	assert.throws(() => compile('include "lib.crm"', options), /\/lib\.crm:2: Parse error/)
+	assert.throws(() => compile('include "lib.crm"', options), /\/lib\.crm:2: error: unexpected end of input/)
 	assert.equal(reads, 1)
 })
 
 test('includes share file scope and reject duplicate definitions', () => {
 	const options = sources({ '/a.crm': 'gain = 2.0', '/b.crm': 'gain = 3.0' })
-	assert.throws(() => compile('include "a.crm"\ninclude "b.crm"', options), /ID assigned twice: gain/)
+	assert.throws(() => compile('include "a.crm"\ninclude "b.crm"', options), /identifier assigned twice: gain/)
 	assert.throws(() => compile('y = main(x) { # }\ninclude "a.crm"\ny = x;\n}', options),
-		/\/main\.crm:2: include is only allowed at file scope/)
+		/\/main\.crm:2: error: include is only allowed at file scope/)
 })
 
 test('include is a reserved keyword', () => {
