@@ -4,6 +4,8 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { compile } = require('../src/zampogna')
+const examples = require('../examples')
+const { compile: compileExample } = require('./processor')
 
 // Exercise the generated ABI, including conversions at parameter writes and
 // the distinction between an exact int default and the float audio buffers.
@@ -17,13 +19,37 @@ const source = `int a, int b, bool active = probe(int x, int n, bool on) {
 	active = on && bool(n)
 }`
 
-for (const [target, compiler, standard] of [['C', 'cc', 'c11'], ['cpp', 'c++', 'c++11']]) {
-	test(target + ' preserves typed controls, state and integer arithmetic', t => {
-		if (spawnSync(compiler, ['--version']).error?.code === 'ENOENT')
-			return t.skip(compiler + ' unavailable')
+function tempDir(t) {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zampogna-'))
+	t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+	return dir
+}
 
-		const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'zampogna-'))
-		t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
+const hasC   = spawnSync('cc', ['--version']).error?.code !== 'ENOENT'
+const hasCpp = spawnSync('c++', ['--version']).error?.code !== 'ENOENT'
+
+for (const [target, compiler, standard] of [['C', 'cc', 'c11'], ['cpp', 'c++', 'c++11']]) {
+	const skip = target === 'C' ? !hasC : !hasCpp
+	test(target + ' syntax checks for all examples', { skip }, t => {
+		const cwd = tempDir(t)
+		const sources = []
+		const headers = []
+		for (const example of Object.values(examples)) {
+			for (const { name, str } of compileExample(example, target)) {
+				fs.writeFileSync(path.join(cwd, name), str)
+				if (name.endsWith('.h'))
+					headers.push('#include "' + name + '"')
+				else
+					sources.push(name)
+			}
+		}
+		execFileSync(compiler, ['-std=' + standard, '-fsyntax-only', ...sources], { cwd })
+		if (target === 'C' && hasCpp)
+			execFileSync('c++', ['-std=c++11', '-xc++', '-fsyntax-only', '-'], { cwd, input: headers.join('\n') })
+	})
+
+	test(target + ' preserves typed controls, state and integer arithmetic', { skip }, t => {
+		const cwd = tempDir(t)
 		const c = target === 'C'
 		const driver = `#include <assert.h>
 #include "probe.h"

@@ -29,11 +29,15 @@ function floatName(id) {
 	return id === 'min' || id === 'max' ? 'f' + id : id
 }
 
+function cMathName(id) {
+	return id === 'abs' ? 'fabs' : floatName(id)
+}
+
 const targets = {
-	C: { symbol: identifier, header: 'math.h', math: id => id === 'abs' ? 'fabsf' : floatName(id) + 'f' },
-	cpp: { symbol: qualified, header: 'cmath', math: id => 'std::' + floatName(id) },
-	d: { symbol: dotted, math: id => 'std.math.' + floatName(id) },
-	js: { symbol: dotted, math: id => 'Math.' + id },
+	C:      { symbol: identifier, header: 'math.h', math: id => cMathName(id) + 'f' },
+	cpp:    { symbol: qualified,  header: 'cmath',  math: id => 'std::' + floatName(id) },
+	d:      { symbol: dotted, math: id => 'std.math.' + floatName(id) },
+	js:     { symbol: dotted, math: id => 'Math.' + id },
 	MATLAB: { symbol: dotted, math: id => id === 'pow' ? 'power' : id }
 }
 

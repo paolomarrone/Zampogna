@@ -20,14 +20,15 @@ const { operators } = require('./semantics')
 // The audio and parameter interfaces carry numbers. Inside a processor
 // every operation, including a read of delay state, has its source type.
 function numbers(target, unique, symbols) {
-	const c = target === 'C'
-	const cpp = target === 'cpp'
-	const js = target === 'js'
+	const c      = target === 'C'
+	const cpp    = target === 'cpp'
+	const d      = target === 'd'
+	const js     = target === 'js'
 	const matlab = target === 'MATLAB'
-	const d = target === 'd'
+
 	const integer = c || cpp ? 'int32_t' : 'int'
 	const helpers = []
-	const names = new Map()
+	const names   = new Map()
 
 	function type(t) {
 		if (t === 'int')
@@ -35,6 +36,14 @@ function numbers(target, unique, symbols) {
 		if (t === 'bool' && c)
 			return 'unsigned char'
 		return t
+	}
+
+	function declaration(t, constant) {
+		if (matlab)
+			return ''
+		if (js)
+			return constant ? 'const ' : 'let '
+		return (constant ? 'const ' : '') + type(t) + ' '
 	}
 
 	function literal(n, type = 'float') {
@@ -45,7 +54,7 @@ function numbers(target, unique, symbols) {
 		const single = !matlab && !js
 		const value = single ? Math.fround(n) : n
 		if (!Number.isFinite(value))
-			throw new Error("Invalid number: " + n)
+			throw new Error('Invalid number: ' + n)
 		if (Object.is(value, -0))
 			return single ? '-0.0f' : '-0'
 		if (!single)
@@ -149,13 +158,13 @@ function numbers(target, unique, symbols) {
 		}
 		const op = matlab && node.op === 'NOTEQUAL_EXPR' ? '~=' : operators[node.op]
 		if (!op)
-			throw new Error("Unexpected block operation: " + node.op)
+			throw new Error('Unexpected block operation: ' + node.op)
 		if (node.type === 'int')
 			return arithmetic(op, ...args)
 		return '(' + args[0] + ' ' + op + ' ' + args[1] + ')'
 	}
 
-	return { type, literal, cast, expression, helpers }
+	return { type, declaration, literal, cast, expression, helpers }
 }
 
 module.exports = { numbers }

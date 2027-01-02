@@ -18,7 +18,8 @@
 const commonKeywords = `auto break case char const continue default do double else enum extern float
 	for goto if inline int long register return short signed sizeof static struct
 	switch typedef union unsigned void volatile while`.split(/\s+/)
-const cOnly = ['restrict', '_Bool', '_Complex', '_Imaginary']
+const cOnly = `restrict _Alignas _Alignof _Atomic _Bool _Complex _Generic _Imaginary
+	_Noreturn _Static_assert _Thread_local`.split(/\s+/)
 const cppOnly = `alignas alignof and and_eq asm bitand bitor bool catch char8_t char16_t char32_t
 	class compl concept consteval constexpr constinit const_cast co_await co_return co_yield
 	decltype delete dynamic_cast explicit export false friend mutable namespace new noexcept
@@ -46,9 +47,9 @@ const jsMembers = [...methods, 'init', '__proto__']
 const fixedWidth = ['int32_t', 'uint32_t']
 const cNames = [...commonKeywords, ...cOnly, ...cppOnly, ...fixedWidth]
 const targets = {
-	C: { keywords: [...commonKeywords, ...cOnly, ...fixedWidth], reserved: [...cppOnly, 'memcmp'], fields: cNames },
+	C:   { keywords: cNames, reserved: ['memcmp'], fields: cNames },
 	cpp: { keywords: [...commonKeywords, ...cppOnly, ...fixedWidth], reserved: methods },
-	d: { keywords: dKeywords, reserved: methods },
+	d:   { keywords: dKeywords, reserved: methods },
 	js: {
 		keywords: jsKeywords,
 		reserved: [...jsMembers, 'Map', 'Math', 'Object', 'Number', 'Plugin', 'PluginProcessor',
@@ -60,6 +61,24 @@ const targets = {
 		reserved: ['length', 'zeros', 'mod', 'rem', 'int64', 'double', 'single',
 			'fix', 'bitand', 'min', 'max', 'abs']
 	}
+}
+
+// The processor typedef shares a namespace with all functions declared by
+// the included C headers, even those the processor never calls.
+const mathNames = `acos asin atan atan2 cos sin tan acosh asinh atanh cosh sinh tanh
+	exp exp2 expm1 frexp ilogb ldexp log log10 log1p log2 logb modf scalbn scalbln
+	cbrt fabs hypot pow sqrt erf erfc lgamma tgamma ceil floor nearbyint rint
+	lrint llrint round lround llround trunc fmod remainder remquo copysign nan
+	nextafter nexttoward fdim fmax fmin fma`.split(/\s+/).flatMap(name => [name, name + 'f', name + 'l'])
+const stringNames = `memcpy memmove strcpy strncpy strcat strncat memcmp strcmp
+	strcoll strncmp strxfrm memchr strchr strcspn strpbrk strrchr strspn strstr
+	strtok memset strerror strlen`.split(/\s+/)
+
+function checkCHeaders(entry, headers) {
+	if (headers.includes('math.h') && mathNames.includes(entry))
+		throw new Error('C block name conflicts with math.h: ' + entry)
+	if (headers.includes('string.h') && stringNames.includes(entry))
+		throw new Error('C block name conflicts with string.h: ' + entry)
 }
 
 function identifiers(target, entry, controls, symbols) {
@@ -107,4 +126,4 @@ function identifiers(target, entry, controls, symbols) {
 	return { unique, control, parameter }
 }
 
-exports.identifiers = identifiers
+module.exports = { identifiers, checkCHeaders }

@@ -33,6 +33,22 @@ test('C header guards and parameter IDs preserve the entry name', () => {
 	}
 })
 
+test('C processor names must be valid in both the C implementation and the C++ header', () => {
+	for (const entry of ['_Atomic', 'class', 'sin', 'cosf', 'fminl', 'acos']) {
+		const source = `y = ${entry}(x) { y = tan(x); }`
+		assert.throws(() => zampogna.compile(source, entry, 'C'), /block name/)
+	}
+	const source = 'y = sin(x) { y = x; }'
+	assert.doesNotThrow(() => zampogna.compile(source, 'sin', 'C'))
+	assert.throws(() => zampogna.compile(source, 'sin', 'C', { headers: ['math.h'] }), /math\.h/)
+})
+
+test('C checks string.h names after deciding which controls need change tracking', () => {
+	const source = 'y = memcmp(x, k) { y = x * (k + 1.0); }'
+	assert.doesNotThrow(() => zampogna.compile(source, 'memcmp', 'C'))
+	assert.throws(() => zampogna.compile(source, 'memcmp', 'C', { controls: ['k'] }), /string\.h/)
+})
+
 test('C parameter names can be C++ keywords', () => {
 	const source = 'y = amp(x, char8_t) { y = x * char8_t; }'
 	const [header] = zampogna.compile(source, 'amp', 'C', { controls: ['char8_t'] })

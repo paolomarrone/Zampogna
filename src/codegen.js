@@ -1,13 +1,13 @@
 /*
 	Copyright (C) 2021-2026 Orastron Srl
 
-	Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is 
+	Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is
 	hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
 
-	THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE 
-	INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE 
-	FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM 
-	LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, 
+	THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE
+	INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE
+	FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+	LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 	ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 	Author: Paolo Marrone
@@ -18,7 +18,7 @@
 const { producers, consumers } = require('./graph')
 const { cachedOutputs } = require('./rates')
 const bindings = require('./bindings')
-const { identifiers } = require('./identifiers')
+const { identifiers, checkCHeaders } = require('./identifiers')
 const { numbers } = require('./numeric')
 const templates = require('./templates')
 
@@ -28,7 +28,7 @@ const languages = { C: 'C', cpp: 'cpp', VST2: 'cpp', tibia: 'C', MATLAB: 'MATLAB
 const maxInlineDepth = 64
 
 // Signal IDs are local to a graph. Keep code generation data separate.
-function context(graph) {
+function context(graph, phase) {
 	const nodes = new Map(graph.nodes.map(n => [n.id, n]))
 	const order = graph.schedule.map(id => nodes.get(id))
 	const users = consumers(graph)
@@ -41,10 +41,11 @@ function context(graph) {
 		if (node.op === 'DELAY1_EXPR')
 			readsDelay.add(node.outputs[0])
 	return {
-		graph, order, users, useCount, readsDelay,
-		source: producers(graph),
-		cached: cachedOutputs(graph),
-		code: [],
+		graph, phase, order, users, useCount, readsDelay,
+		outputs:     new Set(graph.outputs),
+		source:      producers(graph),
+		cached:      cachedOutputs(graph),
+		code:        [],
 		inlineDepth: []
 	}
 }
@@ -52,7 +53,7 @@ function context(graph) {
 function expressionFor(ctx, signal) {
 	const code = ctx.code[signal]
 	if (code === undefined)
-		throw new Error("Missing expression for signal " + signal)
+		throw new Error('Missing expression for signal ' + signal)
 	return code
 }
 
@@ -64,123 +65,149 @@ function sameControls(a, b) {
 	return a.length === b.length && a.every((name, i) => name === b[i])
 }
 
-function buildProgram(target, { process, init, state }, options) {
-	const c = target === 'C'
-	const cpp = target === 'cpp'
-	const matlab = target === 'MATLAB'
-	const js = target === 'js'
-	const useBufferLocals = c || cpp
-	const indent = matlab ? '  ' : target === 'd' ? '    ' : '\t'
-	const prefix = js ? 'this.' : c ? 'instance->' : ''
-	const run = context(process)
-	const reset = context(init)
-	const outputs = new Set(process.outputs)
-
-	const controls = process.inputs.filter(s => process.rates[s] === 'control').map(s => run.source[s].name)
-	const nodes = run.order.concat(reset.order)
-	const { symbols, headers, math } = bindings.resolve(target, nodes, options)
-	const { unique, control, parameter } = identifiers(target, process.name, controls, symbols)
-	const numeric = numbers(target, unique, symbols)
-	const tracked = new Map()
-	const testLocals = new Map()
-
-	function declaration(type, constant) {
-		if (matlab)
-			return ''
-		if (js)
-			return constant ? 'const ' : 'let '
-		return (constant ? 'const ' : '') + numeric.type(type) + ' '
+function isLocal(ctx, output) {
+	const level = ctx.graph.rates[output]
+	if (ctx.phase === 'init' || level === 'constant' || ctx.cached.has(output))
+		return false
+	if (ctx.outputs.has(output) && level !== 'audio')
+		return false
+	if (level === 'control') {
+		const deps = dependencies(ctx, ctx.source[output])
+		return (ctx.users[output] || []).every(n => sameControls(dependencies(ctx, n), deps))
 	}
+	return true
+}
 
-	const program = {
-		statement,
-		helpers: numeric.helpers,
-		integers: nodes.some(n => n.type === 'int'),
-		fieldTypes: Object.create(null),
-		parameters: Object.create(null),
-		control_locals: [],
-		control,
-		parameter,
-		defaults: Object.create(null),
-		headers,
-		math,
-		index: unique('i'),
-		nSamples: unique('nSamples'),
-		firstRun: unique('firstRun'),
-		params: unique('params'),
-		class_name: process.name,
-		control_inputs: controls,
-		audio_inputs: [],
-		unused_inputs: [],
-		outputs: process.outputs.map(s => unique(run.source[s].name + '_out_')),
-		state: [],
-		init: [],
-		reset: [],
-		constant_rate: [],
-		sampling_rate: [],
-		controls_rate: [],
-		audio_rate: [],
-		delay_locals: [],
-		delay_updates: [],
-		output_updates: []
-	}
-	const index = matlab ? '(' + program.index + ')' : '[' + program.index + ']'
-	let serial = 0
-
-	for (const s of process.inputs) {
-		const { name, type } = run.source[s]
-		if (process.rates[s] === 'control') {
-			const field = prefix + control[name]
-			const param = { type }
-			program.parameters[name] = param
-			run.code[s] = field
-			// Native setters convert once. JS and MATLAB receive raw values
-			// directly, so convert those once per buffer.
-			if (!js && !matlab) {
-				param.read = numeric.cast('float', type, field)
-				param.write = numeric.cast(type, 'float', 'value')
-			} else if (type !== 'float' && run.useCount[s]) {
-				const local = unique(name + '_local')
-				program.control_locals.push(local + ' = ' + numeric.cast(type, 'float', field))
-				run.code[s] = local
-			}
-			continue
-		}
-		const input = unique(name)
-		program.audio_inputs.push(input)
-		if (!run.useCount[s])
-			program.unused_inputs.push(input)
-		run.code[s] = run.useCount[s] ? numeric.cast(type, 'float', input + index) : input + index
-	}
-
-	const resetCalls = new Map()
+// A reset call can be shared by initialization and processing.
+function resetCalls(run, reset) {
+	const groups = new Map()
 	for (const ctx of [run, reset]) {
 		for (const node of ctx.order) {
 			if (node.resetCall === undefined)
 				continue
-			if (!resetCalls.has(node.resetCall))
-				resetCalls.set(node.resetCall, [])
-			resetCalls.get(node.resetCall).push({ ctx, node })
+			if (!groups.has(node.resetCall))
+				groups.set(node.resetCall, [])
+			groups.get(node.resetCall).push({ ctx, node })
 		}
 	}
-	const guardedCalls = new Map()
-	for (const calls of resetCalls.values())
-		planResetCall(calls)
+	return groups.values()
+}
 
-	// In a feedback loop a delay can be read before its update is scheduled.
-	// Bind all state and variable names before rendering expressions.
-	const delayFields = []
-	const writers = []
+// Statements are either assignments or branches with two lists of statements.
+function statementPrinter(target) {
+	const matlab = target === 'MATLAB'
+	const indent = matlab ? '  ' : target === 'd' ? '    ' : '\t'
+
+	return function statement(stmt, depth) {
+		if (!stmt.arms)
+			return stmt + ';'
+
+		const pad = indent.repeat(depth)
+		// Binary expressions already have their outer parentheses.
+		let { condition: test, arms } = stmt
+		if (!arms[0].length) {
+			test = (matlab ? '~(' : '!(') + test + ')'
+			arms = [arms[1]]
+		} else if (!arms[1]?.length)
+			arms = [arms[0]]
+		let text = 'if ' + (test.startsWith('(') ? test : '(' + test + ')')
+		if (!matlab)
+			text += ' {'
+		for (const [i, arm] of arms.entries()) {
+			if (i === 1)
+				text += '\n' + pad + (matlab ? 'else' : '} else {')
+			for (const child of arm)
+				text += '\n' + pad + indent + statement(child, depth + 1)
+		}
+		return text + '\n' + pad + (matlab ? 'end' : '}')
+	}
+}
+
+// Bind signal names first. A delay can feed an expression that occurs
+// before its update in the schedule. Emit statements only after both
+// schedules have been planned.
+function buildProgram(target, { process, init, state }, options) {
+	const c      = target === 'C'
+	const cpp    = target === 'cpp'
+	const d      = target === 'd'
+	const js     = target === 'js'
+	const matlab = target === 'MATLAB'
+
+	const useBufferLocals = c || cpp
+	const prefix          = js ? 'this.' : c ? 'instance->' : ''
+
+	const run   = context(process, 'process')
+	const reset = context(init, 'init')
+	const nodes = run.order.concat(reset.order)
+
+	const controls = process.inputs
+		.filter(s => process.rates[s] === 'control')
+		.map(s => run.source[s].name)
+	const { symbols, headers, math }    = bindings.resolve(target, nodes, options)
+	const { unique, control, parameter } = identifiers(target, process.name, controls, symbols)
+	const numeric = numbers(target, unique, symbols)
+
+	const program = {
+		class_name: process.name,
+		statement:  statementPrinter(target),
+		helpers:    numeric.helpers,
+		integers:   nodes.some(n => n.type === 'int'),
+		headers, math,
+
+		index:    unique('i'),
+		nSamples: unique('nSamples'),
+		firstRun: unique('firstRun'),
+		params:   unique('params'),
+
+		control, parameter,
+		parameters: Object.create(null),
+		defaults:   Object.create(null),
+		fieldTypes: Object.create(null),
+
+		control_inputs: controls,
+		audio_inputs:   [],
+		unused_inputs:  [],
+		outputs:        process.outputs.map(s => unique(run.source[s].name + '_out_')),
+
+		state: [],
+		init:  [],
+		reset: [],
+
+		constant_rate: [],
+		sampling_rate: [],
+		controls_rate: [],
+		audio_rate:    [],
+
+		control_locals: [],
+		delay_locals:   [],
+		delay_updates:  [],
+		output_updates: []
+	}
+
+	const index = matlab ? '(' + program.index + ')' : '[' + program.index + ']'
+
+	const tracked      = new Map()
+	const testLocals   = new Map()
+	const guardedCalls = new Map()
+	const delayFields  = []
+	const writers      = []
+	let serial = 0
+
+	for (const s of process.inputs)
+		bindInput(s)
+	for (const calls of resetCalls(run, reset))
+		planResetCall(calls)
 	for (const ctx of [run, reset])
 		for (const node of ctx.order)
 			planNode(ctx, node)
+
 	for (const write of writers)
 		write()
 
 	for (const [i, signal] of state.entries()) {
-		const node = run.source[signal]
+		const node    = run.source[signal]
 		const initial = init.outputs[i]
-		const value = expressionFor(reset, initial)
+		const value   = expressionFor(reset, initial)
 		if (node.op === 'DELAY1_EXPR')
 			program.reset.push(delayFields[signal] + ' = ' + value)
 		else {
@@ -194,19 +221,52 @@ function buildProgram(target, { process, init, state }, options) {
 			numeric.cast('float', run.source[s].type, expressionFor(run, s)))
 
 	program.controls_rate.sort((a, b) => a.controls.length - b.controls.length)
-	program.tracked = [...tracked.values()]
+	program.tracked     = [...tracked.values()]
 	program.test_locals = [...testLocals.values()]
+
 	// Compare control bits so a change from +0 to -0 updates coefficients.
 	if (tracked.size && (c || cpp)) {
 		const header = c ? 'string.h' : 'cstring'
 		if (!headers.includes(header))
 			headers.unshift(header)
 	}
+	if (c)
+		checkCHeaders(process.name, headers)
 	return program
+
+	// Ports and storage
+
+	function bindInput(s) {
+		const { name, type } = run.source[s]
+		if (process.rates[s] === 'audio') {
+			const input = unique(name)
+			program.audio_inputs.push(input)
+			if (!run.useCount[s])
+				program.unused_inputs.push(input)
+			run.code[s] = run.useCount[s] ? numeric.cast(type, 'float', input + index) : input + index
+			return
+		}
+
+		const field = prefix + control[name]
+		const param = { type }
+		program.parameters[name] = param
+		run.code[s] = field
+
+		// Native setters convert once. JS and MATLAB receive raw values
+		// directly, so convert those once per buffer.
+		if (!js && !matlab) {
+			param.read  = numeric.cast('float', type, field)
+			param.write = numeric.cast(type, 'float', 'value')
+		} else if (type !== 'float' && run.useCount[s]) {
+			const local = unique(name + '_local')
+			program.control_locals.push(local + ' = ' + numeric.cast(type, 'float', field))
+			run.code[s] = local
+		}
+	}
 
 	function initialize(name, type, value) {
 		program.fieldTypes[name] = numeric.type(type)
-		const left = cpp || target === 'd' ? declaration(type, false) : prefix
+		const left = cpp || d ? numeric.declaration(type, false) : prefix
 		program.init.push(left + name + ' = ' + value)
 	}
 
@@ -222,8 +282,10 @@ function buildProgram(target, { process, init, state }, options) {
 		let name = node.name
 		if (node.instance !== 1)
 			name += '_' + node.instance
-		return ctx === reset ? name + '_I' : name
+		return ctx.phase === 'init' ? name + '_I' : name
 	}
+
+	// Statement placement and branches
 
 	function statements(ctx, node) {
 		const level = ctx.graph.rates[node.outputs[0]]
@@ -261,7 +323,7 @@ function buildProgram(target, { process, init, state }, options) {
 		let body = statements(ctx, node)
 		// Declare locals before the outermost if, even when reusing it.
 		if (localName && !matlab) {
-			const mutable = declaration(node.type, false)
+			const mutable = numeric.declaration(node.type, false)
 			const test = node.guards?.[0]?.[0] ?? node.inputs[0]
 			if (body.at(-1)?.test === ctx.source[test])
 				body.splice(-1, 0, mutable + localName)
@@ -272,6 +334,8 @@ function buildProgram(target, { process, init, state }, options) {
 			body = arm(ctx, body, signal, side)
 		return body
 	}
+
+	// Control changes and reset calls
 
 	// Direct reads in the sample loop need no change tracking.
 	function changeFlag(name) {
@@ -317,6 +381,8 @@ function buildProgram(target, { process, init, state }, options) {
 			guardedCalls.set(node, { condition: flag + ' == 0', arms: [[assign, flag + ' = 1']] })
 	}
 
+	// Node planning
+
 	function planDelay(output, input) {
 		const id = unique('_delayed_' + serial++)
 		const type = run.source[output].type
@@ -335,22 +401,9 @@ function buildProgram(target, { process, init, state }, options) {
 		writers.push(() => {
 			const value = expressionFor(run, input)
 			if (next)
-				program.audio_rate.push(declaration(type, true) + next + ' = ' + value)
+				program.audio_rate.push(numeric.declaration(type, true) + next + ' = ' + value)
 			program.delay_updates.push(dest + ' = ' + (next || value))
 		})
-	}
-
-	function isLocal(ctx, output) {
-		const level = ctx.graph.rates[output]
-		if (ctx === reset || level === 'constant' || ctx.cached.has(output))
-			return false
-		if (outputs.has(output) && level !== 'audio')
-			return false
-		if (level === 'control') {
-			const deps = dependencies(ctx, ctx.source[output])
-			return (ctx.users[output] || []).every(n => sameControls(dependencies(ctx, n), deps))
-		}
-		return true
 	}
 
 	function planIf(ctx, node) {
@@ -368,30 +421,6 @@ function buildProgram(target, { process, init, state }, options) {
 			arm(ctx, body, test, 0).push(dest + ' = ' + expressionFor(ctx, left))
 			arm(ctx, body, test, 1).push(dest + ' = ' + expressionFor(ctx, right))
 		})
-	}
-
-	function statement(stmt, depth) {
-		if (!stmt.arms)
-			return stmt + ';'
-
-		const pad = indent.repeat(depth)
-		// Binary expressions already have their outer parentheses.
-		let { condition: test, arms } = stmt
-		if (!arms[0].length) {
-			test = (matlab ? '~(' : '!(') + test + ')'
-			arms = [arms[1]]
-		} else if (!arms[1]?.length)
-			arms = [arms[0]]
-		let text = 'if ' + (test.startsWith('(') ? test : '(' + test + ')')
-		if (!matlab)
-			text += ' {'
-		for (const [i, arm] of arms.entries()) {
-			if (i === 1)
-				text += '\n' + pad + (matlab ? 'else' : '} else {')
-			for (const child of arm)
-				text += '\n' + pad + indent + statement(child, depth + 1)
-		}
-		return text + '\n' + pad + (matlab ? 'end' : '}')
 	}
 
 	function planNode(ctx, node) {
@@ -422,7 +451,7 @@ function buildProgram(target, { process, init, state }, options) {
 				ctx.code[output] = prefix + 'fs'
 				return
 			case 'DELAY1_EXPR':
-				if (ctx === reset)
+				if (ctx.phase === 'init')
 					writers.push(() => ctx.code[output] = expressionFor(ctx, input))
 				else
 					planDelay(output, input)
@@ -439,11 +468,11 @@ function buildProgram(target, { process, init, state }, options) {
 		const level = ctx.graph.rates[output]
 		const local = isLocal(ctx, output)
 		const cache = ctx.cached.has(output) || (level === 'control' && !local)
-		const publicOutput = ctx === run && outputs.has(output)
 		const depth = 1 + inputs.reduce((n, s) => Math.max(n, ctx.inlineDepth[s] || 0), 0)
-		const inline = !publicOutput && !cache && ctx.useCount[output] === 1 && depth < maxInlineDepth
+		const publicOutput = ctx.phase === 'process' && ctx.outputs.has(output)
+
 		const expr = () => numeric.expression(node, inputs.map(s => expressionFor(ctx, s)), ctx.source[input]?.type)
-		if (inline) {
+		if (!publicOutput && !cache && ctx.useCount[output] === 1 && depth < maxInlineDepth) {
 			ctx.inlineDepth[output] = depth
 			if (inputs.some(s => ctx.readsDelay.has(s)))
 				ctx.readsDelay.add(output)
@@ -451,7 +480,7 @@ function buildProgram(target, { process, init, state }, options) {
 			return
 		}
 
-		const suffix = ctx === reset ? '_extraI_' : '_extra_'
+		const suffix = ctx.phase === 'init' ? '_extraI_' : '_extra_'
 		const id = unique(op === 'VAR' ? variableName(ctx, node) : process.name + suffix + serial++)
 		const dest = local || level === 'constant' ? id : declare(id, node.type)
 		ctx.code[output] = dest
@@ -459,13 +488,15 @@ function buildProgram(target, { process, init, state }, options) {
 			const guarded = local && node.guards?.length
 			let left = dest
 			if (local && !guarded)
-				left = declaration(node.type, true) + dest
+				left = numeric.declaration(node.type, true) + dest
 			else if (level === 'constant' && !js && !matlab)
-				left = declaration(node.type, false) + dest
+				left = numeric.declaration(node.type, false) + dest
 			bodyFor(ctx, node, guarded && dest).push(left + ' = ' + expr())
 		})
 	}
 }
+
+// Output files
 
 function generate(target, graph, options) {
 	if (!Object.hasOwn(languages, target))
